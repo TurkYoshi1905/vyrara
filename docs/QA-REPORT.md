@@ -172,6 +172,15 @@ Yukarıdaki anahtarsız ölçüm bu doğrulamadan önceki durumu anlatır. Sonra
 - **Düzeltme.** `src/lib/supabase.ts` artık env yoksa gerçek proje URL'i ve publishable anon key'i varsayılan olarak kullanıyor; env varsa o değerler kazanıyor. Anon key herkese açık, erişim RLS ile korunuyor. Commit edilen `.env.production` eklendi.
 - **Doğrulama.** Yerel build'de `src/` genelinde `placeholder.supabase.co` araması **0 sonuç**; build ve lint temiz. Canlı paketin yeniden deploy edildikten sonra gerçek URL ile derlendiği Vercel tarafında tekrar ölçülmeli (önceki bölümdeki redeploy maddesiyle aynı iş).
 
+### Kanal RLS hatası
+
+- **Belirti.** Konsolda `token?grant_type=password` 400 (e-posta onayından önceki giriş denemesi), `channels?select=...position` **403** ve `[Vyrara] Varsayılan kanallar eklenemedi: new row violates row-level security policy for table "channels"`.
+- **Kök neden.** MCP `pg_policies` sorgusu: `channels` tablosunda yalnızca `channels_select_all` vardı; INSERT / UPDATE / DELETE policy yoktu. `servers_insert_owner` ve `server_members` policy'leri mevcuttu — sunucu oluşuyor, kanallar RLS'e takılıyordu.
+- **Düzeltme.** Canlıya `apply_migration` ile `channels_insert_owner`, `channels_update_owner`, `channels_delete_owner` eklendi; yetki `server_members` üzerinden owner/admin kontrolüne bağlı. Doğrulama: `channels` için **4 policy** görünüyor (select / insert / update / delete). `supabase/schema.sql` aynı policy'lerle güncellendi (Rex).
+- **Giriş kontrolü.** `auth_logs`: son giriş **200** (16:20:33 UTC). 400 geçmiş bir denemeydi; e-posta onayı + MCP tester onayı sonrası giriş çalışıyor.
+- **RLS simülasyonu.** `set local role authenticated` + kullanıcı `sub` claim'i ile sunucu ve kanal INSERT başarılı; transaction rollback ile test verisi silindi.
+- **Vercel notu.** Ekstra API key gerekmiyor; anon/publishable key herkese açık, koruma RLS'te, config build'e gömülü. Build ve lint temiz.
+
 ### Geçenler (b0.0.2)
 
 1. **Sahte veri tamamen kalktı.** `supabase/seed.sql` silindi; `loadWorkspace()` artık `emptyWorkspace()` döndürüyor, demo sunucu/kanal/üye üretmiyor. `createServer()` da yalnızca gerçek Supabase bağlantısıyla çalışıyor, env yoksa hata veriyor. Ölçüldü: `/__preview` 0 sunucu, 0 kanal, örnek veri rozeti yok.

@@ -232,6 +232,43 @@ drop policy if exists channels_select_all on public.channels;
 create policy channels_select_all on public.channels
   for select to authenticated using (true);
 
+-- Kanal yazma/silme yalnızca sunucu sahibi veya yöneticisi; yeni sunucuda tetikleyici owner üyeliğini ekler.
+drop policy if exists channels_insert_owner on public.channels;
+create policy channels_insert_owner on public.channels
+  for insert to authenticated
+  with check (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channels.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
+drop policy if exists channels_update_owner on public.channels;
+create policy channels_update_owner on public.channels
+  for update to authenticated
+  using (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channels.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ))
+  with check (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channels.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
+drop policy if exists channels_delete_owner on public.channels;
+create policy channels_delete_owner on public.channels
+  for delete to authenticated
+  using (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channels.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
 drop policy if exists messages_select_all on public.messages;
 create policy messages_select_all on public.messages
   for select to authenticated using (true);
