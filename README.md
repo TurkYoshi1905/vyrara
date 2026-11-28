@@ -75,6 +75,8 @@ Uygulama `http://localhost:5173` adresinde açılır.
 
 `vercel.json` tüm istekleri `index.html`'e yönlendirir; Vercel önce gerçek dosyaları sunduğu için `/assets/*` ve diğer statik dosyalar bozulmaz. `/login`, `/register`, `/waiting` gibi rotalar tarayıcıdan doğrudan açıldığında 404 alınmaz.
 
+**SPA 404 notu:** `vercel.json` içinde `cleanUrls` kullanma; `/(.*)` → `/index.html` rewrite yeterli. Deploy sonrası `/login` ve `/register` doğrudan açılmalı; açılmazsa Vercel'de Git entegrasyonunu kontrol edip redeploy tetikle.
+
 ## Supabase notu
 
 Şema ve RLS politikaları `supabase/schema.sql` içinde tutulur. Yeni kullanıcı `tester_approved` kolonu işaretlenene kadar `/waiting` ekranında kalır; tester onayı manuel yapılır. Anahtarları asla repo'ya koymayın.

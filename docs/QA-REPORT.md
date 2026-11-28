@@ -154,6 +154,16 @@ Yukarıdaki anahtarsız ölçüm bu doğrulamadan önceki durumu anlatır. Sonra
 - **Dosya adı.** `src/components/app/ChatPanel.tsx`, bileşen `ChatPanel`; `ChatPane` kalmadı. Build ve lint temiz.
 - **Temizlik ve kapsam.** Geçici QA kullanıcısı GOTrue ile uyumsuz olduğu için SQL ile silindi; `auth.users` 0 satır. Kayıt ve gerçek Realtime gönderimi son kullanıcı hesabıyla Faz 6'da ölçülecek — açık madde olarak korunuyor. Supabase sunucuları kapatıldı.
 
+### Vercel SPA 404 düzeltmesi
+
+- **Belirti.** `https://vyrara.vercel.app/register` 404 verdi (Request ID `fra1::5smls-...`). Ölçüm: `/` 200, `/login` 404, `/register` 404, `/favicon.svg` 200.
+- **Eski build.** Kök sayfa `/assets/index-Dpn-vphJ.js` dosyasını sunuyordu; deploy yeni kodu taşımıyordu.
+- **Kök neden.** `vercel.json` içindeki `cleanUrls: true`, `destination: /index.html` rewrite'ını bozuyor. Vercel'de bilinen davranış: cleanUrls açıkken destination `/index` olmalı ya da cleanUrls kaldırılmalı.
+- **Düzeltme.** `cleanUrls` kaldırıldı; `buildCommand: npm run build`, `outputDirectory: dist`, `trailingSlash: false` ve `git.deploymentEnabled.main: true` eklendi; `/(.*)` → `/index.html` rewrite'ı korundu. Kaynakta doğrulandı.
+- **Yan temizlik.** Giriş/kayıt sayfalarındaki "Supabase bağlantısı henüz yok" bandı ve ilgili CSS kaldırıldı; butonlar artık yalnızca `busy` iken disabled.
+- **Sürüm kaynakları eşitlendi.** `src/version.ts` b0.0.2, `package.json` / `package-lock.json` `0.0.2-beta`; README, `DESIGN-SYSTEM.md`, `ARCHITECTURE.md`, `AGENTS.md` ve `supabase/README.md` b0.0.2. Eski b0.0.1 / b0.1.0 ifadeleri geçmiş kayıt olarak duruyor. Build ve lint temiz.
+- **Açık.** Push sonrası Vercel hâlâ eski build'i sunuyor; yeni deploy tetiklenmedi ya da tamamlanmadı. Git entegrasyonunu kontrol edip elle redeploy veya deploy hook/token ile tetikleme gerekiyor — kullanıcı tarafında, erişim verilirse bizim tarafımızda. `/login` ve `/register` 200 dönene kadar ölçüm tekrarlanmalı.
+
 ### Geçenler (b0.0.2)
 
 1. **Sahte veri tamamen kalktı.** `supabase/seed.sql` silindi; `loadWorkspace()` artık `emptyWorkspace()` döndürüyor, demo sunucu/kanal/üye üretmiyor. `createServer()` da yalnızca gerçek Supabase bağlantısıyla çalışıyor, env yoksa hata veriyor. Ölçüldü: `/__preview` 0 sunucu, 0 kanal, örnek veri rozeti yok.
