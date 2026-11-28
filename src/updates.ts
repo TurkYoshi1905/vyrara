@@ -9,6 +9,24 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: 'b0.0.3',
+    date: '2026-11-28',
+    phase: 'beta',
+    title: 'Sunucu, profil ve çevre',
+    notes: [
+      'F5 sonrası bekleme ekranına gereksiz sıçrama giderildi; oturum ve profil birlikte çözülüyor.',
+      'Yeni sunucular artık bir yazılı (genel) ve bir sesli (genel-ses) kanal ile açılıyor.',
+      'Sunucu ayarları modalı eklendi: ad, açıklama, ikon, kanal CRUD, üye rolleri.',
+      'Gelişmiş profil modalı eklendi: görünen ad, bio, avatar/banner ve canlı önizleme.',
+      'Kanıtlanmış RLS yetkileri: sunucu ve üye güncelleme, kanal yazma izinleri.',
+      'Sunucu ikonları yuvarlak; sunucu adı dropdown menüsü açıyor.',
+      'Üye Davet Et: 10 haneli kod üretilir, davet linki panoya kopyalanır.',
+      'Davet sayfası, giriş sonrası davete dönüş ve sunucuya katılım akışı hazır.',
+      'Arkadaşlar ve direkt mesajlar: kullanıcı adıyla istek, kabul/red, DM sohbeti.',
+      'Son kanal/sunucu tercihi tarayıcıda saklanır; kaldığın yerden açılır.',
+    ],
+  },
+  {
     version: 'b0.0.2',
     date: '2026-11-28',
     phase: 'beta',

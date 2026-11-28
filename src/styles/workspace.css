@@ -100,6 +100,11 @@
   border-color: var(--border-strong);
 }
 
+/* Sunucu kimlii daire, marka kutusu köşeli kalır. */
+.server-rail__item {
+  border-radius: 50%;
+}
+
 .server-rail__list {
   display: flex;
   flex-direction: column;
@@ -120,7 +125,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 2px;
+  border-radius: 50%;
 }
 
 .server-rail__add {
@@ -178,7 +183,7 @@
   position: absolute;
   inset: -1px;
   border: 1px solid var(--accent-acid);
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   pointer-events: none;
   animation: rail-pulse 2.6s var(--ease) infinite;
 }
@@ -186,6 +191,7 @@
 /* ---------- Kanal paneli ---------- */
 
 .channel-sidebar {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -210,10 +216,15 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
+  text-align: left;
 }
 
 .channel-sidebar__title span {
@@ -225,6 +236,60 @@
 .channel-sidebar__title i {
   font-size: 10px;
   color: var(--text-muted);
+}
+
+/* ---------- Sunucu menüsü ---------- */
+
+.server-menu {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  left: 12px;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-panel);
+  animation: menu-in 160ms var(--ease) both;
+}
+
+.server-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: left;
+  transition:
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.server-menu__item i {
+  width: 16px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) {
+  .server-menu__item:hover {
+    background: var(--bg-surface);
+    color: var(--accent-electric);
+  }
+
+  .server-menu__item:hover i {
+    color: var(--accent-electric);
+  }
 }
 
 .channel-sidebar__scroll {
@@ -1069,6 +1134,46 @@
   display: none;
 }
 
+/* ---------- Bildirim ---------- */
+
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-scrim);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-panel);
+  color: var(--text-primary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  animation: toast-in 180ms var(--ease) both;
+}
+
+.toast i {
+  flex: 0 0 auto;
+  color: var(--success);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* ---------- Çekmece içeriği ---------- */
 
 .overlay--side .overlay__panel {
@@ -1238,7 +1343,7 @@
     display: grid;
     grid-column: 1;
     grid-row: 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--border);
     background: var(--bg-surface);
@@ -1250,10 +1355,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     min-width: 0;
     min-height: 56px;
-    padding: 6px 2px;
+    padding: 5px 1px;
     border: 0;
     border-right: 1px solid var(--border);
     background: transparent;
@@ -1263,17 +1368,30 @@
     font-weight: 500;
   }
 
+  .mobile-nav button span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .mobile-nav button:last-child {
     border-right: 0;
   }
 
   .mobile-nav button i {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .mobile-nav button[aria-pressed='true'] {
     color: var(--accent-acid);
     box-shadow: inset 0 2px 0 var(--accent-acid);
+  }
+
+  .toast {
+    right: 12px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
   }
 
   .channel-item,

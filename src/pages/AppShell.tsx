@@ -2,19 +2,33 @@ import { useEffect, useState } from 'react'
 import { ChannelSidebar } from '@/components/app/ChannelSidebar'
 import { ChatPanel } from '@/components/app/ChatPanel'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
+import { DmModal } from '@/components/app/DmModal'
+import { FriendsModal } from '@/components/app/FriendsModal'
 import { MemberList } from '@/components/app/MemberList'
 import { MobileNav } from '@/components/app/MobileNav'
+import { ProfileModal } from '@/components/app/ProfileModal'
 import { ServerRail } from '@/components/app/ServerRail'
+import { ServerSettingsModal } from '@/components/app/ServerSettingsModal'
 import { SettingsModal } from '@/components/settings/SettingsModal'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { errorMessage } from '@/lib/error-message'
+import { createInvite } from '@/lib/social'
 import { createServer, loadWorkspace } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
+import type { FriendView } from '@/lib/social'
 import type { MemberStatus, Workspace } from '@/types/workspace'
 import '@/styles/workspace.css'
 import '@/styles/overlay.css'
 
 type Drawer = 'servers' | 'channels' | null
+
+function serverKey(userId: string) {
+  return `vyrara.server.${userId}`
+}
+function channelKey(userId: string, serverId: string) {
+  return `vyrara.channel.${userId}.${serverId}`
+}
 
 export function AppShell() {
   const { user, configured, refreshProfile } = useAuth()
@@ -22,12 +36,18 @@ export function AppShell() {
     servers: [],
     channels: [],
     members: [],
+    myRoles: {},
   })
   const [activeServerId, setActiveServerId] = useState<string | null>(null)
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null)
   const [drawer, setDrawer] = useState<Drawer>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
+  const [serverSettingsOpen, setServerSettingsOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [friendsOpen, setFriendsOpen] = useState(false)
+  const [dmFriend, setDmFriend] = useState<FriendView | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
   const [membersOpen, setMembersOpen] = useState(true)
 
   useEffect(() => {
@@ -35,12 +55,19 @@ export function AppShell() {
     void loadWorkspace(user?.id ?? null).then((next) => {
       if (!active) return
       setWorkspace(next)
-      const serverId = next.servers[0]?.id ?? null
+
+      const userId = user?.id ?? ''
+      const savedServer = localStorage.getItem(serverKey(userId))
+      const serverId =
+        next.servers.find((server) => server.id === savedServer)?.id ?? next.servers[0]?.id ?? null
+      const savedChannel = serverId ? localStorage.getItem(channelKey(userId, serverId)) : null
+      const serverChannels = next.channels.filter((channel) => channel.server_id === serverId)
       const channelId =
-        next.channels.find((channel) => channel.server_id === serverId && channel.kind === 'text')
-          ?.id ??
-        next.channels.find((channel) => channel.server_id === serverId)?.id ??
+        serverChannels.find((channel) => channel.id === savedChannel)?.id ??
+        serverChannels.find((channel) => channel.kind === 'text')?.id ??
+        serverChannels[0]?.id ??
         null
+
       setActiveServerId(serverId)
       setActiveChannelId(channelId)
     })
@@ -48,6 +75,12 @@ export function AppShell() {
       active = false
     }
   }, [user?.id])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 3200)
+    return () => window.clearTimeout(timer)
+  }, [toast])
 
   const activeServer = workspace.servers.find((server) => server.id === activeServerId) ?? null
   const serverChannels = workspace.channels.filter(
@@ -57,29 +90,63 @@ export function AppShell() {
     serverChannels.find((channel) => channel.id === activeChannelId) ??
     serverChannels.find((channel) => channel.kind === 'text') ??
     null
+  const canManage = Boolean(
+    activeServer &&
+    user &&
+    (activeServer.owner_id === user.id ||
+      workspace.myRoles[activeServer.id] === 'owner' ||
+      workspace.myRoles[activeServer.id] === 'admin'),
+  )
 
   function selectServer(serverId: string) {
     setActiveServerId(serverId)
-    const first = workspace.channels.find(
-      (channel) => channel.server_id === serverId && channel.kind === 'text',
-    )
-    setActiveChannelId(first?.id ?? null)
+    if (user) localStorage.setItem(serverKey(user.id), serverId)
+
+    const userId = user?.id ?? ''
+    const saved = localStorage.getItem(channelKey(userId, serverId))
+    const channels = workspace.channels.filter((channel) => channel.server_id === serverId)
+    const channelId =
+      channels.find((channel) => channel.id === saved)?.id ??
+      channels.find((channel) => channel.kind === 'text')?.id ??
+      channels[0]?.id ??
+      null
+    setActiveChannelId(channelId)
     setDrawer(null)
   }
 
   function selectChannel(channelId: string) {
     setActiveChannelId(channelId)
+    if (user && activeServerId) {
+      localStorage.setItem(channelKey(user.id, activeServerId), channelId)
+    }
     setDrawer(null)
+  }
+
+  async function reloadWorkspace() {
+    const next = await loadWorkspace(user?.id ?? null)
+    setWorkspace(next)
   }
 
   async function handleCreateServer(name: string) {
     const result = await createServer(name, user?.id ?? null)
     setWorkspace(result.workspace)
     setActiveServerId(result.serverId)
+    if (user) localStorage.setItem(serverKey(user.id), result.serverId)
     const first = result.workspace.channels.find(
       (channel) => channel.server_id === result.serverId && channel.kind === 'text',
     )
     setActiveChannelId(first?.id ?? null)
+  }
+
+  async function handleInvite() {
+    if (!user || !activeServer) return
+    try {
+      const code = await createInvite(activeServer.id, user.id)
+      await navigator.clipboard.writeText(`https://vyrara.vercel.app/invite/${code}`)
+      setToast('Davet linki panoya kopyalandı.')
+    } catch (cause) {
+      setToast(errorMessage(cause, 'Davet linki oluşturulamadı.'))
+    }
   }
 
   async function handleStatusChange(status: MemberStatus) {
@@ -106,6 +173,11 @@ export function AppShell() {
         setDrawer(null)
         setSettingsOpen(true)
       }}
+      onOpenServerSettings={() => setServerSettingsOpen(true)}
+      onOpenProfile={() => setProfileOpen(true)}
+      onOpenFriends={() => setFriendsOpen(true)}
+      onInvite={() => void handleInvite()}
+      canManage={canManage}
       onChangeStatus={(status) => void handleStatusChange(status)}
     />
   )
@@ -138,6 +210,7 @@ export function AppShell() {
         membersOpen={membersOpen}
         onOpenServers={() => setDrawer('servers')}
         onOpenChannels={() => setDrawer('channels')}
+        onOpenFriends={() => setFriendsOpen(true)}
         onToggleMembers={() => setMembersOpen((open) => !open)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
@@ -165,11 +238,37 @@ export function AppShell() {
         {sidebar}
       </Overlay>
 
+      {toast && (
+        <div className="toast" role="status">
+          <i className="fa-solid fa-circle-check" aria-hidden="true" /> {toast}
+        </div>
+      )}
+
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <CreateServerModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreateServer}
+      />
+      <ServerSettingsModal
+        open={serverSettingsOpen}
+        onClose={() => setServerSettingsOpen(false)}
+        server={activeServer}
+        channels={serverChannels}
+        canManage={canManage}
+        onChanged={() => void reloadWorkspace()}
+      />
+      <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <FriendsModal
+        open={friendsOpen}
+        onClose={() => setFriendsOpen(false)}
+        onOpenDm={(friend) => setDmFriend(friend)}
+      />
+      <DmModal
+        open={dmFriend !== null}
+        onClose={() => setDmFriend(null)}
+        friend={dmFriend}
+        currentUserId={user?.id ?? null}
       />
     </div>
   )

@@ -1,12 +1,12 @@
 # Vyrara Tasarım Sistemi
 
-> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 1 temeli, Faz 2 hedefleri
+> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim, cila Faz 5'te
 > Kısa tanım: Koyu zemin, elektrik mavisi eylem, asit yeşili nabız. Mor yok, "AI kokusu" yok.
-> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.2**
+> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.3**
 
-Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shell.css` ve
-`src/components/BrandMark.tsx` içindeki mevcut kararları kayda geçirir; Faz 2'de eklenecek
-kalıpları (drawer, SettingsModal, mesaj akışı) aynı kurallara bağlar.
+Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shell.css`,
+`workspace.css`, `overlay.css` ve `src/components/BrandMark.tsx` içindeki kararları kayda geçirir;
+drawer, modaller ve mesaj akışı da aynı kurallara bağlıdır.
 
 ---
 
@@ -103,7 +103,7 @@ küçük etiketlerde pozitif (0.12–0.24em) kullanılır. Body genel ayarı: 14
 
 - Varsayılan köşe **4px**'tir. "Daha yumuşak görünsün" diye radius büyütülmez; bunun yerine 1px kenar ve zemin katmanı kullanılır.
 - **1px kenar**, `--border` veya `--border-strong` ile gelir. `box-shadow` yalnızca yüzü kaldırmak için kullanılır (`--shadow-panel`), renkli glow için değil.
-- `border-radius: 99px` yalnızca **durum çipleri ve avatar** için istisnadır: `.waiting-status`, `.chat__beta`, `.channels__avatar`. Buton/kart/kanal asla pill olmaz.
+- `border-radius: 99px` yalnızca **durum çipleri, avatar ve sunucu ikonları** için istisnadır: `.waiting-status`, `.chat__beta`, `.channels__avatar`, rail'deki sunucu rozetleri. Buton/kart/kanal asla pill olmaz.
 - `BrandMark` zaten bu dili uygular: `strokeLinejoin="miter"`, `strokeLinecap="square"` (keskin V) + ince asit nabız çizgisi. Yuvarlak ikon kutuları markayla çelişir.
 - Hover'da **radius değişmez** (bak: Faz 2 denetimi #4). Kanal aktif durumu `box-shadow: inset 2px 0 0 var(--accent-acid)` ile 1px çizgi olarak gösterilir; dolgu kutusu değil.
 
@@ -222,9 +222,10 @@ Ayarlar tam ekran **değildir** (Faz 2). Arkadaki uygulama blur ile görünür v
 - **Escape** ile kapanır; overlay'in boş alanına tıklama (`event.target === overlay`) ile kapanır. Modal içine tıklama kapatmaz.
 - Açıkken `document.body.style.overflow = 'hidden'` (scroll lock); kapanışta eski değer geri yüklenir.
 - Başlık satırı 56px, 1px alt kenar; içerik bölümleri 24px padding, 1px ayırıcı. Sağ üstte `fa-xmark` ikonlu kapat butonu 44 × 44px ve `aria-label="Ayarları kapat"`.
-- Sekmeler: "Hesap", "Görünüm", "Bildirimler" — altı çizgi asit yeşili 2px, Dolgu yok (`.channels__item.is-active` mantığı).
+- Sekmeler: "Hesap", "Profil", "Görünüm", "Güvenlik", "Hakkında" — altı çizgi asit yeşili 2px, dolgu yok (`.channels__item.is-active` mantığı). Sunucu ayarları ayrı modalda: Genel, Kanallar, Üyeler, Roller; yalnızca owner/admin görür.
 - `prefers-reduced-motion` altında fade/translate uygulanmaz.
-- Mor gradyan, cam görünümlü neon kart, "ayarlarınızı yönetin" tarzı giriş metni yok. Başlık düz: **"Ayarlar"**, alt metin: **"Hesap ve görünüm."**
+- Mor gradyan, cam görünümlü neon kart, "ayarlarınızı yönetin" tarzı giriş metni yok. Başlık düz: **"Ayarlar"**, alt metin: **"Kendi alanın."**
+- Profil modalında bio (160 karakter), `avatar_url`, `banner_url` ve durum yanında canlı önizleme durur; kullanıcı adı `readOnly` — değişmez alan gibi gösterilir, kandırmaz.
 
 ---
 
@@ -248,7 +249,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 | "Lütfen bekleyin..." (belirsiz)                    | Ne kadar, ne olduğu belli değil        | "BAŞVURU BEKLEMEDE" + "Durumu yenile"                                     |
 | Mor gradyan / glow / aurora arka plan              | Görsel AI kokusu                       | Düz `--bg-base` + 1px `--border` + tek renkli düşük opaklık               |
 | Simetrik 3 kartlı "feature grid"                   | Şablon düzen                           | Tek kart, sol hizalı, `max-width: 34ch` açıklama                          |
-| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.2`             |
+| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.3`             |
 
 ### Geçer mikro-metin örnekleri (mevcut kod)
 
@@ -257,7 +258,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 - "Kaldığın yerden devam et." — samimi ama vaat değil.
 - "Kanallar Faz 2'de açılıyor" — ürünün eksikliğini saklamaz.
 - "Bağlanıyor" / "Kontrol ediliyor" / "Gönderiliyor" — fiil + `fa-circle-notch fa-spin`, açıklama ikonla değil metinle.
-- "Vyrara Labs · Beta b0.0.2 · Where the energy gathers." — imza, tek satır, abartısız.
+- "Vyrara Labs · Beta b0.0.3 · Where the energy gathers." — imza, tek satır, abartısız.
 
 ### Kontrol (her yeni metin/CSS için)
 
@@ -271,7 +272,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 
 ---
 
-## 9. Mevcut CSS'e tasarım denetimi — Faz 2'de yapılacak 5 somut madde
+## 9. Mevcut CSS'e tasarım denetimi — Faz 2 denetiminden kalan 5 madde
 
 1. **Renk sabitlerini token'laştır — `tokens.css`, `shell.css`, `global.css`, `auth.css`.**
    Şu anda dosyalara dağılmış hex'ler var: `shell.css:19` `#090c10`, `shell.css:164` `#0f1319`, `global.css:87` `#3d4a5a`, `global.css:177` `#4f90ff`, `auth.css:159` `#ff9aa4`, `auth.css:221` ve `shell.css:315` `#5f6c7c`. Bunlar `--bg-rail`, `--bg-userbar`, `--border-hover`, `--accent-electric-hover`, `--danger-soft`, `--text-placeholder` olarak `:root`'a taşınır; bileşenler token kullanır. Amaç: mor dahil yeni bir renk "bir kez" eklenip kalmış olmasın.

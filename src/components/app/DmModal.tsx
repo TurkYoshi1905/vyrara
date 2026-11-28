@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { Overlay } from '@/components/ui/Overlay'
+import { errorMessage } from '@/lib/error-message'
+import { ensureDmChannel, loadDmMessages, sendDmMessage, subscribeDmMessages } from '@/lib/social'
+import type { DmMessage, FriendView } from '@/lib/social'
+
+interface DmModalProps {
+  open: boolean
+  onClose: () => void
+  friend: FriendView | null
+  currentUserId: string | null
+}
+
+function formatTime(value: string): string {
+  return new Date(value).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+}
+
+export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) {
+  const [dmId, setDmId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<DmMessage[]>([])
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const endRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open || !friend || !currentUserId) return
+    let active = true
+    setMessages([])
+    setDmId(null)
+    setNotice(null)
+
+    void ensureDmChannel(currentUserId, friend.id)
+      .then(async (id) => {
+        if (!active) return
+        setDmId(id)
+        const rows = await loadDmMessages(id)
+        if (active) setMessages(rows)
+        return subscribeDmMessages(id, (message) => {
+          if (!active) return
+          setMessages((current) =>
+            current.some((item) => item.id === message.id) ? current : [...current, message],
+          )
+        })
+      })
+      .catch((cause) => {
+        if (active) setNotice(errorMessage(cause, 'DM açılamadı.'))
+      })
+
+    return () => {
+      active = false
+    }
+  }, [open, friend, currentUserId])
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages.length])
+
+  async function handleSend() {
+    if (!dmId || !currentUserId || !draft.trim() || busy) return
+    setBusy(true)
+    setNotice(null)
+    try {
+      const message = await sendDmMessage(dmId, currentUserId, draft)
+      setMessages((current) =>
+        current.some((item) => item.id === message.id) ? current : [...current, message],
+      )
+      setDraft('')
+      setPickerOpen(false)
+    } catch (cause) {
+      setNotice(errorMessage(cause, 'Mesaj gönderilemedi.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      void handleSend()
+    }
+  }
+
+  return (
+    <Overlay
+      open={open}
+      onClose={onClose}
+      labelledBy="dm-title"
+      className="settings-modal dm-modal"
+    >
+      <header className="modal-head">
+        <div>
+          <span className="auth-eyebrow">// DİREKT MESAJ</span>
+          <h2 id="dm-title">{friend ? `@${friend.username}` : 'Sohbet'}</h2>
+        </div>
+        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+          <i className="fa-solid fa-xmark" aria-hidden="true" />
+        </button>
+      </header>
+
+      {notice && (
+        <div className="settings-notice settings-notice--error" role="alert">
+          <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      <div className="dm-messages">
+        {messages.length === 0 ? (
+          <div className="dm-empty">
+            <i className="fa-regular fa-comments" aria-hidden="true" />
+            <span>Burada henüz sessizlik var. İlk mesajı sen yaz.</span>
+          </div>
+        ) : (
+          messages.map((message) => {
+            const own = message.author_id === currentUserId
+            return (
+              <article key={message.id} className={`dm-message ${own ? 'is-own' : ''}`}>
+                <header className="dm-message__meta">
+                  <strong>{own ? 'Sen' : (friend?.display_name ?? 'Arkadaş')}</strong>
+                  <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
+                </header>
+                <p>{message.content}</p>
+              </article>
+            )
+          })
+        )}
+        <div ref={endRef} />
+      </div>
+
+      <div className="composer dm-composer">
+        <button
+          className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
+          type="button"
+          title="Emoji seç"
+          aria-label="Emoji seç"
+          aria-expanded={pickerOpen}
+          onClick={() => setPickerOpen((value) => !value)}
+        >
+          <i className="fa-regular fa-face-smile" aria-hidden="true" />
+        </button>
+        <input
+          className="composer__input"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Mesaj yaz..."
+          aria-label="Mesaj"
+          maxLength={4000}
+        />
+        <button
+          className="composer__send"
+          type="button"
+          title="Gönder"
+          aria-label="Gönder"
+          disabled={!dmId || !draft.trim() || busy}
+          onClick={() => void handleSend()}
+        >
+          <i
+            className={busy ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-paper-plane'}
+            aria-hidden="true"
+          />
+        </button>
+        {pickerOpen && (
+          <EmojiPicker
+            onSelect={(emoji) => {
+              setDraft((current) => current + emoji)
+              setPickerOpen(false)
+            }}
+            onClose={() => setPickerOpen(false)}
+          />
+        )}
+      </div>
+    </Overlay>
+  )
+}

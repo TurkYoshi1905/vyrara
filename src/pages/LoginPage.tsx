@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
@@ -10,6 +10,8 @@ import '@/styles/auth.css'
 export function LoginPage() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const next = searchParams.get('next')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -22,7 +24,7 @@ export function LoginPage() {
     setBusy(true)
     try {
       await signIn(email, password)
-      navigate('/app', { replace: true })
+      navigate(next?.startsWith('/invite/') ? next : '/app', { replace: true })
     } catch (cause) {
       setError(errorMessage(cause, 'Giriş yapılamadı. Tekrar dene.'))
     } finally {

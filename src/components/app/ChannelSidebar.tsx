@@ -10,6 +10,11 @@ interface ChannelSidebarProps {
   activeChannelId: string | null
   onSelectChannel: (channelId: string) => void
   onOpenSettings: () => void
+  onOpenServerSettings: () => void
+  onOpenProfile: () => void
+  onOpenFriends: () => void
+  onInvite: () => void
+  canManage: boolean
   onChangeStatus: (status: MemberStatus) => void
 }
 
@@ -19,10 +24,16 @@ export function ChannelSidebar({
   activeChannelId,
   onSelectChannel,
   onOpenSettings,
+  onOpenServerSettings,
+  onOpenProfile,
+  onOpenFriends,
+  onInvite,
+  canManage,
   onChangeStatus,
 }: ChannelSidebarProps) {
   const { profile, signOut } = useAuth()
   const [statusOpen, setStatusOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const textChannels = channels.filter((channel) => channel.kind === 'text')
   const voiceChannels = channels.filter((channel) => channel.kind === 'voice')
@@ -31,11 +42,49 @@ export function ChannelSidebar({
   return (
     <aside className="channel-sidebar" aria-label="Kanallar">
       <header className="channel-sidebar__head">
-        <div className="channel-sidebar__title">
+        <button
+          className="channel-sidebar__title"
+          type="button"
+          title="Sunucu menüsü"
+          aria-label="Sunucu menüsünü aç"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
           <span>{server?.name ?? 'Vyrara'}</span>
           <i className="fa-solid fa-chevron-down" aria-hidden="true" />
-        </div>
+        </button>
       </header>
+
+      {menuOpen && (
+        <div className="server-menu" role="menu" aria-label="Sunucu menüsü">
+          <button
+            className="server-menu__item"
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false)
+              onInvite()
+            }}
+          >
+            <i className="fa-solid fa-user-plus" aria-hidden="true" />
+            <span>Üye Davet Et</span>
+          </button>
+          {canManage && (
+            <button
+              className="server-menu__item"
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false)
+                onOpenServerSettings()
+              }}
+            >
+              <i className="fa-solid fa-gear" aria-hidden="true" />
+              <span>Sunucu Ayarları</span>
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="channel-sidebar__scroll">
         {server?.description && (
@@ -100,6 +149,24 @@ export function ChannelSidebar({
         </button>
 
         <div className="user-panel__actions">
+          <button
+            className="icon-button"
+            type="button"
+            title="Arkadaşlar"
+            aria-label="Arkadaşları aç"
+            onClick={onOpenFriends}
+          >
+            <i className="fa-solid fa-user-group" aria-hidden="true" />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            title="Profili düzenle"
+            aria-label="Profili düzenle"
+            onClick={onOpenProfile}
+          >
+            <i className="fa-regular fa-id-badge" aria-hidden="true" />
+          </button>
           <button
             className="icon-button"
             type="button"

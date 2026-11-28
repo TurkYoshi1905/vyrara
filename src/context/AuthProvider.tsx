@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
@@ -7,7 +7,7 @@ import type { AuthContextValue, SignUpInput } from '@/context/auth-context'
 import type { Profile } from '@/types/profile'
 
 const PROFILE_COLUMNS =
-  'id, username, display_name, avatar_url, status, tester_approved, created_at'
+  'id, username, display_name, avatar_url, banner_url, bio, status, tester_approved, created_at'
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -30,6 +30,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile((data as Profile | null) ?? null)
   }, [])
 
+  // F5 sıçramasını önler: loading yalnızca oturum VE profil çözülünce kapanır.
+  const hydrationRef = useRef(0)
+
+  const hydrate = useCallback(
+    async (current: Session | null) => {
+      const id = ++hydrationRef.current
+      setSession(current)
+      if (current?.user) await readProfile(current.user.id)
+      else setProfile(null)
+      if (id === hydrationRef.current) setLoading(false)
+    },
+    [readProfile],
+  )
+
   useEffect(() => {
     let active = true
 
@@ -39,33 +53,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     void supabase.auth.getSession().then(({ data }) => {
-      if (!active) return
-      const current = data.session
-      setSession(current)
-      if (current?.user) {
-        void readProfile(current.user.id).finally(() => {
-          if (active) setLoading(false)
-        })
-      } else {
-        setLoading(false)
-      }
+      if (active) void hydrate(data.session)
     })
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, current) => {
+    } = supabase.auth.onAuthStateChange((event, current) => {
       if (!active) return
-      setSession(current)
-      if (current?.user) void readProfile(current.user.id)
-      else setProfile(null)
-      setLoading(false)
+
+      // Token yenilemesi/kullanıcı güncellemesi loading'i yeniden açmaz;
+      // aksi halde her F5'te /waiting görünüp /app'e sıçranır.
+      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        setSession(current)
+        if (current?.user) void readProfile(current.user.id)
+        return
+      }
+
+      setLoading(true)
+      void hydrate(current)
     })
 
     return () => {
       active = false
       subscription.unsubscribe()
     }
-  }, [readProfile])
+  }, [hydrate, readProfile])
 
   const refreshProfile = useCallback(async () => {
     const userId = session?.user.id

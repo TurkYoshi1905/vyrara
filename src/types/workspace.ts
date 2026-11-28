@@ -30,4 +30,6 @@ export interface Workspace {
   servers: Server[]
   channels: Channel[]
   members: WorkspaceMember[]
+  /** Kullanıcının sunuculardaki rolleri: server_id -> role */
+  myRoles: Record<string, 'owner' | 'admin' | 'member'>
 }

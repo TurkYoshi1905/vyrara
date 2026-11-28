@@ -8,13 +8,13 @@
 
 # Vyrara — _Where the energy gathers._
 
-**Beta b0.0.2 · 28.11.2026 · Vyrara Labs**
+**Beta b0.0.3 · 28.11.2026 · Vyrara Labs**
 
 ## Nedir?
 
 Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uygulamasıdır. Kapalı beta tester akışıyla açılır: kayıt olursun, onay beklersin, sonra içeri girersin. Koyu zemin, elektrik mavisi `#3B82F6` ve asit yeşili `#B6FF3D` — mor yok, gürültü yok.
 
-## Faz 1 ve 2'de ne var?
+## Faz 1, 2 ve 3'te ne var?
 
 - E-posta/şifre ile giriş ve dört alanlı kayıt (görünen ad, kullanıcı adı, e-posta, şifre)
 - Supabase oturum yönetimi ve rota korumaları
@@ -28,6 +28,14 @@ Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uy
 - Blur'lu Ayarlar modalı ve AGPL-3.0 lisans uyumu
 - Supabase Realtime ile canlı mesaj akışı, mesaj gönderme ve emoji seçici
 - Örnek sunucu yok; tüm veri gerçek Supabase projesinden gelir
+- Sunucu ayarları modalı: Genel, Kanallar, Üyeler ve Roller sekmeleri
+- Gelişmiş profil modalı: bio, avatar, banner ve canlı önizleme
+- Yuvarlak sunucu ikonları ve sunucu işlemleri dropdown'u
+- Üye Davet Et: 10 haneli davet kodu ve otomatik kopyalanan davet linki
+- `/invite/:code` ile davete katılım akışı
+- Arkadaşlar: kullanıcı adıyla istek gönderme, kabul/red
+- DM sohbeti (Supabase Realtime)
+- Son kullanılan kanal ve sunucu hatırlanıyor; F5'te waiting'e gereksiz sıçrama yok
 
 ## Kurulum
 
@@ -53,6 +61,8 @@ npm run dev
 
 Uygulama `http://localhost:5173` adresinde açılır.
 
+`supabase/schema.sql` artık `friend_requests`, `friendships`, `dm_channels`, `dm_messages` ve `server_invites` tablolarını da içeriyor; şemayı Supabase SQL Editor'da uygulamayı unutma.
+
 ## Script'ler
 
 | Komut             | Açıklama                                  |
@@ -65,13 +75,14 @@ Uygulama `http://localhost:5173` adresinde açılır.
 
 ## Rotalar
 
-| Rota         | Açıklama            | Erişim                                     |
-| ------------ | ------------------- | ------------------------------------------ |
-| `/login`     | Giriş ekranı        | Misafir                                    |
-| `/register`  | Tester başvurusu    | Misafir                                    |
-| `/waiting`   | Onay bekleme ekranı | Oturum açık                                |
-| `/app`       | Uygulama kabuğu     | Onaylı tester                              |
-| `/__preview` | Bileşen önizleme    | Yalnızca `npm run dev` (production'da yok) |
+| Rota            | Açıklama            | Erişim                                     |
+| --------------- | ------------------- | ------------------------------------------ |
+| `/login`        | Giriş ekranı        | Misafir                                    |
+| `/register`     | Tester başvurusu    | Misafir                                    |
+| `/waiting`      | Onay bekleme ekranı | Oturum açık                                |
+| `/app`          | Uygulama kabuğu     | Onaylı tester                              |
+| `/invite/:code` | Davetle katılım     | Davet bağlantısı olan                      |
+| `/__preview`    | Bileşen önizleme    | Yalnızca `npm run dev` (production'da yok) |
 
 ## Vercel notu
 
@@ -89,15 +100,15 @@ React 19.3 · TypeScript 5.9 · Vite 8 · React Router 7 · Supabase JS 2 · ESL
 
 ## Yol haritası
 
-| Faz | Odak                                                     |
-| --- | -------------------------------------------------------- |
-| 0   | İskelet, marka, tasarım token'ları                       |
-| 1   | Kimlik doğrulama, tester kapısı, dağıtım                 |
-| 2   | Sunucu/kanal yapısı, mobil gezinme, tercihler (bu sürüm) |
-| 3   | Gerçek zamanlı mesajlaşma, Presence                      |
-| 4   | Ses/video, medya paylaşımı                               |
-| 5   | Roller, moderasyon, güvenlik                             |
-| 6   | Performans, gözlemlenebilirlik, genel yayın              |
+| Faz | Odak                                            |
+| --- | ----------------------------------------------- |
+| 0   | İskelet, marka, tasarım token'ları              |
+| 1   | Kimlik doğrulama, tester kapısı, dağıtım        |
+| 2   | Sunucu/kanal yapısı, mobil gezinme, tercihler   |
+| 3   | Mesajlaşma, davetler, arkadaşlar, DM (bu sürüm) |
+| 4   | Ses/video, medya paylaşımı                      |
+| 5   | Roller, moderasyon, güvenlik                    |
+| 6   | Performans, gözlemlenebilirlik, genel yayın     |
 
 ## Ekip
 

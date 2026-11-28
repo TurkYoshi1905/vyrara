@@ -2,14 +2,14 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type { Channel, Server, Workspace, WorkspaceMember } from '@/types/workspace'
 
 function emptyWorkspace(): Workspace {
-  return { servers: [], channels: [], members: [] }
+  return { servers: [], channels: [], members: [], myRoles: {} }
 }
 
 /** Sunucuları, kanalları ve üyeleri yalnızca Supabase'den okur. Örnek veri yok. */
 export async function loadWorkspace(userId: string | null): Promise<Workspace> {
   if (!isSupabaseConfigured || !userId) return emptyWorkspace()
 
-  const [serverResult, channelResult, memberResult] = await Promise.all([
+  const [serverResult, channelResult, memberResult, roleResult] = await Promise.all([
     supabase
       .from('servers')
       .select('id, name, description, icon_url, owner_id')
@@ -23,13 +23,15 @@ export async function loadWorkspace(userId: string | null): Promise<Workspace> {
       .select('id, display_name, username, avatar_url, status')
       .order('display_name', { ascending: true })
       .limit(60),
+    supabase.from('server_members').select('server_id, role').eq('user_id', userId),
   ])
 
-  if (serverResult.error || channelResult.error || memberResult.error) {
+  if (serverResult.error || channelResult.error || memberResult.error || roleResult.error) {
     console.error('[Vyrara] Çalışma alanı okunamadı:', {
       servers: serverResult.error?.message,
       channels: channelResult.error?.message,
       members: memberResult.error?.message,
+      roles: roleResult.error?.message,
     })
     return emptyWorkspace()
   }
@@ -38,6 +40,11 @@ export async function loadWorkspace(userId: string | null): Promise<Workspace> {
     servers: (serverResult.data ?? []) as Server[],
     channels: (channelResult.data ?? []) as Channel[],
     members: (memberResult.data ?? []) as WorkspaceMember[],
+    myRoles: Object.fromEntries(
+      (
+        (roleResult.data ?? []) as Array<{ server_id: string; role: 'owner' | 'admin' | 'member' }>
+      ).map((row) => [row.server_id, row.role]),
+    ),
   }
 }
 
@@ -71,14 +78,7 @@ export async function createServer(
       kind: 'text',
       position: 0,
     },
-    {
-      server_id: created.id,
-      name: 'duyurular',
-      topic: 'Önemli haberler.',
-      kind: 'text',
-      position: 1,
-    },
-    { server_id: created.id, name: 'genel-ses', topic: 'Sohbet odası', kind: 'voice', position: 2 },
+    { server_id: created.id, name: 'genel-ses', topic: 'Sohbet odası', kind: 'voice', position: 1 },
   ])
   if (channelError) console.error('[Vyrara] Varsayılan kanallar eklenemedi:', channelError.message)
 

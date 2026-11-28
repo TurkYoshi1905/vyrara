@@ -1,0 +1,218 @@
+import { useEffect, useState } from 'react'
+import { Overlay } from '@/components/ui/Overlay'
+import { useAuth } from '@/context/auth-context'
+import { errorMessage } from '@/lib/error-message'
+import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
+import { supabase } from '@/lib/supabase'
+import type { MemberStatus } from '@/types/workspace'
+
+interface ProfileModalProps {
+  open: boolean
+  onClose: () => void
+}
+
+export function ProfileModal({ open, onClose }: ProfileModalProps) {
+  const { profile, user, refreshProfile } = useAuth()
+  const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
+  const [bio, setBio] = useState(profile?.bio ?? '')
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
+  const [bannerUrl, setBannerUrl] = useState(profile?.banner_url ?? '')
+  const [status, setStatus] = useState<MemberStatus>(profile?.status ?? 'online')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setDisplayName(profile?.display_name ?? '')
+    setBio(profile?.bio ?? '')
+    setAvatarUrl(profile?.avatar_url ?? '')
+    setBannerUrl(profile?.banner_url ?? '')
+    setStatus(profile?.status ?? 'online')
+    setNotice(null)
+  }, [open, profile])
+
+  async function handleSave() {
+    const clean = displayName.trim()
+    if (clean.length < 2 || clean.length > 40) {
+      setNotice({ kind: 'error', text: 'Görünen ad 2-40 karakter olmalı.' })
+      return
+    }
+    if (!user) return
+
+    setBusy(true)
+    setNotice(null)
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          display_name: clean,
+          bio: bio.trim() || null,
+          avatar_url: avatarUrl.trim() || null,
+          banner_url: bannerUrl.trim() || null,
+          status,
+        })
+        .eq('id', user.id)
+      if (error) throw error
+      await refreshProfile()
+      setNotice({ kind: 'ok', text: 'Profil güncellendi.' })
+    } catch (cause) {
+      setNotice({ kind: 'error', text: errorMessage(cause, 'Profil kaydedilemedi.') })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const initial = (displayName.trim() || profile?.display_name || 'V').slice(0, 1).toUpperCase()
+
+  return (
+    <Overlay
+      open={open}
+      onClose={onClose}
+      labelledBy="profile-modal-title"
+      className="settings-modal profile-modal"
+    >
+      <header className="modal-head">
+        <div>
+          <span className="auth-eyebrow">// PROFİL</span>
+          <h2 id="profile-modal-title">Kendini göster.</h2>
+        </div>
+        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+          <i className="fa-solid fa-xmark" aria-hidden="true" />
+        </button>
+      </header>
+
+      <div className="profile-modal__body">
+        <aside className="profile-preview" aria-label="Profil önizlemesi">
+          <div
+            className="profile-preview__banner"
+            style={bannerUrl.trim() ? { backgroundImage: `url(${bannerUrl.trim()})` } : undefined}
+          >
+            <span className="profile-preview__pulse" aria-hidden="true" />
+          </div>
+          <div className="profile-preview__identity">
+            <div className={`profile-preview__avatar status-${status}`}>
+              {avatarUrl.trim() ? <img src={avatarUrl.trim()} alt="" /> : initial}
+            </div>
+            <h3>{displayName.trim() || 'Görünen ad'}</h3>
+            <span className="profile-preview__handle">@{profile?.username ?? 'kullanici'}</span>
+            <span className={`profile-preview__status status-${status}`}>
+              <i className="fa-solid fa-circle" aria-hidden="true" /> {statusLabel(status)}
+            </span>
+          </div>
+          <p className="profile-preview__bio">
+            {bio.trim() || 'Kendini anlatan birkaç kelime burada görünecek.'}
+          </p>
+          <span className="profile-preview__foot">Vyrara Labs · b0.0.3</span>
+        </aside>
+
+        <div className="settings-content profile-form">
+          {notice && (
+            <div className={`settings-notice settings-notice--${notice.kind}`} role="status">
+              <i
+                className={`fa-solid ${notice.kind === 'ok' ? 'fa-circle-check' : 'fa-triangle-exclamation'}`}
+                aria-hidden="true"
+              />
+              <span>{notice.text}</span>
+            </div>
+          )}
+
+          <label className="field">
+            <span className="field__label">Görünen ad</span>
+            <span className="field__control">
+              <i className="fa-regular fa-user" aria-hidden="true" />
+              <input
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                maxLength={40}
+              />
+            </span>
+          </label>
+
+          <label className="field">
+            <span className="field__label">Kullanıcı adı</span>
+            <span className="field__control field__control--prefix">
+              <span className="field__prefix">@</span>
+              <input value={profile?.username ?? ''} readOnly aria-readonly="true" />
+            </span>
+            <span className="field__hint">Kullanıcı adı benzersizdir, değiştirilemez.</span>
+          </label>
+
+          <label className="field">
+            <span className="field__label">
+              Hakkımda <span className="field__counter">{bio.length}/160</span>
+            </span>
+            <textarea
+              className="profile-textarea"
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              maxLength={160}
+              placeholder="Ne yapıyorsun, nelere heyecanlısın?"
+              rows={3}
+            />
+          </label>
+
+          <label className="field">
+            <span className="field__label">Avatar bağlantısı</span>
+            <span className="field__control">
+              <i className="fa-regular fa-image" aria-hidden="true" />
+              <input
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://..."
+              />
+            </span>
+          </label>
+
+          <label className="field">
+            <span className="field__label">Banner bağlantısı</span>
+            <span className="field__control">
+              <i className="fa-solid fa-panorama" aria-hidden="true" />
+              <input
+                value={bannerUrl}
+                onChange={(e) => setBannerUrl(e.target.value)}
+                placeholder="https://..."
+              />
+            </span>
+          </label>
+
+          <div className="field">
+            <span className="field__label">Durum</span>
+            <div className="settings-status-grid">
+              {STATUS_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  className={`settings-status ${status === option.value ? 'is-active' : ''}`}
+                  type="button"
+                  onClick={() => setStatus(option.value)}
+                >
+                  <i
+                    className={`fa-solid ${option.icon} status-${option.value}`}
+                    aria-hidden="true"
+                  />
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            className="btn btn--primary settings-action"
+            type="button"
+            disabled={busy}
+            onClick={() => void handleSave()}
+          >
+            {busy ? (
+              <>
+                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Kaydediliyor
+              </>
+            ) : (
+              <>
+                Profili kaydet <i className="fa-solid fa-check" aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </Overlay>
+  )
+}

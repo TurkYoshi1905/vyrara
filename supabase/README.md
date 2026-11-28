@@ -1,4 +1,4 @@
-# Supabase kurulumu — Vyrara b0.0.2
+# Supabase kurulumu — Vyrara b0.0.3
 
 ## 1. Şemayı yükle
 
@@ -29,17 +29,28 @@ yetki verilmediği gibi `profiles_guard_tester_approved` tetikleyicisi de engell
 
 ## 4. Realtime kontrolü
 
-`Database → Publications → supabase_realtime` içinde `public.messages` işaretli olmalı. Şema
-bunu zaten ekler (tekrar ekleme hatası vermez). Tarayıcıda kanal aboneliği açıkken başka bir
-oturumdan mesaj gönderin; `postgres_changes` olayı `INSERT` olarak gelmelidir. RLS nedeniyle
-okuma politikası (`messages_select_all`) olmadan olay gelmez.
+`Database → Publications → supabase_realtime` içinde `public.messages`, `public.dm_messages` ve
+`public.friend_requests` işaretli olmalı. Şema bunları zaten ekler (tekrar ekleme hatası vermez).
+Tarayıcıda kanal aboneliği açıkken başka bir oturumdan mesaj gönderin; `postgres_changes` olayı
+`INSERT` olarak gelmelidir. RLS nedeniyle ilgili okuma politikası olmadan olay gelmez.
 
-## 5. RLS notları
+## 5. Arkadaşlık, DM ve davetler
+
+- `friend_requests`: istek `pending` açılır, alıcı `accepted`/`rejected` kararını verir; atan isteği
+  geri çekebilir. Kabulde `friendships` satırı yazılır (her çift `user_a < user_b` olarak tek satır).
+- `dm_channels`: iki kişi arasında tek DM kanalı; `dm_messages` yalnızca kanal üyelerince okunur ve
+  yazılır. Mesajın `author_id`'si oturumdaki kullanıcı olmak zorundadır.
+- `server_invites`: 10 haneli alfanümerik kod sunucu sahibi/admin tarafından üretilir ve silinir; kod
+  `anon` tarafından okunabilir. Katılım `server_members` tablosuna `member` rolüyle yazılır;
+  `uses` sayacı yönetim tarafından güncellenir, istemcide güncelleme politikası yoktur.
+
+## 6. RLS notları
 
 - Varsayılan red: policy olmayan her yol kapalıdır. Profiller `anon` + `authenticated` tarafından
   okunabilir; INSERT/DELETE yalnızca `security definer` tetikleyiciyle olur.
-- Kullanıcı kendi profilinde yalnızca `display_name`, `avatar_url`, `status` yazabilir;
-  `username` ve `tester_approved` istemciye kapalıdır.
+- Kullanıcı kendi profilinde `display_name`, `avatar_url`, `status`, `bio` (en fazla 160 karakter)
+  ve `banner_url` yazabilir; `username` ve `tester_approved` istemciye kapalıdır.
+- Sunucu düzenleme/silme sahibe, kanal düzenleme/silme sahip veya admin'e ait; üye rolü değişikliği yalnızca sahip.
 - Mesaj/reaction yazma ve silme `auth.uid()` ile bağlıdır; başkasının kaydına dokunulamaz.
 - SQL Editor (`postgres`) ve `service_role` RLS'i baypass eder; onay ve yönetim işlemleri oradan
   yapılır. Bu yüzden `service_role` anahtarını üretimde dahi frontend'e koymayın.

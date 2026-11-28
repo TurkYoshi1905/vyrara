@@ -1,4 +1,4 @@
--- Vyrara — Supabase şeması (Faz 0 + Faz 1: auth, tester onayı, sohbet iskeleti)
+-- Vyrara — Supabase şeması (Faz 0-2: auth, tester onayı, sohbet, arkadaşlık/DM ve davetler)
 --
 -- Kurulum: Supabase Dashboard > SQL Editor > New query > bu dosyanın içeriğini yapıştır > Run.
 -- Tek seferde çalışır; tekrar çalıştırmak güvenlidir (if not exists / drop ... if exists).
@@ -14,10 +14,16 @@ create table if not exists public.profiles (
   username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
   display_name text not null check (char_length(display_name) between 2 and 40),
   avatar_url text,
+  bio text check (char_length(bio) <= 160),
+  banner_url text,
   status text not null default 'online' check (status in ('online', 'idle', 'dnd', 'invisible')),
   tester_approved boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+-- Mevcut projelerde tablo zaten varsa yeni profil alanları eklenir.
+alter table public.profiles add column if not exists bio text check (char_length(bio) <= 160);
+alter table public.profiles add column if not exists banner_url text;
 
 create table if not exists public.servers (
   id uuid primary key default gen_random_uuid(),
@@ -64,6 +70,54 @@ create table if not exists public.reactions (
   primary key (message_id, user_id, emoji)
 );
 
+-- Arkadaşlık istekleri: aynı çift için tek satır, kendine istek yok.
+create table if not exists public.friend_requests (
+  id uuid primary key default gen_random_uuid(),
+  requester_id uuid not null references public.profiles (id) on delete cascade,
+  addressee_id uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+  created_at timestamptz not null default now(),
+  unique (requester_id, addressee_id),
+  check (requester_id <> addressee_id)
+);
+
+-- Arkadaşlıklar her çift için tek yönde tutulur (user_a < user_b).
+create table if not exists public.friendships (
+  user_a uuid not null references public.profiles (id) on delete cascade,
+  user_b uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_a, user_b),
+  check (user_a < user_b)
+);
+
+-- İki kullanıcı arasında tek DM kanalı (user_a < user_b).
+create table if not exists public.dm_channels (
+  id uuid primary key default gen_random_uuid(),
+  user_a uuid not null references public.profiles (id) on delete cascade,
+  user_b uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (user_a, user_b),
+  check (user_a < user_b)
+);
+
+create table if not exists public.dm_messages (
+  id uuid primary key default gen_random_uuid(),
+  dm_channel_id uuid not null references public.dm_channels (id) on delete cascade,
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  content text not null check (char_length(content) between 1 and 4000),
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
+);
+
+-- Sunucu davet kodları: 10 haneli alfanümerik, sahip/admin tarafından üretilir.
+create table if not exists public.server_invites (
+  code text primary key check (code ~ '^[A-Za-z0-9]{10}$'),
+  server_id uuid not null references public.servers (id) on delete cascade,
+  created_by uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  uses integer not null default 0
+);
+
 -- Sohbet akışı için sık kullanılan erişim yolları.
 create index if not exists messages_channel_created_idx
   on public.messages (channel_id, created_at desc);
@@ -71,6 +125,11 @@ create index if not exists messages_author_idx on public.messages (author_id);
 create index if not exists reactions_message_idx on public.reactions (message_id);
 create index if not exists server_members_user_idx on public.server_members (user_id);
 create index if not exists channels_server_idx on public.channels (server_id, position);
+create index if not exists friend_requests_addressee_idx on public.friend_requests (addressee_id);
+create index if not exists dm_channels_user_b_idx on public.dm_channels (user_b);
+create index if not exists dm_messages_channel_created_idx
+  on public.dm_messages (dm_channel_id, created_at desc);
+create index if not exists server_invites_server_idx on public.server_invites (server_id);
 
 -- ---------------------------------------------------------------------------
 -- 2) Fonksiyonlar
@@ -187,6 +246,11 @@ alter table public.server_members enable row level security;
 alter table public.channels enable row level security;
 alter table public.messages enable row level security;
 alter table public.reactions enable row level security;
+alter table public.friend_requests enable row level security;
+alter table public.friendships enable row level security;
+alter table public.dm_channels enable row level security;
+alter table public.dm_messages enable row level security;
+alter table public.server_invites enable row level security;
 
 -- Profiller toplulukça görünür; INSERT/DELETE yok (tetikleyici security definer yazar).
 drop policy if exists profiles_select_public on public.profiles;
@@ -207,6 +271,16 @@ drop policy if exists servers_insert_owner on public.servers;
 create policy servers_insert_owner on public.servers
   for insert to authenticated with check (owner_id = auth.uid());
 
+drop policy if exists servers_update_owner on public.servers;
+create policy servers_update_owner on public.servers
+  for update to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+drop policy if exists servers_delete_owner on public.servers;
+create policy servers_delete_owner on public.servers
+  for delete to authenticated using (owner_id = auth.uid());
+
 drop policy if exists server_members_select_all on public.server_members;
 create policy server_members_select_all on public.server_members
   for select to authenticated using (true);
@@ -225,6 +299,17 @@ drop policy if exists server_members_delete_by_owner on public.server_members;
 create policy server_members_delete_by_owner on public.server_members
   for delete to authenticated
   using (exists (
+    select 1 from public.servers s where s.id = server_id and s.owner_id = auth.uid()
+  ));
+
+-- Rol değişikliği yalnızca sunucu sahibi tarafından yapılabilir.
+drop policy if exists server_members_update_owner on public.server_members;
+create policy server_members_update_owner on public.server_members
+  for update to authenticated
+  using (exists (
+    select 1 from public.servers s where s.id = server_id and s.owner_id = auth.uid()
+  ))
+  with check (exists (
     select 1 from public.servers s where s.id = server_id and s.owner_id = auth.uid()
   ));
 
@@ -299,6 +384,98 @@ drop policy if exists reactions_delete_own on public.reactions;
 create policy reactions_delete_own on public.reactions
   for delete to authenticated using (user_id = auth.uid());
 
+-- Arkadaşlık isteğini görenler isteği atan ve alıcıdır; kararı alıcı verir, geri çekme atana ait.
+drop policy if exists friend_requests_select_own on public.friend_requests;
+create policy friend_requests_select_own on public.friend_requests
+  for select to authenticated
+  using (requester_id = auth.uid() or addressee_id = auth.uid());
+
+drop policy if exists friend_requests_insert_requester on public.friend_requests;
+create policy friend_requests_insert_requester on public.friend_requests
+  for insert to authenticated with check (requester_id = auth.uid());
+
+drop policy if exists friend_requests_update_addressee on public.friend_requests;
+create policy friend_requests_update_addressee on public.friend_requests
+  for update to authenticated
+  using (addressee_id = auth.uid())
+  with check (addressee_id = auth.uid());
+
+drop policy if exists friend_requests_delete_requester on public.friend_requests;
+create policy friend_requests_delete_requester on public.friend_requests
+  for delete to authenticated using (requester_id = auth.uid());
+
+drop policy if exists friendships_select_own on public.friendships;
+create policy friendships_select_own on public.friendships
+  for select to authenticated
+  using (user_a = auth.uid() or user_b = auth.uid());
+
+drop policy if exists friendships_insert_own on public.friendships;
+create policy friendships_insert_own on public.friendships
+  for insert to authenticated
+  with check (user_a = auth.uid() or user_b = auth.uid());
+
+drop policy if exists friendships_delete_own on public.friendships;
+create policy friendships_delete_own on public.friendships
+  for delete to authenticated
+  using (user_a = auth.uid() or user_b = auth.uid());
+
+drop policy if exists dm_channels_select_own on public.dm_channels;
+create policy dm_channels_select_own on public.dm_channels
+  for select to authenticated
+  using (user_a = auth.uid() or user_b = auth.uid());
+
+drop policy if exists dm_channels_insert_own on public.dm_channels;
+create policy dm_channels_insert_own on public.dm_channels
+  for insert to authenticated
+  with check (user_a = auth.uid() or user_b = auth.uid());
+
+-- DM mesajları yalnızca kanalın iki üyesi tarafından okunur ve yazılır.
+drop policy if exists dm_messages_select_member on public.dm_messages;
+create policy dm_messages_select_member on public.dm_messages
+  for select to authenticated
+  using (exists (
+    select 1 from public.dm_channels dc
+    where dc.id = dm_channel_id
+      and (dc.user_a = auth.uid() or dc.user_b = auth.uid())
+  ));
+
+drop policy if exists dm_messages_insert_member on public.dm_messages;
+create policy dm_messages_insert_member on public.dm_messages
+  for insert to authenticated
+  with check (
+    author_id = auth.uid()
+    and exists (
+      select 1 from public.dm_channels dc
+      where dc.id = dm_channel_id
+        and (dc.user_a = auth.uid() or dc.user_b = auth.uid())
+    )
+  );
+
+-- Davet kodu herkesçe okunabilir; üretme ve silme sunucu sahibi/admin işidir.
+drop policy if exists server_invites_select_public on public.server_invites;
+create policy server_invites_select_public on public.server_invites
+  for select to anon, authenticated using (true);
+
+drop policy if exists server_invites_insert_owner on public.server_invites;
+create policy server_invites_insert_owner on public.server_invites
+  for insert to authenticated
+  with check (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = server_invites.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
+drop policy if exists server_invites_delete_owner on public.server_invites;
+create policy server_invites_delete_owner on public.server_invites
+  for delete to authenticated
+  using (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = server_invites.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
 -- ---------------------------------------------------------------------------
 -- 5) Nesne yetkileri — RLS ile birlikte ikinci güvenlik katmanı.
 -- ---------------------------------------------------------------------------
@@ -307,8 +484,9 @@ grant usage on schema public to anon, authenticated;
 
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to anon, authenticated;
--- Sütun seviyesi yetki: istemci yalnızca bu üç alanı yazabilir.
+-- Sütun seviyesi yetki: istemci profilde yalnızca bu alanları yazabilir.
 grant update (display_name, avatar_url, status) on public.profiles to authenticated;
+grant update (bio, banner_url) on public.profiles to authenticated;
 grant execute on function public.guard_profile_self_update() to authenticated;
 
 revoke all on public.servers, public.server_members, public.channels,
@@ -316,21 +494,33 @@ revoke all on public.servers, public.server_members, public.channels,
 grant select, insert, update, delete on public.servers, public.server_members,
   public.channels, public.messages, public.reactions to authenticated;
 
+revoke all on public.friend_requests, public.friendships, public.dm_channels,
+  public.dm_messages, public.server_invites from anon;
+grant select, insert, update, delete on public.friend_requests, public.friendships,
+  public.dm_channels, public.dm_messages, public.server_invites to authenticated;
+grant select on public.server_invites to anon;
+
 -- ---------------------------------------------------------------------------
 -- 6) Realtime — tekrar eklenirse hata vermemesi için publication kontrolü.
 -- ---------------------------------------------------------------------------
 
 do $$
+declare
+  table_name text;
 begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
-     and not exists (
-       select 1 from pg_publication_tables
-       where pubname = 'supabase_realtime'
-         and schemaname = 'public'
-         and tablename = 'messages'
-     )
-  then
-    alter publication supabase_realtime add table public.messages;
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    return;
   end if;
+
+  foreach table_name in array array['messages', 'dm_messages', 'friend_requests'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = table_name
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', table_name);
+    end if;
+  end loop;
 end
 $$;

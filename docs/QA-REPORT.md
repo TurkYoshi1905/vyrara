@@ -221,3 +221,63 @@ Yok.
 Sahte veri gitti, mesaj akışı ve emoji paneli geldi; 36 buton, 4000 karakter sınırı ve kanal bazlı abonelik kodda duruyor. Anahtarlar olmadan canlı gönderimi ve iki sekmede dedupe'u görmedim — bu yüzden b0.0.2'yi "canlı sohbet tamam" diye imzalamıyorum; Faz 6'da gerçek projede ölçeceğim.
 
 — Echo
+
+---
+
+## b0.0.3 / Sunucu, profil ve çevre — 2026-11-28
+
+Güncel sürüm **b0.0.3**; npm meta `0.0.3-beta`. `updates.ts` en üstte "Sunucu, profil ve çevre" kaydı var, 10 madde. Önceki b0.0.1, b0.1.0 ve b0.0.2 bölümleri korundu; bu kayıtlar artık geçmiş.
+
+**Özet: 10 kontrol geçti / 5 açık / 0 kritik.**
+
+### Ölçülen ve doğrulanan
+
+- **F5 akışı.** `AuthProvider` içinde `hydrate()` oturum ve profili birlikte çözüyor, sonra `loading=false`; `TOKEN_REFRESHED` / `USER_UPDATED` loading'i yeniden açmıyor; `hydrationRef` yarışı kesiyor.
+- **Varsayılan kanallar.** Yeni sunucu artık bir yazılı `genel` + bir sesli `genel-ses` kanalıyla açılıyor (önce üç kanaldı).
+- **Şema.** MCP `apply_migration` ile `profiles.bio` / `banner_url` + grant, `servers` update/delete, `server_members` update, `channels` yazma policy'leri (önceki tur) ve 5 yeni tablo uygulandı: `friend_requests`, `friendships`, `dm_channels`, `dm_messages`, `server_invites`. RLS, grant, index ve Realtime tanımları birlikte geldi.
+- **Tablolar.** `list_tables`: **11 tablo**, hepsi `rls_enabled: true`.
+- **RLS simülasyonu.** İki sahte auth kullanıcısıyla `authenticated` ve `anon` rolleri altında sunucu oluşturma, davet kodu INSERT + anon SELECT, arkadaş isteği, kabul, friendship, `dm_channel` ve `dm_message` INSERT başarılı. Transaction rollback ile test verisi silindi, hata yok.
+- **Yeni arayüz.** Sunucu ayarları modalı (4 sekme), gelişmiş profil modalı (canlı önizleme + bio/banner/durum), arkadaşlar modalı (Arkadaşlar / İstekler / Ekle), DM modalı (emoji + Realtime), yuvarlak sunucu ikonları, sunucu dropdown ve "Üye Davet Et" (10 haneli kod, panoya kopya), `/invite/:code`, `?next=` ile giriş sonrası davete dönüş, son kanal/sunucu localStorage'da.
+- **Tarayıcı (dev `/__preview`, 1280×800).** Profil modalı **860×656**, canlı önizleme görünür; arkadaşlar modalı açılıyor, **3 sekme**, konsol hatası **0**, failed request **0**.
+- **Build.** 103 modül, lint temiz; 500 kB chunk uyarısı bilgilendirme, hata değil.
+
+### Geçenler (b0.0.3)
+
+1. **F5 sıçraması kapandı.** Oturum ve profil birlikte çözülmeden loading kapanmıyor; token yenilemesi ve kullanıcı güncellemesi bekleme ekranını yeniden açmıyor, `hydrationRef` eski hydrate sonucunu engelliyor.
+2. **Sunucu oluşturma sadeleşti.** Varsayılan kanallar 1 yazılı + 1 sesli; üç kanal insert'i kalktı, RLS hatası riski azaldı.
+3. **Profil alanları genişledi.** `bio` (en fazla 160 karakter) ve `banner_url` şemada, grant ile istemciye açık; profil modalı canlı önizleme gösteriyor.
+4. **Sunucu yönetimi geldi.** Sunucu ayarları modalı 4 sekme; ad, açıklama, ikon, kanal CRUD ve üye rolleri için RLS yetkileri simülasyonda doğrulandı.
+5. **Arkadaş ve DM katmanı kuruldu.** 5 yeni tablo, RLS/grant/index/Realtime hazır; FriendsModal üç sekmeli, DmModal emoji ve Realtime kullanıyor.
+6. **Davet akışı tamam.** 10 haneli davet kodu panoya kopyalanıyor, `/invite/:code` sayfası var; giriş sonrası `?next=` ile davete dönüş ve sunucuya katılım kodda.
+7. **Kaldığın yerden açılış.** Son kanal ve sunucu localStorage'da tutuluyor.
+8. **Görsel ve gezinme.** Yuvarlak sunucu ikonları, sunucu adı dropdown menüsü, ölçülen modal davranışları (860×656 profil, 3 sekmeli arkadaşlar) mevcut.
+9. **Veritabanı tutarlılığı.** Şema değişiklikleri canlıya uygulandı, 11 tablo RLS'li; `supabase/schema.sql` kaynak dosyası aynı policy'lerle güncellendi.
+10. **Build ve lint temiz.** 103 modül, hata yok.
+
+### Açık / Faz 4–6'ya devredilenler
+
+1. **Gerçek arkadaş/DM gönderimi Faz 6'da.** Yeni QA hesabı açılamadı — gerçek signup kotası **429** döndü. RLS simülasyonu geçti ama son kullanıcı hesabıyla arkadaş isteği, kabul ve DM teslimi ölçülmedi.
+2. **Profil formu kaydırması.** Nova düzeltiyor; 1280×800 ölçümünde önizleme ve modal açıldı, formun kaydırma davranışı doğrulanmadı. Doğrulama sonrası bu madde kapatılmalı.
+3. **500 kB chunk uyarısı Faz 5'te.** Paket büyüyor, kod bölme yok; ilk yükleme süresi ölçülmedi.
+4. **Vercel redeploy hâlâ açık.** Önceki bölümdeki SPA/env düzeltmeleri push edildi ama yeni deploy tetiklenmedi/tamamlanmadı; üretimde b0.0.3 paketi ve `/invite/:code` rotası ölçülmedi.
+5. **Mobil ölçüm eksik.** Yeni sunucu ayarları, profil, arkadaşlar ve DM modalları için 1280×800 dışında 375px / 320px ölçümü yapılmadı; 44px dokunma hedefleri ve üye kolonu maddesi Faz 5'te duruyor.
+
+### Kritik
+
+Yok.
+
+### Kenar durumları (b0.0.3)
+
+1. **F5 + token yenilemesi üst üste.** Given: sayfa yenilenirken `TOKEN_REFRESHED` gelir. When: iki hydrate yarışır. Then: `hydrationRef` yalnızca son çağrının `loading=false` yapmasına izin verir; bekleme ekranına gereksiz sıçrama olmaz. Canlıda 429 nedeniyle kullanıcıyla tekrar ölçülmedi.
+2. **Yeni sunucu varsayılan kanalları.** Given: RLS'te `channels_insert_owner` yok ya da grant eksik. When: "Sunucuyu kur" çalışır. Then: sunucu satırı oluşur, kanal insert'i 403 döner ve konsola "Varsayılan kanallar eklenemedi" yazar. Bu turda policy eklendi; simülasyonda INSERT başarılı.
+3. **Davet kodu ve anon okuma.** Given: 10 haneli kod üretildi, kullanıcı giriş yapmadı. When: `/invite/:code` açılır. Then: anon `server_invites` SELECT policy'si satırı okur; kod yanlışsa katılım olmaz. Anon SELECT simülasyonda geçti, tarayıcıda ölçülmedi.
+4. **`?next=` ile davet.** Given: kullanıcı davet linkinden `/login`'e yönlendi. When: giriş başarılı. Then: uygulama `?next=` hedefine dönüp sunucuya katılımı tamamlamalı. Kodda var; gerçek oturumla doğrulanmadı.
+5. **bio sınırı.** Given: profil formuna 161 karakterlik bio girildi. When: kaydet basılır. Then: şema `char_length(bio) <= 160` kontrolüyle reddeder; modal tarafında karşılık gelen hata mesajı ölçülmedi.
+6. **Signup kotası.** Given: Supabase projesi ücretsiz kota ile yeni kullanıcı almıyor. When: QA hesabı açılmaya çalışılır. Then: 429 döner, kayıt akışı ilerlemez; arkadaş/DM canlı testi son kullanıcıya ertelendi (açık madde 1).
+7. **DM Realtime aboneliği.** Given: DM modalı açık, iki kullanıcı yazışıyor. When: kapatılıp yeniden açılır. Then: aboneliğin temizlendiği varsayıyor; iki sekme teslimi gerçek projede ölçülmedi.
+
+### Son söz (b0.0.3)
+
+F5 sıçraması düzeldi, sunucu ve profil yönetimi ile arkadaş/DM tabloları RLS altına girdi; simülasyonda 11 tabloyu ve davet akışını gördüm. 429 yüzünden gerçek hesapla giriş yapamadım, üretim deploy'u da hâlâ eski paketi sunuyor — b0.0.3'ü "tamam" diye imzalamıyorum; Faz 6'da son kullanıcıyla ölçeceğim.
+
+— Echo
