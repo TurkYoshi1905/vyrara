@@ -1,19 +1,23 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+/**
+ * Anon/publishable anahtar herkese açıktır; erişim RLS policy'leriyle korunur.
+ * Vercel build'inde dashboard env'i tanımlı olmasa bile uygulama çalışsın diye
+ * gerçek proje değerleri varsayılan olarak durur. Env varsa onlar kazanır.
+ */
+const FALLBACK_URL = 'https://ygwhifbmkdrautvvdqvg.supabase.co'
+const FALLBACK_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlnd2hpZmJta2RyYXV0dnZkcXZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NTY4OTksImV4cCI6MjExMTQzMjg5OX0.6KJlBqy18XGZndW7v8d9eaQZHuAVnBWiachaY1BFmUc'
 
-/** Env dolmadan da uygulamanın çökmesi için değil, anlaşılır bir uyarı göstermek için. */
-export const isSupabaseConfigured = Boolean(url && anonKey)
+const url = import.meta.env.VITE_SUPABASE_URL || FALLBACK_URL
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || FALLBACK_ANON_KEY
 
-export const supabase = createClient(
-  url || 'https://placeholder.supabase.co',
-  anonKey || 'vyrara-placeholder-anon-key',
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
+export const isSupabaseConfigured = true
+
+export const supabase = createClient(url, anonKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
   },
-)
+})

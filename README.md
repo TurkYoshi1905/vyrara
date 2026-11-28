@@ -43,7 +43,9 @@ VITE_SUPABASE_URL=https://<proje>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon-key>
 ```
 
-> Anon key herkese açıktır, sır değildir. Güvenlik Supabase'deki **RLS** politikalarından gelir.
+> Anon key herkese açıktır, sır değildir. Güvenliği Supabase'deki **RLS** politikaları sağlar.
+
+`.env.local` yalnızca yerel geliştirme içindir ve `.gitignore` sayesinde git'e girmez. Vercel build'inde env tanımlı değilse uygulama `src/lib/supabase.ts` içindeki public proje URL'i + publishable anon key varsayılanıyla çalışır; `.env.production` dosyası da commit edilir. Gerçek anahtar kullanmak istersen Vercel'de **Project Settings → Environment Variables** ile override edebilirsin.
 
 ```bash
 npm run dev

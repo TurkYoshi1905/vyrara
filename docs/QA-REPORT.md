@@ -164,6 +164,14 @@ Yukarıdaki anahtarsız ölçüm bu doğrulamadan önceki durumu anlatır. Sonra
 - **Sürüm kaynakları eşitlendi.** `src/version.ts` b0.0.2, `package.json` / `package-lock.json` `0.0.2-beta`; README, `DESIGN-SYSTEM.md`, `ARCHITECTURE.md`, `AGENTS.md` ve `supabase/README.md` b0.0.2. Eski b0.0.1 / b0.1.0 ifadeleri geçmiş kayıt olarak duruyor. Build ve lint temiz.
 - **Açık.** Push sonrası Vercel hâlâ eski build'i sunuyor; yeni deploy tetiklenmedi ya da tamamlanmadı. Git entegrasyonunu kontrol edip elle redeploy veya deploy hook/token ile tetikleme gerekiyor — kullanıcı tarafında, erişim verilirse bizim tarafımızda. `/login` ve `/register` 200 dönene kadar ölçüm tekrarlanmalı.
 
+### Kayıt Failed to fetch — Vercel env kök nedeni
+
+- **Belirti.** Canlı `/register` sayfasında "Failed to fetch"; network'te `profiles?...username=eq.turkyoshi`, `signup` ve preflight istekleri başarısız.
+- **Sunucu kontrolü.** Supabase CORS sağlıklı: OPTIONS 200 + `allow-origin: *`, REST 200 + allow-origin yansıyor, auth/settings 200. Sorun Supabase ya da CORS değil.
+- **Kök neden.** Canlı paket `https://vyrara.vercel.app/assets/index-MtjBmKXz.js` içinde `placeholder.supabase.co` var, gerçek proje URL'i yok. Vercel build'inde `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` tanımlı değildi; `.env.local` yalnızca yerel makinede ve git dışında.
+- **Düzeltme.** `src/lib/supabase.ts` artık env yoksa gerçek proje URL'i ve publishable anon key'i varsayılan olarak kullanıyor; env varsa o değerler kazanıyor. Anon key herkese açık, erişim RLS ile korunuyor. Commit edilen `.env.production` eklendi.
+- **Doğrulama.** Yerel build'de `src/` genelinde `placeholder.supabase.co` araması **0 sonuç**; build ve lint temiz. Canlı paketin yeniden deploy edildikten sonra gerçek URL ile derlendiği Vercel tarafında tekrar ölçülmeli (önceki bölümdeki redeploy maddesiyle aynı iş).
+
 ### Geçenler (b0.0.2)
 
 1. **Sahte veri tamamen kalktı.** `supabase/seed.sql` silindi; `loadWorkspace()` artık `emptyWorkspace()` döndürüyor, demo sunucu/kanal/üye üretmiyor. `createServer()` da yalnızca gerçek Supabase bağlantısıyla çalışıyor, env yoksa hata veriyor. Ölçüldü: `/__preview` 0 sunucu, 0 kanal, örnek veri rozeti yok.
