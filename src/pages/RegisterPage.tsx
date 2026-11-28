@@ -129,7 +129,7 @@ export function RegisterPage() {
                       type="text"
                       name="username"
                       autoComplete="username"
-                      placeholder="kullanim_adi"
+                      placeholder="kullanici_adi"
                       value={username}
                       onChange={(event) => setUsername(event.target.value.toLowerCase())}
                       pattern="[a-z0-9_]{3,20}"

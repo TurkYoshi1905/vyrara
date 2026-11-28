@@ -5,6 +5,7 @@ import { RegisterPage } from '@/pages/RegisterPage'
 import { WaitingPage } from '@/pages/WaitingPage'
 import { AppShell } from '@/pages/AppShell'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { DevPreviewPage } from '@/pages/DevPreviewPage'
 
 export function App() {
   return (
@@ -24,6 +25,8 @@ export function App() {
         <Route path="/app" element={<AppShell />} />
         <Route path="/app/*" element={<AppShell />} />
       </Route>
+
+      {import.meta.env.DEV && <Route path="/__preview" element={<DevPreviewPage />} />}
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

@@ -9,6 +9,22 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: 'b0.0.2',
+    date: '2026-11-28',
+    phase: 'beta',
+    title: 'Canlı sohbet',
+    notes: [
+      'Örnek sunucular ve sahte veriler kaldırıldı; çalışma alanı yalnızca Supabase’den okunuyor.',
+      'Gerçek sunucu ve kanal navigasyonu, sunucu oluşturma akışı tamamlandı.',
+      'Üye listesi, mobil çekmece menü ve alt gezinme eklendi.',
+      'Ayarlar tam ekran değil; arka planı blurlanan, geniş boyutta bir modal olarak açılıyor.',
+      'Supabase Realtime ile canlı mesaj akışı ve mesaj gönderme devrede.',
+      'Emoji seçici, Enter ile gönderim ve 4000 karakter sınırı eklendi.',
+      'Durum güncelleme, yoğunluk ve hareket tercihleri tarayıcıda saklanıyor.',
+      'Ayarlardan GitHub bağlantısı kaldırıldı; sürüm b0.0.2 olarak sabitlendi.',
+    ],
+  },
+  {
     version: 'b0.0.1',
     date: '2026-11-28',
     phase: 'beta',

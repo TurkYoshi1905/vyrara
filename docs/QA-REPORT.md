@@ -1,6 +1,8 @@
 # Vyrara QA Raporu — Echo
 
-Tarih: 2026-11-28 · Sürüm: b0.0.1 · Beta · Vyrara Labs · Güncelleme: ana oturumun düzeltmeleri sonrası
+Tarih: 2026-11-28 · Geçmiş sürüm: b0.0.1 · Beta · Vyrara Labs · Güncel sürüm: b0.0.2 · Güncelleme: ana oturumun düzeltmeleri sonrası
+
+## b0.0.1 · Faz 1 ve sonrası düzeltmeler
 
 ## Özet
 
@@ -65,5 +67,119 @@ Yok.
 ## Son söz
 
 On bir maddeyi kapattık; 320px taşma yok, e-posta onayı doğru ekrana düşüyor, onay geri alınunca kapı 15 saniye içinde kapanıyor. Ben yine de gerçek Supabase ve Vercel üzerinde onay zincirini görmeden, özellikle arka plan sekmesinde polling gecikmesini ölçmeden dosyayı imzalamıyorum; üç madde Faz 2–6'da bekliyor.
+
+— Echo
+
+---
+
+## Faz 2 / b0.1.0 — 2026-11-28
+
+O dönemde `APP_VERSION = 'b0.1.0'` idi; `UPDATE_NOTES` içinde "Kanallar açıldı" kaydı ilk sırada, README yol haritası Faz 2'yi bu sürüm olarak gösteriyordu. Bu kayıt geçmiştir; güncel sürüm **b0.0.2**'dir (aşağıya bak). Bu bölüm b0.0.1 kaydının üzerine eklenir, önceki bulgular silinmedi.
+
+**Özet: 5 Faz 2 istemi karşılandı / 8 kontrol geçti / 5 açık / 0 kritik.**
+
+### Ölçülen (ana oturum, canlı tarayıcı)
+
+- `/__preview` (yalnızca dev), 1280×720: kabuk 4 kolon; ayarlar paneli **860×518** (viewport'un ~%67×%72'si), `backdrop-filter: blur(12px)`, `role=dialog`, `aria-modal=true`, `body.overflow=hidden`, 5 sekme (Hesap / Profil / Görünüm / Güvenlik / Hakkında). Tam ekran değil.
+- 375×812 mobil: `scrollWidth=375=innerWidth` (yatay taşma yok), `mobile-nav` görünür, çekmece **330×812** + `blur(12px)`, ayarlar **345×452** + yatay kaydırmalı sekmeler. Konsol hatası yok, failed request yok.
+- İnteraktif akışlar: kanal değişimi `duyurular` başlığını getirdi; "Yeni sunucu" modalıyla "Gece Kabini" oluşturuldu, sunucu sayısı **3→4**, aktif sunucu yeni oldu; Görünüm sekmesinde "Sıkı" seçimi `document.documentElement.dataset.density='compact'` sonucunu verdi.
+- `npm.cmd run build` geçti: **94 modül**, JS **519.15 kB**, CSS **36.01 kB**. Vite'ın 500 kB uyarısı bilgilendirme, hata değil. `npm.cmd run lint` temiz.
+- Kayıt sayfasındaki placeholder `kullanici_adi` olarak düzeltildi (`RegisterPage.tsx:132`); eski `kullanim_adi` kalmadı.
+
+### Geçenler (Faz 2)
+
+1. **Gerçek navigasyon var.** `AppShell` sunucu/kanal seçimini `workspace.ts` verisinden kuruyor; `ServerRail` seçimde ilk metin kanalına düşüyor, `ChannelSidebar` aktif kanalı `aria-current` ile işaretliyor, `ChatPane` başlık ve topic'i gösteriyor. Ölçüldü: `duyurular` başlığı geldi.
+2. **Sunucu oluşturma çalışıyor.** `CreateServerModal` 2-80 karakter doğrulaması yapıyor; `createServer()` Supabase'e sunucuyu ve genel / duyurular / genel-ses kanallarını yazıyor, seçimi yeni sunucuya taşıyor. Ölçüldü: "Gece Kabini", 3→4, aktif sunucu yeni.
+3. **Üye listesi geldi.** `MemberList` aktif / uzakta / çevrimdışı gruplarını, sayaç ve durum noktalarını gösteriyor; `status.ts` etiket ve ikon için tek kaynak. Üye kolonu 264px, 1180px altında CSS ile gizleniyor.
+4. **Mobil çekmece ve alt gezinme tamam.** `MobileNav` dört düğme (Sunucular / Kanallar / Üyeler / Ayarlar); `Overlay variant="side"` 340px çekmece açıyor, seçimde `setDrawer(null)` kapanıyor. Ölçüldü: 375×812'de çekmece 330×812, blur'lu, yatay taşma yok.
+5. **Modal şartnamesi karşılandı.** `Overlay` `createPortal` ile body'ye çıkıyor, blur scrim, `role="dialog"`, `aria-modal`, `aria-labelledby`, Escape, dış tıklama, focus trap, scroll kilidi ve odak geri dönüşü uyguluyor. Ölçüldü: 860×518, 5 sekme, tam ekran değil; mobilde 345×452 ve yatay sekmeler.
+6. **Durum ve görünüm tercihleri bağlı.** `STATUS_OPTIONS` üzerinden durum değişimi iyimser güncelleme + `profiles.status` yazımı yapıyor; yoğunluk `data-density`, hareket azaltma `data-reduce-motion` olarak document'e işleniyor. Ölçüldü: "Sıkı" → `dataset.density='compact'`.
+7. **Veri ve önizleme güvenli.** `loadWorkspace()` Supabase boşsa ya da okuma hatası varsa demo çalışma alanını döndürüyor ve "ÖRNEK VERİ" rozeti çıkıyor; `seed.sql` sabit kimliklerle tekrar çalıştırılabilir, profil yoksa notice veriyor. `/__preview` yalnızca `import.meta.env.DEV` altında var, production build'de yok.
+8. **Sürüm ve temizlik tamamdı.** O sürümde `version.ts` b0.1.0, güncelleme notları ve README aynı sürümü anlatıyordu; build/lint geçti, kayıt placeholder'ı düzeltildi. Güncel sürüm artık b0.0.2.
+
+### Açık / Faz 3–6'ya devredilenler
+
+1. **Mesaj akışı Faz 3'te.** `ChatPane` hâlâ "Mesaj akışı Faz 3'te Supabase Realtime'a bağlanacak" diyor; composer pasif, gönder butonu disabled. Kanal başlığı ve topic gerçek olsa da konuşma yok.
+2. **Gerçek Supabase + Vercel ölçümü Faz 6'da.** Bugünkü ölçümler demo veri ve `/__preview` üzerinde. RLS altında sunucu/kanal yazımı, üye listesinin 60 kullanıcı sınırı ve üretim rewrite'ı canlı projede ölçülmedi.
+3. **500 kB chunk uyarısı Faz 5'te.** 519.15 kB tek JS paketi Vite uyarısı veriyor. Hata değil ama kod bölme yapılmadı; ilk yükleme süresi ölçülmedi.
+4. **İkincil dokunma hedefleri Faz 5 cila paketinde.** Masaüstünde `.icon-button` 36px, `.settings-segment button` 36px, `.settings-toggle` 30px görsel (::after ile 44px hit var), `.status-menu__item` 40px, `.channel-item` 40px. Mobil 768px altında bunlar 44px'e çekiliyor; masaüstü kısım açık kalıyor.
+5. **Yeni bulgu — yoğunluk/hareket tercihi yenilemede kayboluyor.** `SettingsModal` kapalıyken de mountlu; ikinci `useEffect` (`SettingsModal.tsx:44-49`) mount anında varsayılan `comfortable` / `false` değerlerini localStorage'a yazıyor. Modal açıldığında ilk effect (:35-42) bu varsayılanları okuyor. Aynı oturumda "Sıkı" çalışıyor, sayfa yenileyince geri düşüyor. Nova/Kai: başlangıç state'ini localStorage'dan okuyacak şekilde düzeltmeli, canlı ölçüm tekrarlanmalı.
+
+### Kritik
+
+Yok.
+
+### Kenar durumları (b0.1.0)
+
+1. **Supabase boşken örnek veri.** Given: env dolu ama `servers` tablosu boş ya da okuma hatası. When: `/app` açılır. Then: `loadWorkspace()` demo çalışma alanını döndürür, başlıkta "ÖRNEK VERİ" rozeti çıkar. `seed.sql` profil bulamazsa `notice` basıp sessizce çıkar; boş ekran olmaz, ama kullanıcı gerçek veri sanabilir.
+2. **Çekmece açıkken Escape.** Given: 375px'de "Kanallar" çekmecesi açık. When: Escape tuşuna basılır. Then: `Overlay` kapanır, `body.overflow` eski değerine döner, odak tetikleyiciye geri gelir. Kodda var; canlı ölçümde Escape ayrıca denenmedi.
+3. **Sunucu adı çok kısa veya boşluk.** Given: "Yeni sunucu" modalında ad `""` ya da `"  "`. When: form gönderilir. Then: `minLength=2` tarayıcıyı durdurur, atlansa bile `createServer()` `clean.length < 2` kontrolüyle "Sunucu adı 2-80 karakter olmalı." hatasını gösterir; DB'ye satır gitmez.
+4. **Durum güncelleme hatası.** Given: `profiles.status` update RLS ya da ağ nedeniyle reddedildi. When: kullanıcı "Rahatsız etme" seçer. Then: arayüz iyimser olarak yeni durumu gösterir, hata yalnızca konsola yazılır, `refreshProfile()` eski değeri geri getirebilir. Kullanıcıya hata bandı çıkmaz.
+5. **1180px altında üye kolonu.** Given: 1200px→1100px genişlik değişimi, `membersOpen = true`. When: üye kolonu CSS ile gizlenir. Then: `ChatPane` üyeler düğmesi `aria-pressed=true` kalır ama görünür liste yoktur; 768px altındaki alt çubuk "Üyeler" düğmesi de aynı durumu gösterir. Durum görünürlükle uyuşmuyor — Faz 5 cila işi.
+6. **Sunucu kuruldu, varsayılan kanallar eklenemedi.** Given: Supabase'de `servers INSERT` başarılı, `channels INSERT` hata verdi. When: `createServer()` dönüşü gelir. Then: hata konsola yazılır, yeni sunucu aktif olur ama kanal listesi boş, `ChatPane` "Kanal seçilmedi." gösterir. Kullanıcıya uyarı yok; üç kanal daha sonra elle eklenmeli.
+7. **320px genişlik.** Given: 320px görünüm, çekmece ve ayarlar modalı açık. When: gezinme yapılır. Then: 375×812 ölçümünde taşma yok; 320px için ölçüm yapılmadı. `overlay.css` 768px altında paneli `min(340px, 88vw)` ile sınırlıyor, yine de gerçek cihazda bakılmalı.
+8. **Yoğunluk tercihi sayfa yenilemesinde.** Given: Görünüm sekmesinde "Sıkı" seçildi, `dataset.density='compact'`. When: sayfa yenilenir. Then: mount anında yazılan varsayılan değer localStorage'daki `compact`'i ezer, modal açıldığında "Rahat" seçili görünür. Yukarıdaki 5. açık maddeyle aynı kök neden.
+9. **`/__preview` production'da.** Given: Vercel deploy'u. When: `/__preview` adresi açılır. Then: `import.meta.env.DEV` false olduğu için rota yok, rewrite `index.html`'e düşer ve `NotFoundPage` görünür. Bu beklenen davranış; QA önizlemesi yalnızca `npm run dev` sırasında geçerli.
+
+### Son söz (b0.1.0)
+
+Faz 2'nin beş istemini de gördüm: kanal değişti, sunucu kuruldu, üye listesi çıktı, çekmece açıldı, ayarlar tam ekran olmadı. Yine de 519 kB'lık tek paketi, masaüstündeki 36px ikonları ve "Sıkı" tercihinin yenilemede kaybolmasını "bitti" diye imzalamıyorum; gerçek Supabase'de ölçmedim.
+
+— Echo
+
+---
+
+## b0.0.2 / Canlı sohbet — 2026-11-28
+
+Güncel sürüm **b0.0.2**. `version.ts`, `updates.ts`, README ve arayüz rozetleri aynı sürümü gösteriyor; b0.1.0 kaydı güncelleme listesinden çıktı. Listede b0.0.2 ("Canlı sohbet", ilk sırada) ve b0.0.1 var. Önceki b0.0.1 ve b0.1.0 bölümleri korundu; aşağıdaki satırlar o kayıtların üzerine eklenir.
+
+**Özet: 9 kontrol geçti / 4 açık / 0 kritik.**
+
+### Ölçülen (ana oturum, canlı tarayıcı)
+
+- Sürüm: `APP_VERSION = 'b0.0.2'`; Ayarlar → Hakkında ekranında sürüm b0.0.2, kanal beta, AGPL-3.0 notu var. GitHub bağlantısı kaldırıldı; `.settings-modal a` sayısı **0**.
+- `/__preview` (dev): sunucu sayısı **0**, kanal sayısı **0**, "ÖRNEK VERİ" yazısı yok, "Yeni sunucu" yazısı yok, yatay taşma **0**, konsol hatası **0**.
+- Emoji seçici: `.composer__emoji` tıklanınca panel açılıyor, **36 emoji butonu** var, Escape ile kapanıyor. Konsol temiz.
+- `npm.cmd run build`: **96 modül**, JS **520.42 kB**, CSS **40.34 kB**; `npm.cmd run lint` temiz, hook bağımlılığı uyarısı giderildi. Vite'ın 500 kB uyarısı bilgilendirme, hata değil.
+- Gerçek Supabase anahtarları olmadığı için canlı mesaj gönderimi ve Realtime teslimi gerçek projede **TEST EDİLMEDİ**. Bu madde açık kalıyor.
+
+### Geçenler (b0.0.2)
+
+1. **Sahte veri tamamen kalktı.** `supabase/seed.sql` silindi; `loadWorkspace()` artık `emptyWorkspace()` döndürüyor, demo sunucu/kanal/üye üretmiyor. `createServer()` da yalnızca gerçek Supabase bağlantısıyla çalışıyor, env yoksa hata veriyor. Ölçüldü: `/__preview` 0 sunucu, 0 kanal, örnek veri rozeti yok.
+2. **Mesaj okuma katmanı var.** `src/lib/messages.ts` içinde `loadMessages()` kanal bazlı, `created_at` artan sıralı, son 200 mesajla sınırlı; hata olursa konsola yazıp boş döner, sahte mesaj üretmez.
+3. **Mesaj gönderme kuralları doğru.** `sendMessage()` içeriği `trim` ediyor, boş mesajı ve 4000 karakter üstünü reddediyor, env yoksa açık hata veriyor; `insert(...).select(...).single()` ile kaydı geri döndürüyor.
+4. **Realtime aboneliği kanal bazlı.** `subscribeToMessages()` `postgres_changes` INSERT olayını `channel_id=eq.<id>` filtresiyle dinliyor; `removeChannel()` döndüren fonksiyon effect cleanup'ında çağrılıyor. `ChatPane` kanal değişiminde mesajları temizleyip yeni aboneliği kuruyor.
+5. **Composer gerçek akışa geçti.** Enter ile gönderim (Shift+Enter hariç), gönder butonu ve input `configured`/`channel`/`busy`/ses kanalı durumlarında devre dışı, `maxLength=4000`, hata bandı `role="alert"` ile görünüyor.
+6. **Optimistic davranım ve dedupe var.** Gönderim sonucu ve Realtime olayı aynı `id` üzerinden `some()` kontrolüyle listeye ekleniyor; aynı mesaj iki kez görünmüyor. Başarılı gönderimde taslak temizleniyor, busy sırasında spinner çıkıyor.
+7. **Canlı göstergesi ve kaydırma.** `CANLI` rozeti yalnızca `configured && live` ise çıkıyor; `messages.length` değişince son mesaja `scrollIntoView` yapılıyor. Boş kanalda "Bu kanal henüz sessiz. İlk mesajı sen at." mesajı var.
+8. **Emoji seçici tamam.** Üç grupta toplam 36 buton, `aria-label` ve `role="dialog"`, Escape dinleyicisi, seçimde taslağa ekleme ve paneli kapatma. Ölçüldü: panel açılıyor, 36 buton, Escape kapanıyor.
+9. **localStorage hatası ve Hakkında temizliği kapandı.** `SettingsModal` başlangıç state'ini localStorage'dan okuyor, yazma yalnızca modal açıkken yapılıyor; "Sıkı" tercihi yenilemede korunuyor. Hakkında sekmesinde GitHub linki yok, sürüm b0.0.2, AGPL-3.0 notu duruyor. Build/lint geçti.
+
+### Açık / Faz 4–6'ya devredilenler
+
+1. **Gerçek Supabase + Vercel testi Faz 6'da.** Anahtarlar olmadığı için mesaj INSERT'i, Realtime teslimi, iki sekmede dedupe, RLS altında yazma ve üretim rewrite'ı ölçülmedi. Demo veri kalktığı için `/app` artık boş görünüyor; canlı ortamda okuma/yazma doğrulaması şart.
+2. **Tepkiler ve DM Faz 4'te.** Şemada `reactions` tablosu var ama arayüzde tepki veya özel mesaj yok; emoji seçici yalnızca mesaj içine karakter ekliyor, reaksiyon değil.
+3. **500 kB chunk uyarısı Faz 5'te.** 520.42 kB tek JS paketi; kod bölme yapılmadı, ilk yükleme süresi ölçülmedi. Uyarı hata değil ama büyüme sürüyor (b0.1.0'da 519.15 kB).
+4. **İkincil dokunma hedefleri ve üye kolonu Faz 5 cila paketinde.** Masaüstünde `.icon-button` 36px, `.settings-segment button` 36px, `.status-menu__item` 40px, `.channel-item` 40px; yeni emoji ızgarasında butonlar 40px. Mobilde çoğu 44px'e çekiliyor. 1180px altında üye kolonu gizlenirken üyeler düğmesi `aria-pressed=true` kalıyor; b0.1.0'dan taşınan bu iki madde hâlâ açık.
+
+### Kritik
+
+Yok.
+
+### Kenar durumları (b0.0.2)
+
+1. **Env yokken mesaj alanı.** Given: `.env.local` boş, `/__preview` açık. When: sunucu/kanal yok, composer görünür. Then: input ve gönder butonu disabled, placeholder "Supabase bağlantısı bekleniyor", gövde "Kanal seçilmedi." + "Supabase bağlantısı kurulduğunda kanallar burada listelenecek.", `CANLI` rozeti yok. Kanal olsaydı boş liste mesajı "Mesajlar için Supabase bağlantısı gerekli." olurdu. Ölçüldü: konsol hatası 0.
+2. **Emoji paneli ve Escape.** Given: `.composer__emoji` ile panel açık. When: Escape tuşuna basılır ya da bir emoji seçilir. Then: panel kapanır, taslak korunur; seçimde emoji taslağa eklenir. Kodda panel kapanışında odak geri taşınmıyor; Ayarlar modalı açıkken ikisi üst üste gelebilir, bu birleşim ölçülmedi.
+3. **Boş kanal.** Given: Supabase bağlı, kanal var, `messages` tablosunda satır yok. When: kanal seçilir. Then: `loadMessages()` `[]` döner, "Bu kanal henüz sessiz. İlk mesajı sen at." görünür; sahte mesaj üretilmez. Gerçek veritabanında doğrulanmadı.
+4. **4000 karakter aşımı.** Given: 4000 karakterlik taslak. When: bir karakter daha yazılır ya da `sendMessage()` çağrılır. Then: input `maxLength` ile girişi engeller; API katmanı da `clean.length > 4000` kontrolüyle "Mesaj en fazla 4000 karakter olabilir." hatasını hata bandına düşürür. Taslak silinmez.
+5. **Kanal değişiminde abonelik temizliği.** Given: kanal A açık, Realtime aboneliği aktif. When: kanal B seçilir. Then: effect cleanup `active=false` + `removeChannel()` çalışır, mesaj listesi sıfırlanır, B için yeni abonelik kurulur. Kodda var; gerçek Supabase'de çapraz mesaj sızıntısı ölçülmedi.
+6. **Mesaj gönderimi reddedildi.** Given: RLS veya ağ hatası nedeniyle `insert` başarısız. When: kullanıcı Enter'a basar. Then: hata bandı `errorMessage()` ile görünür, `busy` kapanır, taslak korunur; kullanıcı tekrar deneyebilir. Bilinmeyen Supabase mesajı İngilizce kalabilir.
+7. **Ses kanalında yazma.** Given: aktif kanal `kind='voice'`. When: composer görünür. Then: input ve gönder disabled, emoji düğmesi hâlâ tıklanabilir; Realtime aboneliği kanal için açık kalır. Emoji seçimi taslağa girer ama gönderilemez — küçük tutarsızlık, Faz 4 ses katmanında netleşmeli.
+8. **Optimistic çakışma.** Given: gönderim yanıtı gelmeden Realtime INSERT olayı geldi. When: iki yol da listeye eklemeye çalışır. Then: `some(item.id === message.id)` ikinci eklemeyi engeller; tek mesaj görünür. İki sekme ve gerçek gecikmeyle ölçüm yapılmadı.
+9. **320px'de emoji paneli.** Given: 320px görünüm, emoji paneli açık. When: ızgara ve composer aynı anda görünür. Then: 375×812 ölçümünde taşma yoktu; emoji ızgarası 40px butonlarla 320px'de sığar mı, gerçek cihazda bakılmadı.
+
+### Son söz (b0.0.2)
+
+Sahte veri gitti, mesaj akışı ve emoji paneli geldi; 36 buton, 4000 karakter sınırı ve kanal bazlı abonelik kodda duruyor. Anahtarlar olmadan canlı gönderimi ve iki sekmede dedupe'u görmedim — bu yüzden b0.0.2'yi "canlı sohbet tamam" diye imzalamıyorum; Faz 6'da gerçek projede ölçeceğim.
 
 — Echo
