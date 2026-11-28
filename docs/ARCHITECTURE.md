@@ -52,7 +52,7 @@ Vyrara Sohbet Topluluk Web Uygulaması/
     ├── routes/guards.tsx      # LoadingGate, RequireSession, RequireApproval, GuestOnly
     ├── components/
     │   ├── BrandMark.tsx
-    │   ├── app/               # ServerRail · ChannelSidebar · ChatPane · EmojiPicker · MemberList · MobileNav · CreateServerModal
+    │   ├── app/               # ServerRail · ChannelSidebar · ChatPanel · EmojiPicker · MemberList · MobileNav · CreateServerModal
     │   ├── settings/          # SettingsModal.tsx
     │   └── ui/                # Overlay.tsx (portal, blur, focus trap)
     ├── pages/                 # LoginPage · RegisterPage · WaitingPage · AppShell · NotFoundPage · DevPreviewPage
@@ -60,6 +60,12 @@ Vyrara Sohbet Topluluk Web Uygulaması/
 ```
 
 `supabase/seed.sql` kaldırıldı. `loadWorkspace()` yalnızca Supabase'den okur; veri yoksa boş ekran ve açıklayıcı metin gelir, "ÖRNEK VERİ" rozeti yok. `Workspace.isDemo` tipte kaldı ama üretimde hep `false` — temizlik borcu. `package.json` hâlâ `0.0.1-beta`; sürümün kaynağı `src/version.ts`, npm metasını Pulse güncelleyecek.
+
+### Supabase MCP kurulumu
+
+Supabase MCP OAuth ile bağlandı. `supabase/schema.sql` içeriği `apply_migration` aracıyla uygulandı, yanıt `{"success":true}`. `list_tables` doğrulaması: `public.profiles`, `servers`, `server_members`, `channels`, `messages`, `reactions` — altısı da `rls_enabled: true`, 0 satır. Proje URL'i ve anon anahtarı `get_project_url` / `get_publishable_keys` ile alınıp `.env.local` dosyasına yazıldı; dosya git tarafından yok sayılıyor, depoya girmez.
+
+Canlı tarayıcı kontrolünde `/login` açıldığında "Supabase bağlantısı henüz yok" bandı çıkmıyor, submit aktif. Yanlış kimlikle girişte gerçek Supabase 400 yanıtı dönüyor ve `errorMessage()` bunu kullanıcıya "E-posta veya şifre yanlış." olarak gösteriyor. Geçici QA kullanıcısı GOTrue ile uyumlu olmadığı için SQL ile silindi; `auth.users` şu an 0 satır. Kayıt akışı henüz son kullanıcı tarafından denenmedi.
 
 ---
 
@@ -86,8 +92,8 @@ GİRİŞ  /login
 
 BAŞLANGIÇ  main.tsx
   AuthProvider mount
-       -> env eksikse: loading=false, uyarı bandı, formlar devre dışı
-       -> env varsa: getSession() -> session + readProfile
+       -> .env.local dolu (MCP ile yazıldı): getSession() -> session + readProfile
+       -> fallback: env eksikse loading=false, uyarı bandı, formlar devre dışı
        -> onAuthStateChange aboneliği (tek gerçeklik kaynağı)
        -> loading=false -> guard'lar karar verir
 
@@ -133,11 +139,11 @@ auth.signIn / signUp / onAuthStateChange
 
 `AuthContextValue`: `session`, `user`, `profile`, `loading`, `isApproved`, `configured`, `signIn`, `signUp`, `signOut`, `refreshProfile`. `signUp` `{ emailConfirmationRequired }` döndürür. `useAuth()` context yoksa hata fırlatır.
 
-**Çalışma alanı.** `loadWorkspace(userId)` üç sorguyu `Promise.all` ile atar: `servers`, `channels`, `profiles` (ilk 60 üye). Sonuç `Workspace` state'ine girer ve `ServerRail`, `ChannelSidebar`, `MemberList`, `ChatPane`'e dağılır. Env yoksa ya da bir sorgu hata verirse boş workspace döner, hata loglanır; arayüz "Kanal seçilmedi." / "Mesajlar için Supabase bağlantısı gerekli." der. Sahte veri yok, suskunluk yok.
+**Çalışma alanı.** `loadWorkspace(userId)` üç sorguyu `Promise.all` ile atar: `servers`, `channels`, `profiles` (ilk 60 üye). Sonuç `Workspace` state'ine girer ve `ServerRail`, `ChannelSidebar`, `MemberList`, `ChatPanel`'e dağılır. Bağlantı var, tablolar 0 satır: kanalsız ekranda "Kanal seçilmedi.", kanallı ama mesajsız ekranda "Bu kanal henüz sessiz. İlk mesajı sen at." görünür. Sorgu hatası ya da env yoksa boş workspace döner, hata loglanır. Sahte veri yok, suskunluk yok.
 
 **Sunucu oluşturma.** Tek giriş noktası sol raydaki `+` ikonu: `CreateServerModal` → `createServer(name, userId)` → `servers` INSERT + `genel`, `duyurular`, `genel-ses` kanalları. Kanal panelinde "Yeni sunucu" yazısı kaldırıldı. Supabase bağlantısı veya `ownerId` yoksa fonksiyon hata fırlatır; DB yazımı olmaz.
 
-**Mesajlar.** `loadMessages(channelId)` son 200 satırı okur. `sendMessage()` boşluğu temizler, 4000 karakter sınırını korur, `messages` tablosuna yazar. `subscribeToMessages()` `postgres_changes` INSERT olayını `channel_id` filtresiyle dinler; `ChatPane` gelen mesajı `id` ile dedupe eder, Enter ile gönderir, yeni mesajda alta kaydırır, hata bandında `errorMessage()` çıktısını gösterir. Ses kanalında composer kapalıdır. `CANLI` rozeti yalnızca yapılandırılmış bağlantı ve aktif abonelikte görünür.
+**Mesajlar.** `loadMessages(channelId)` son 200 satırı okur. `sendMessage()` boşluğu temizler, 4000 karakter sınırını korur, `messages` tablosuna yazar. `subscribeToMessages()` `postgres_changes` INSERT olayını `channel_id` filtresiyle dinler; `ChatPanel` gelen mesajı `id` ile dedupe eder, Enter ile gönderir, yeni mesajda alta kaydırır, hata bandında `errorMessage()` çıktısını gösterir. Ses kanalında composer kapalıdır. `CANLI` rozeti yalnızca yapılandırılmış bağlantı ve aktif abonelikte görünür.
 
 **Ayarlar.** `SettingsModal` tam ekran değil; `Overlay` arka planı blur'lar, portal + `role="dialog"` + `aria-modal` + focus trap + Escape + scroll lock. Beş sekme: Hesap, Profil, Görünüm, Güvenlik, Hakkında. Hakkında'da GitHub bağlantısı yok; sürüm bilgisi `VERSION_LABEL`'den gelir. Görünen ad/durum Supabase'e, yoğunluk/hareket tercihi `localStorage`'a yazılır.
 
@@ -163,13 +169,13 @@ auth.signIn / signUp / onAuthStateChange
 
 **Faz 5 — Performans ve cila.** Build 500 kB chunk uyarısı bölünmeli; `.channels__item` 36px, `.chat__attach/.chat__send` 4px, `.field__toggle` 6px gibi ikincil hedefler 44px'e çıkmalı. Yönlendirme zinciri tek karar noktasına indirgenir, RLS policy'leri gözden geçirilir.
 
-**Faz 6 — Ölçüm ve yayın.** Gerçek Supabase projesi ve Vercel deploy'u üzerinde onay zinciri, 8/15 sn polling gecikmesi ve realtime davranışı ölçülür. Build metadata ve sürüm bildirimi aynı fazda. Pulse yönetir.
+**Faz 6 — Ölçüm ve yayın.** MCP ile gerçek Supabase şeması uygulandı, URL ve anon key `.env.local`'de; şimdi sıra kullanıcı hesabında. Gerçek tester kaydı/onayı ve Realtime mesaj gönderimi son kullanıcı kendi hesabıyla yapacak. Vercel deploy'u üzerinde onay zinciri, 8/15 sn polling gecikmesi ve realtime davranışı ölçülür. Build metadata ve sürüm bildirimi aynı fazda. Pulse yönetir.
 
 ---
 
 ## 7. Riskler ve teknik borçlar
 
-1. **`.env.local` şart.** Kullanıcı doldurmadıysa gerçek veri ve realtime çalışmaz; arayüz boş ekran + açıklayıcı metin gösterir, mesaj gönderimi hata verir. Demo veri geri gelmeyecek — bu ürün kararı.
+1. **`.env.local` dolu, ama kırılgan.** URL ve anon key MCP ile alınıp yerel dosyaya yazıldı; git dosyayı yok sayıyor, depoya girmez. `/login` uyarı bandı göstermiyor, submit aktif; yanlış kimlikte gerçek 400 yanıtı "E-posta veya şifre yanlış." olarak görünüyor. Dosya silinirse eski fallback devrede: boş ekran + devre dışı form. Demo veri geri gelmeyecek — bu ürün kararı.
 2. **RLS olmadan veri açık.** Anon key herkese açık. `messages_select_all` authenticated için tüm mesajları okuyor; kanal üyeliği policy'de yok. Yazma `author_id = auth.uid()` ile sınırlı. Faz 5'te sertleştirme.
 3. **Tip cast'leri.** `Profile`, `ChatMessage`, `Server`, `Channel` dönüşleri elle cast ediliyor; `createClient<Database>` henüz bağlanmadı. Şema kayarsa sessizce yanlış tip görürüz.
 4. **Kullanıcı adı yarışı.** İstemci ön kontrolü TOCTOU'ya açık; `handle_new_user()` çakışmada sekiz haneli sonek ekliyor, kullanıcı hata almadan `@ali_48291035` görüyor.
@@ -179,7 +185,7 @@ auth.signIn / signUp / onAuthStateChange
 8. **Realtime dayanıklılığı.** Sadece INSERT dinleniyor; `edited_at` güncellemeleri canlı yansımaz. Kopma sonrası yeniden abonelik/üstel geri çekilme yok.
 9. **Paket boyutu.** Vite 500 kB chunk uyarısı duruyor; Faz 5'te bölme gerekli.
 10. **İkincil dokunma hedefleri.** Kanal satırı ve ikon butonları 44px altında; Faz 5 cila paketinde.
-11. **Gerçek cihaz testi yok.** 320px, arka plan sekmesi, canlı Supabase/Vercel zinciri ölçülmedi; Faz 6 kapısı.
+11. **Uçtan uca test eksik.** Canlı Supabase bağlantısı ve şema doğrulandı; kayıt/onay akışı, Realtime gönderimi, 320px, arka plan sekmesi ve Vercel zinciri ölçülmedi. `auth.users` 0 satır. Faz 6 kapısı.
 12. **Küçük artıklar.** `Workspace.isDemo` örnek veri çağrışımı yapıyor; `package.json` sürümü `src/version.ts` ile aynı değil; test altyapısı (Vitest/RTL) kurulmadı.
 
 Faz 6 yayın öncesi 1, 2, 9 ve 11 mutlaka kapanır. 3 ve 12 izlenebilir borç; acil değil.

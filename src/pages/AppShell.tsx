@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChannelSidebar } from '@/components/app/ChannelSidebar'
-import { ChatPane } from '@/components/app/ChatPane'
+import { ChatPanel } from '@/components/app/ChatPanel'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
 import { MemberList } from '@/components/app/MemberList'
 import { MobileNav } from '@/components/app/MobileNav'
@@ -121,7 +121,7 @@ export function AppShell() {
 
       {sidebar}
 
-      <ChatPane
+      <ChatPanel
         channel={activeChannel}
         memberCount={workspace.members.length}
         membersOpen={membersOpen}

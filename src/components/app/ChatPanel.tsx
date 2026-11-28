@@ -8,7 +8,7 @@ import { VERSION_LABEL } from '@/version'
 import type { ChatMessage } from '@/types/message'
 import type { Channel, WorkspaceMember } from '@/types/workspace'
 
-interface ChatPaneProps {
+interface ChatPanelProps {
   channel: Channel | null
   memberCount: number
   membersOpen: boolean
@@ -23,7 +23,7 @@ function formatTime(value: string): string {
   return new Date(value).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
 }
 
-export function ChatPane({
+export function ChatPanel({
   channel,
   memberCount,
   membersOpen,
@@ -32,7 +32,7 @@ export function ChatPane({
   members,
   currentUserId,
   configured,
-}: ChatPaneProps) {
+}: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
