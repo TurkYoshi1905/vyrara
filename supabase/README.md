@@ -1,8 +1,9 @@
-# Supabase kurulumu — Vyrara b0.0.1
+# Supabase kurulumu — Vyrara b0.0.2
 
 ## 1. Şemayı yükle
 
 Supabase Dashboard → **SQL Editor** → **New query** → `schema.sql` içeriğini yapıştır → **Run**.
+Canlı projede şema Supabase MCP `apply_migration` ile uygulandı; bu not kurulum referansıdır.
 Tek seferde çalışır; tekrar çalıştırmak güvenlidir. Tablolar, tetikleyiciler, RLS yetkileri ve
 Realtime yayını aynı sorguda kurulur. Projekten `.env` dosyasına `VITE_SUPABASE_URL` ve
 `VITE_SUPABASE_ANON_KEY` yazılır; `service_role` anahtarı asla tarayıcıya girmez.

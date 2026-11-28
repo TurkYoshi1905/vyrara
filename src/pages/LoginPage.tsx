@@ -8,7 +8,7 @@ import { VERSION_LABEL } from '@/version'
 import '@/styles/auth.css'
 
 export function LoginPage() {
-  const { signIn, configured } = useAuth()
+  const { signIn } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -61,15 +61,6 @@ export function LoginPage() {
             <p>Kaldığın yerden devam et.</p>
           </header>
 
-          {!configured && (
-            <div className="auth-notice" role="status">
-              <i className="fa-solid fa-plug-circle-xmark" aria-hidden="true" />
-              <span>
-                Supabase bağlantısı henüz yok. <code>.env.local</code> dosyasını doldur.
-              </span>
-            </div>
-          )}
-
           {error && (
             <div className="auth-error" role="alert">
               <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
@@ -118,7 +109,7 @@ export function LoginPage() {
               </span>
             </label>
 
-            <button className="btn btn--primary" type="submit" disabled={busy || !configured}>
+            <button className="btn btn--primary" type="submit" disabled={busy}>
               {busy ? (
                 <>
                   <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Bağlanıyor

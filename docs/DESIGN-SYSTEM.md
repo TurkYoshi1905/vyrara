@@ -2,7 +2,7 @@
 
 > Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 1 temeli, Faz 2 hedefleri
 > Kısa tanım: Koyu zemin, elektrik mavisi eylem, asit yeşili nabız. Mor yok, "AI kokusu" yok.
-> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.1**
+> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.2**
 
 Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shell.css` ve
 `src/components/BrandMark.tsx` içindeki mevcut kararları kayda geçirir; Faz 2'de eklenecek
@@ -248,7 +248,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 | "Lütfen bekleyin..." (belirsiz)                    | Ne kadar, ne olduğu belli değil        | "BAŞVURU BEKLEMEDE" + "Durumu yenile"                                     |
 | Mor gradyan / glow / aurora arka plan              | Görsel AI kokusu                       | Düz `--bg-base` + 1px `--border` + tek renkli düşük opaklık               |
 | Simetrik 3 kartlı "feature grid"                   | Şablon düzen                           | Tek kart, sol hizalı, `max-width: 34ch` açıklama                          |
-| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.1`             |
+| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.2`             |
 
 ### Geçer mikro-metin örnekleri (mevcut kod)
 
@@ -257,7 +257,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 - "Kaldığın yerden devam et." — samimi ama vaat değil.
 - "Kanallar Faz 2'de açılıyor" — ürünün eksikliğini saklamaz.
 - "Bağlanıyor" / "Kontrol ediliyor" / "Gönderiliyor" — fiil + `fa-circle-notch fa-spin`, açıklama ikonla değil metinle.
-- "Vyrara Labs · Beta b0.0.1 · Where the energy gathers." — imza, tek satır, abartısız.
+- "Vyrara Labs · Beta b0.0.2 · Where the energy gathers." — imza, tek satır, abartısız.
 
 ### Kontrol (her yeni metin/CSS için)
 

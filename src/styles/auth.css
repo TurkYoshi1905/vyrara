@@ -126,43 +126,22 @@
   font-size: 13px;
 }
 
-.auth-notice,
 .auth-error {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin-bottom: 18px;
   padding: 12px 14px;
-  border: 1px solid;
+  border: 1px solid rgba(255, 77, 94, 0.34);
   border-radius: var(--radius-sm);
+  background: rgba(255, 77, 94, 0.08);
+  color: #ff9aa4;
   font-size: 12px;
   line-height: 1.45;
 }
 
-.auth-notice {
-  border-color: rgba(59, 130, 246, 0.32);
-  background: rgba(59, 130, 246, 0.08);
-  color: var(--text-secondary);
-}
-
-.auth-notice i {
-  color: var(--accent-electric);
-  margin-top: 1px;
-}
-
-.auth-error {
-  border-color: rgba(255, 77, 94, 0.34);
-  background: rgba(255, 77, 94, 0.08);
-  color: #ff9aa4;
-}
-
 .auth-error i {
   margin-top: 1px;
-}
-
-.auth-notice code {
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  color: var(--accent-acid);
 }
 
 .auth-form {

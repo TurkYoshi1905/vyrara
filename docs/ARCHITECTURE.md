@@ -3,6 +3,7 @@
 > Kai — Baş Mimari. Önce temel, sonra hız.
 > Durum: Faz 0–3 tamam. Beta b0.0.2 (28.11.2026). Vyrara Labs. Slogan: _Where the energy gathers._
 > `b0.1.0` diye bir sürüm yok. Kaynak `src/version.ts`, değişiklik kaydı `src/updates.ts`, duyuru `README.md`.
+> Sürüm tek kaynak: `src/version.ts` → `src/updates.ts` → `README.md` → `package.json` / `package-lock.json`, hepsi b0.0.2 (npm meta `0.0.2-beta`).
 
 Bu dosya kararları ve sınırları kaydeder. Kütüphane tanıtımı değil; neden böyle olduğunu ve nerede kırılacağını yazar.
 
@@ -10,16 +11,16 @@ Bu dosya kararları ve sınırları kaydeder. Kütüphane tanıtımı değil; ne
 
 ## 1. Yığın
 
-| Katman    | Seçim                                          | Not                                                                                                                |
-| --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| UI        | React 19.3 + TypeScript 5.9                    | `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch` açık. `any` yok, kaçış yok.         |
-| Build     | Vite 8 + `@vitejs/plugin-react` 6              | `@` alias'ı `src`'e bakar (hem `tsconfig.paths` hem `vite.resolve`).                                               |
-| Router    | react-router-dom 7                             | `BrowserRouter`, layout route + `<Outlet />` deseni.                                                               |
-| Backend   | `@supabase/supabase-js` 2.119                  | Auth + Postgres + Realtime (`postgres_changes`, `messages` publication açık).                                      |
-| Stil      | Düz CSS + CSS custom properties                | `tokens.css` tek doğruluk kaynağı; `workspace.css` ve `overlay.css` alan stilleri. Font Awesome CDN.               |
-| Dağıtım   | Vercel                                         | `vercel.json`: `framework: vite`, `cleanUrls: true`, `/(.*)` → `/index.html`. Doğrudan rota açılışlarında 404 yok. |
-| Lisans    | AGPL-3.0                                       | `LICENSE` dosyası kökünde; kaynak özel değil, koşullu açık.                                                        |
-| Doğrulama | `npm run build` = `tsc --noEmit && vite build` | Tip hatası build'i düşürür. Bu kasıtlı.                                                                            |
+| Katman    | Seçim                                          | Not                                                                                                                                                                                                                     |
+| --------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI        | React 19.3 + TypeScript 5.9                    | `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch` açık. `any` yok, kaçış yok.                                                                                                              |
+| Build     | Vite 8 + `@vitejs/plugin-react` 6              | `@` alias'ı `src`'e bakar (hem `tsconfig.paths` hem `vite.resolve`).                                                                                                                                                    |
+| Router    | react-router-dom 7                             | `BrowserRouter`, layout route + `<Outlet />` deseni.                                                                                                                                                                    |
+| Backend   | `@supabase/supabase-js` 2.119                  | Auth + Postgres + Realtime (`postgres_changes`, `messages` publication açık).                                                                                                                                           |
+| Stil      | Düz CSS + CSS custom properties                | `tokens.css` tek doğruluk kaynağı; `workspace.css` ve `overlay.css` alan stilleri. Font Awesome CDN.                                                                                                                    |
+| Dağıtım   | Vercel                                         | `vercel.json`: `framework: vite`, `/(.*)` → `/index.html`, `buildCommand` / `outputDirectory`, git `deploymentEnabled.main: true`. `cleanUrls` kaldırıldı; rewrite'ı bozup `/login` ve `/register`'ı 404'e düşürüyordu. |
+| Lisans    | AGPL-3.0                                       | `LICENSE` dosyası kökünde; kaynak özel değil, koşullu açık.                                                                                                                                                             |
+| Doğrulama | `npm run build` = `tsc --noEmit && vite build` | Tip hatası build'i düşürür. Bu kasıtlı.                                                                                                                                                                                 |
 
 Renkler: koyu zemin (`#0B0E12`), elektrik mavisi `#3B82F6`, asit yeşili `#B6FF3D`. Mor yok, gradient-marketing yok. İnsan yazdığı gibi yazıyoruz: kısa, iddialı, net.
 
@@ -59,7 +60,7 @@ Vyrara Sohbet Topluluk Web Uygulaması/
     └── styles/                # tokens · global · auth · waiting · shell · workspace · overlay
 ```
 
-`supabase/seed.sql` kaldırıldı. `loadWorkspace()` yalnızca Supabase'den okur; veri yoksa boş ekran ve açıklayıcı metin gelir, "ÖRNEK VERİ" rozeti yok. `Workspace.isDemo` tipte kaldı ama üretimde hep `false` — temizlik borcu. `package.json` hâlâ `0.0.1-beta`; sürümün kaynağı `src/version.ts`, npm metasını Pulse güncelleyecek.
+`supabase/seed.sql` kaldırıldı. `loadWorkspace()` yalnızca Supabase'den okur; veri yoksa boş ekran ve açıklayıcı metin gelir, "ÖRNEK VERİ" rozeti yok. `Workspace.isDemo` alanı tipten ve üretim kodundan tamamen kaldırıldı. `package.json` ve `package-lock.json` artık `0.0.2-beta`; `src/version.ts` ile eşit.
 
 ### Supabase MCP kurulumu
 
@@ -186,6 +187,6 @@ auth.signIn / signUp / onAuthStateChange
 9. **Paket boyutu.** Vite 500 kB chunk uyarısı duruyor; Faz 5'te bölme gerekli.
 10. **İkincil dokunma hedefleri.** Kanal satırı ve ikon butonları 44px altında; Faz 5 cila paketinde.
 11. **Uçtan uca test eksik.** Canlı Supabase bağlantısı ve şema doğrulandı; kayıt/onay akışı, Realtime gönderimi, 320px, arka plan sekmesi ve Vercel zinciri ölçülmedi. `auth.users` 0 satır. Faz 6 kapısı.
-12. **Küçük artıklar.** `Workspace.isDemo` örnek veri çağrışımı yapıyor; `package.json` sürümü `src/version.ts` ile aynı değil; test altyapısı (Vitest/RTL) kurulmadı.
+12. **Test altyapısı yok.** Vitest/RTL kurulmadı; QA manuel senaryolarla yürüyor. Sürüm eşitliği ve `isDemo` temizliği bu maddeden çıktı.
 
 Faz 6 yayın öncesi 1, 2, 9 ve 11 mutlaka kapanır. 3 ve 12 izlenebilir borç; acil değil.
