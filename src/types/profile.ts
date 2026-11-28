@@ -1,0 +1,12 @@
+export type UserStatus = 'online' | 'idle' | 'dnd' | 'invisible'
+
+/** Supabase `profiles` tablosunun istemci tarafındaki karşılığı. */
+export interface Profile {
+  id: string
+  username: string
+  display_name: string
+  avatar_url: string | null
+  status: UserStatus
+  tester_approved: boolean
+  created_at: string
+}

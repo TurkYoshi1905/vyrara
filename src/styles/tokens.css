@@ -1,0 +1,43 @@
+:root {
+  color-scheme: dark;
+
+  /* Zemin */
+  --bg-base: #0b0e12;
+  --bg-surface: #12161c;
+  --bg-elevated: #171d25;
+  --bg-input: #0e1319;
+
+  /* Kenarlar */
+  --border: #232b36;
+  --border-strong: #303b49;
+
+  /* Vurgu */
+  --accent-electric: #3b82f6;
+  --accent-electric-soft: rgba(59, 130, 246, 0.14);
+  --accent-acid: #b6ff3d;
+  --accent-acid-soft: rgba(182, 255, 61, 0.1);
+
+  /* Metin */
+  --text-primary: #e8eef5;
+  --text-secondary: #b4c0cf;
+  --text-muted: #8b98a9;
+
+  /* Durum */
+  --danger: #ff4d5e;
+  --success: #3ddc84;
+
+  /* Ölçüler */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --rail-w: 72px;
+  --channels-w: 248px;
+
+  /* Tipografi */
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  /* Hareket */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-panel: 0 20px 60px rgba(0, 0, 0, 0.45);
+}

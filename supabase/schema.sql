@@ -1,0 +1,299 @@
+-- Vyrara — Supabase şeması (Faz 0 + Faz 1: auth, tester onayı, sohbet iskeleti)
+--
+-- Kurulum: Supabase Dashboard > SQL Editor > New query > bu dosyanın içeriğini yapıştır > Run.
+-- Tek seferde çalışır; tekrar çalıştırmak güvenlidir (if not exists / drop ... if exists).
+-- Sıra önemli: tablolar -> fonksiyonlar -> tetikleyiciler -> RLS -> yetkiler -> Realtime.
+-- Güvenlik: service_role anahtarı asla tarayıcıya gönderilmez; yönetici işlemleri SQL Editor'dan yapılır.
+
+-- ---------------------------------------------------------------------------
+-- 1) Tablolar
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
+  display_name text not null check (char_length(display_name) between 2 and 40),
+  avatar_url text,
+  status text not null default 'online' check (status in ('online', 'idle', 'dnd', 'invisible')),
+  tester_approved boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.servers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 80),
+  description text,
+  icon_url text,
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.server_members (
+  server_id uuid not null references public.servers (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  role text not null default 'member' check (role in ('owner', 'admin', 'member')),
+  joined_at timestamptz not null default now(),
+  primary key (server_id, user_id)
+);
+
+create table if not exists public.channels (
+  id uuid primary key default gen_random_uuid(),
+  server_id uuid not null references public.servers (id) on delete cascade,
+  name text not null check (name ~ '^[a-z0-9_-]{2,40}$'),
+  topic text,
+  kind text not null default 'text' check (kind in ('text', 'voice')),
+  position integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique (server_id, name)
+);
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  channel_id uuid not null references public.channels (id) on delete cascade,
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  content text not null check (char_length(content) between 1 and 4000),
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
+);
+
+create table if not exists public.reactions (
+  message_id uuid not null references public.messages (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  emoji text not null check (char_length(emoji) between 1 and 16),
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id, emoji)
+);
+
+-- Sohbet akışı için sık kullanılan erişim yolları.
+create index if not exists messages_channel_created_idx
+  on public.messages (channel_id, created_at desc);
+create index if not exists messages_author_idx on public.messages (author_id);
+create index if not exists reactions_message_idx on public.reactions (message_id);
+create index if not exists server_members_user_idx on public.server_members (user_id);
+create index if not exists channels_server_idx on public.channels (server_id, position);
+
+-- ---------------------------------------------------------------------------
+-- 2) Fonksiyonlar
+-- ---------------------------------------------------------------------------
+
+-- Yeni auth kullanıcısıyla birlikte profil oluşturur. Meta veri yoksa e-postadan üretir.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  raw_username text;
+  raw_display text;
+  candidate text;
+  suffix text;
+begin
+  raw_display := nullif(trim(coalesce(new.raw_user_meta_data ->> 'display_name', '')), '');
+  if raw_display is null then
+    raw_display := nullif(split_part(coalesce(new.email, ''), '@', 1), '');
+  end if;
+  if raw_display is null or char_length(raw_display) < 2 then
+    raw_display := 'Üye';
+  end if;
+  raw_display := left(raw_display, 40);
+
+  raw_username := lower(trim(coalesce(new.raw_user_meta_data ->> 'username', '')));
+  if raw_username = '' then
+    raw_username := lower(split_part(coalesce(new.email, ''), '@', 1));
+  end if;
+  raw_username := regexp_replace(raw_username, '[^a-z0-9_]', '', 'g');
+  if raw_username = '' then
+    raw_username := 'uye';
+  end if;
+  while char_length(raw_username) < 3 loop
+    raw_username := raw_username || 'u';
+  end loop;
+  raw_username := left(raw_username, 20);
+
+  -- Kullanıcı adı çakışırsa rastgele sayısal sonek ekle.
+  candidate := raw_username;
+  while exists (select 1 from public.profiles p where p.username = candidate) loop
+    suffix := lpad(floor(random() * 100000000)::text, 8, '0');
+    candidate := left(raw_username, 20 - char_length(suffix) - 1) || '_' || suffix;
+  end loop;
+
+  insert into public.profiles (id, username, display_name)
+  values (new.id, candidate, raw_display)
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+-- Sunucu açan kişiyi otomatik olarak 'owner' üye yapar.
+create or replace function public.handle_new_server()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.server_members (server_id, user_id, role)
+  values (new.id, new.owner_id, 'owner')
+  on conflict (server_id, user_id) do nothing;
+  return new;
+end;
+$$;
+
+-- İstemci kendi profilini güncelleyebilir ama onay bayrağına dokunamaz.
+-- SECURITY DEFINER kullanmıyoruz: current_user, PostgREST'te 'authenticated' olur;
+-- SQL Editor / service_role ('postgres', 'service_role') onaylayabilir.
+create or replace function public.guard_profile_self_update()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user = 'authenticated'
+     and new.tester_approved is distinct from old.tester_approved then
+    raise exception 'tester_approved yalnızca yönetici tarafından değiştirilebilir';
+  end if;
+  return new;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 3) Tetikleyiciler
+-- ---------------------------------------------------------------------------
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+drop trigger if exists servers_add_owner on public.servers;
+create trigger servers_add_owner
+  after insert on public.servers
+  for each row execute function public.handle_new_server();
+
+drop trigger if exists profiles_guard_tester_approved on public.profiles;
+create trigger profiles_guard_tester_approved
+  before update on public.profiles
+  for each row execute function public.guard_profile_self_update();
+
+-- ---------------------------------------------------------------------------
+-- 4) RLS — varsayılan red; aşağıda izin verilenler dışındaki yollar kapalı.
+-- ---------------------------------------------------------------------------
+
+alter table public.profiles enable row level security;
+alter table public.servers enable row level security;
+alter table public.server_members enable row level security;
+alter table public.channels enable row level security;
+alter table public.messages enable row level security;
+alter table public.reactions enable row level security;
+
+-- Profiller toplulukça görünür; INSERT/DELETE yok (tetikleyici security definer yazar).
+drop policy if exists profiles_select_public on public.profiles;
+create policy profiles_select_public on public.profiles
+  for select to anon, authenticated using (true);
+
+drop policy if exists profiles_update_own on public.profiles;
+create policy profiles_update_own on public.profiles
+  for update to authenticated
+  using (id = auth.uid())
+  with check (id = auth.uid());
+
+drop policy if exists servers_select_all on public.servers;
+create policy servers_select_all on public.servers
+  for select to authenticated using (true);
+
+drop policy if exists servers_insert_owner on public.servers;
+create policy servers_insert_owner on public.servers
+  for insert to authenticated with check (owner_id = auth.uid());
+
+drop policy if exists server_members_select_all on public.server_members;
+create policy server_members_select_all on public.server_members
+  for select to authenticated using (true);
+
+-- Üye olurken rolü 'member' olmak zorunda; 'owner'/'admin' yalnızca yönetim tarafından.
+drop policy if exists server_members_join_own on public.server_members;
+create policy server_members_join_own on public.server_members
+  for insert to authenticated
+  with check (user_id = auth.uid() and role = 'member');
+
+drop policy if exists server_members_leave_own on public.server_members;
+create policy server_members_leave_own on public.server_members
+  for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists server_members_delete_by_owner on public.server_members;
+create policy server_members_delete_by_owner on public.server_members
+  for delete to authenticated
+  using (exists (
+    select 1 from public.servers s where s.id = server_id and s.owner_id = auth.uid()
+  ));
+
+drop policy if exists channels_select_all on public.channels;
+create policy channels_select_all on public.channels
+  for select to authenticated using (true);
+
+drop policy if exists messages_select_all on public.messages;
+create policy messages_select_all on public.messages
+  for select to authenticated using (true);
+
+drop policy if exists messages_insert_own on public.messages;
+create policy messages_insert_own on public.messages
+  for insert to authenticated with check (author_id = auth.uid());
+
+drop policy if exists messages_update_own on public.messages;
+create policy messages_update_own on public.messages
+  for update to authenticated
+  using (author_id = auth.uid())
+  with check (author_id = auth.uid());
+
+drop policy if exists messages_delete_own on public.messages;
+create policy messages_delete_own on public.messages
+  for delete to authenticated using (author_id = auth.uid());
+
+drop policy if exists reactions_select_all on public.reactions;
+create policy reactions_select_all on public.reactions
+  for select to authenticated using (true);
+
+drop policy if exists reactions_insert_own on public.reactions;
+create policy reactions_insert_own on public.reactions
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists reactions_delete_own on public.reactions;
+create policy reactions_delete_own on public.reactions
+  for delete to authenticated using (user_id = auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- 5) Nesne yetkileri — RLS ile birlikte ikinci güvenlik katmanı.
+-- ---------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to anon, authenticated;
+-- Sütun seviyesi yetki: istemci yalnızca bu üç alanı yazabilir.
+grant update (display_name, avatar_url, status) on public.profiles to authenticated;
+grant execute on function public.guard_profile_self_update() to authenticated;
+
+revoke all on public.servers, public.server_members, public.channels,
+  public.messages, public.reactions from anon;
+grant select, insert, update, delete on public.servers, public.server_members,
+  public.channels, public.messages, public.reactions to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 6) Realtime — tekrar eklenirse hata vermemesi için publication kontrolü.
+-- ---------------------------------------------------------------------------
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'messages'
+     )
+  then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end
+$$;

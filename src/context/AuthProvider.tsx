@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { AuthContext } from '@/context/auth-context'
+import type { AuthContextValue, SignUpInput } from '@/context/auth-context'
+import type { Profile } from '@/types/profile'
+
+const PROFILE_COLUMNS =
+  'id, username, display_name, avatar_url, status, tester_approved, created_at'
+const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const readProfile = useCallback(async (userId: string) => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select(PROFILE_COLUMNS)
+      .eq('id', userId)
+      .maybeSingle()
+
+    if (error) {
+      console.error('[Vyrara] Profil okunamadı:', error.message)
+      setProfile(null)
+      return
+    }
+    setProfile((data as Profile | null) ?? null)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+
+    if (!isSupabaseConfigured) {
+      setLoading(false)
+      return
+    }
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return
+      const current = data.session
+      setSession(current)
+      if (current?.user) {
+        void readProfile(current.user.id).finally(() => {
+          if (active) setLoading(false)
+        })
+      } else {
+        setLoading(false)
+      }
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, current) => {
+      if (!active) return
+      setSession(current)
+      if (current?.user) void readProfile(current.user.id)
+      else setProfile(null)
+      setLoading(false)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [readProfile])
+
+  const refreshProfile = useCallback(async () => {
+    const userId = session?.user.id
+    if (userId) await readProfile(userId)
+  }, [session, readProfile])
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+    if (error) throw error
+  }, [])
+
+  const signUp = useCallback(
+    async ({ displayName, username, email, password }: SignUpInput) => {
+      const handle = username.trim().toLowerCase().replace(/^@/, '')
+
+      if (!/^[\p{L}\p{N} _-]{2,40}$/u.test(displayName.trim())) {
+        throw new Error('Görünen ad 2-40 karakter olmalı.')
+      }
+      if (!USERNAME_PATTERN.test(handle)) {
+        throw new Error(
+          'Kullanıcı adı 3-20 karakter; sadece küçük harf, sayı ve _ kullanabilirsin.',
+        )
+      }
+      if (password.length < 8) {
+        throw new Error('Şifre en az 8 karakter olmalı.')
+      }
+
+      // Profiller herkese açık okunur; asıl güvence DB'deki unique constraint.
+      const { data: existing, error: lookupError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('username', handle)
+        .maybeSingle()
+      if (!lookupError && existing) {
+        throw new Error('Bu kullanıcı adı alınmış. Başka bir tane dene.')
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            display_name: displayName.trim(),
+            username: handle,
+          },
+        },
+      })
+      if (error) throw error
+
+      // E-posta doğrulaması kapalıysa oturum hemen gelir; profili tetikleyici oluşturur.
+      if (data.session?.user) await readProfile(data.session.user.id)
+      return { emailConfirmationRequired: !data.session }
+    },
+    [readProfile],
+  )
+
+  const signOut = useCallback(async () => {
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
+    setProfile(null)
+  }, [])
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      profile,
+      loading,
+      isApproved: profile?.tester_approved === true,
+      configured: isSupabaseConfigured,
+      signIn,
+      signUp,
+      signOut,
+      refreshProfile,
+    }),
+    [session, profile, loading, signIn, signUp, signOut, refreshProfile],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
