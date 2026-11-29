@@ -22,13 +22,13 @@ import '@/styles/workspace.css'
 
 type Tab = 'friends' | 'requests' | 'add'
 
-function formatTime(value: string): string {
-  return new Date(value).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+function formatTime(value: string, locale: string): string {
+  return new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function DirectMessagesPage() {
   const { user } = useAuth()
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const [searchParams] = useSearchParams()
   const [tab, setTab] = useState<Tab>('friends')
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list')
@@ -337,8 +337,8 @@ export function DirectMessagesPage() {
             <button
               className="icon-button icon-button--danger chat-pane__head-right"
               type="button"
-              title="Arkadaşlığı kaldır"
-              aria-label="Arkadaşlığı kaldır"
+              title={t('friends.remove')}
+              aria-label={t('friends.remove')}
               disabled={busy}
               onClick={() =>
                 void run(() => removeFriend(user!.id, active.id), 'Arkadaşlık kaldırıldı.').then(
@@ -355,8 +355,8 @@ export function DirectMessagesPage() {
           {!active ? (
             <div className="dm-page__empty">
               <BrandMark size={56} />
-              <h2>Bir arkadaş seç.</h2>
-              <p>Soldan birine tıkla, sohbet burada başlasın.</p>
+              <h2>{t('dm.title')}</h2>
+              <p>{t('dm.empty')}</p>
             </div>
           ) : (
             <>
@@ -379,7 +379,9 @@ export function DirectMessagesPage() {
                     <div className="message__content">
                       <header className="message__meta">
                         <strong>{own ? 'Sen' : active.display_name}</strong>
-                        <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
+                        <time dateTime={message.created_at}>
+                          {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
+                        </time>
                       </header>
                       <p>{message.content}</p>
                     </div>

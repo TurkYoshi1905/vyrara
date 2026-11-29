@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { ensureDmChannel, loadDmMessages, sendDmMessage, subscribeDmMessages } from '@/lib/social'
 import type { DmMessage, FriendView } from '@/lib/social'
@@ -13,8 +14,8 @@ interface DmModalProps {
   currentUserId: string | null
 }
 
-function formatTime(value: string): string {
-  return new Date(value).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+function formatTime(value: string, locale: string): string {
+  return new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) {
@@ -24,6 +25,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const { language } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -121,7 +123,9 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
               <article key={message.id} className={`dm-message ${own ? 'is-own' : ''}`}>
                 <header className="dm-message__meta">
                   <strong>{own ? 'Sen' : (friend?.display_name ?? 'Arkadaş')}</strong>
-                  <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
+                  <time dateTime={message.created_at}>
+                    {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
+                  </time>
                 </header>
                 <p>{message.content}</p>
               </article>

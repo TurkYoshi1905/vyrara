@@ -20,8 +20,8 @@ interface ChatPanelProps {
   configured: boolean
 }
 
-function formatTime(value: string): string {
-  return new Date(value).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+function formatTime(value: string, locale: string): string {
+  return new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function ChatPanel({
@@ -40,7 +40,7 @@ export function ChatPanel({
   const [error, setError] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [live, setLive] = useState(false)
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
@@ -195,7 +195,7 @@ export function ChatPanel({
                         <header className="message__meta">
                           <strong>{author?.display_name ?? 'Üye'}</strong>
                           <time dateTime={message.created_at}>
-                            {formatTime(message.created_at)}
+                            {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
                           </time>
                         </header>
                       )}
