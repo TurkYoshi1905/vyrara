@@ -60,13 +60,13 @@ Vyrara Sohbet Topluluk Web Uygulaması/
     └── styles/                # tokens · global · auth · waiting · shell · workspace · overlay
 ```
 
-`supabase/seed.sql` kaldırıldı. `loadWorkspace()` yalnızca Supabase'den okur; veri yoksa boş ekran ve açıklayıcı metin gelir, "ÖRNEK VERİ" rozeti yok. `Workspace.isDemo` alanı tipten ve üretim kodundan tamamen kaldırıldı. `package.json` ve `package-lock.json` artık `0.0.3-beta`; `src/version.ts` ile eşit.
+`supabase/seed.sql` kaldırıldı. `loadWorkspace()` yalnızca Supabase'den okur; veri yoksa boş ekran ve açıklayıcı metin gelir, "ÖRNEK VERİ" rozeti yok. `Workspace.isDemo` alanı tipten ve üretim kodundan tamamen kaldırıldı. `package.json` ve `package-lock.json` artık `0.0.4-beta`; `src/version.ts` ile eşit.
 
 ### Supabase MCP kurulumu
 
 Supabase MCP OAuth ile bağlandı. `supabase/schema.sql` içeriği `apply_migration` aracıyla uygulandı, yanıt `{"success":true}`. İlk `list_tables` doğrulaması: `public.profiles`, `servers`, `server_members`, `channels`, `messages`, `reactions` — altısı da `rls_enabled: true`, 0 satır. Proje URL'i ve anon anahtarı `get_project_url` / `get_publishable_keys` ile alınıp `.env.local` dosyasına yazıldı; dosya git tarafından yok sayılıyor, depoya girmez.
 
-b0.0.3 şeması `server_invites`, `friend_requests`, `friendships`, `dm_channels`, `dm_messages` tablolarını ve sunucu/kanal/üyeliğe yeni RLS policy'lerini ekledi; `profiles` artık `bio` ve `banner_url` kolonlarını taşıyor.
+b0.0.3 şeması `server_invites`, `friend_requests`, `friendships`, `dm_channels`, `dm_messages` tablolarını ve sunucu/kanal/üyeliğe yeni RLS policy'lerini ekledi; `profiles` artık `bio` ve `banner_url` kolonlarını taşıyor. b0.0.4'te `channel_categories` tablosu ve `channels.category_id` kolonu yine MCP `apply_migration` ile eklendi; RLS okumayı `authenticated`'a açıyor, yazmayı owner/admin ile sınırlıyor.
 
 Canlı tarayıcı kontrolünde `/login` açıldığında "Supabase bağlantısı henüz yok" bandı çıkmıyor, submit aktif. Yanlış kimlikle girişte gerçek Supabase 400 yanıtı dönüyor ve `errorMessage()` bunu kullanıcıya "E-posta veya şifre yanlış." olarak gösteriyor. Geçici QA kullanıcısı GOTrue ile uyumlu olmadığı için SQL ile silindi; `auth.users` şu an 0 satır. Kayıt akışı henüz son kullanıcı tarafından denenmedi.
 
@@ -124,7 +124,7 @@ Kritik nokta: oturum varlığı ile onay ayrı şeyler. `session` kapıyı açar
 
 Üç guard da aynı `LoadingGate`'i gösterir. Karar hep `loading` bittikten sonra verilir; aksi halde ilk render'da oturum `null` görünüp gereksiz `/login` sıçraması olur.
 
-Onay bekleyen kullanıcı `/login`'e giderse `GuestOnly` → `/app`, `RequireApproval` → `/waiting` zinciri oluşur. Sonuç stabil, iki sıçrama kirli; Faz 5'te tek karar noktasına indirilecek. Aktif kanal bugün `AppShell` state'inde tutuluyor; `/app/*` alt route'u için nested `<Outlet />` Faz 4'te ele alınacak.
+Onay bekleyen kullanıcı `/login`'e giderse `GuestOnly` → `/app`, `RequireApproval` → `/waiting` zinciri oluşur. Sonuç stabil, iki sıçrama kirli; Faz 5'te tek karar noktasına indirilecek. Aktif kanal bugün `AppShell` state'inde tutuluyor; `/app/*` alt route'u için nested `<Outlet />` Faz 5'te ele alınacak.
 
 ---
 
@@ -144,9 +144,13 @@ auth.signIn / signUp / onAuthStateChange
 
 `AuthContextValue`: `session`, `user`, `profile`, `loading`, `isApproved`, `configured`, `signIn`, `signUp`, `signOut`, `refreshProfile`. `signUp` `{ emailConfirmationRequired }` döndürür. `useAuth()` context yoksa hata fırlatır.
 
-**Çalışma alanı.** `loadWorkspace(userId)` dört sorguyu `Promise.all` ile atar: `servers`, `channels`, `profiles` (ilk 60 üye) ve `server_members` (kullanıcının rolleri). Sonuç `Workspace` state'ine girer ve `ServerRail`, `ChannelSidebar`, `MemberList`, `ChatPanel`'e dağılır. Son seçilen sunucu/kanal `vyrara.server.<uid>` ve `vyrara.channel.<uid>.<sid>` anahtarlarıyla `localStorage`'da tutulur; geçersiz kayıt ilk sunucuya/ilk metin kanalına düşer. Bağlantı var, tablolar boşsa kanalsız ekranda "Kanal seçilmedi.", kanallı ama mesajsız ekranda "Bu kanal henüz sessiz. İlk mesajı sen at." görünür. Sorgu hatası ya da env yoksa boş workspace döner, hata loglanır. Sahte veri yok, suskunluk yok.
+**Çalışma alanı.** `loadWorkspace(userId)` beş sorguyu `Promise.all` ile atar: `servers`, `channels` (`category_id` dahil), `profiles` (ilk 60 üye), `server_members` (roller) ve `channel_categories`. Sonuç `Workspace` state'ine girer; `AppShell` kanalları ve kategorileri aktif sunucuya göre filtreler, `ServerRail`, `ChannelSidebar`, `MemberList`, `ChatPanel`'e dağılır. Son seçilen sunucu/kanal `vyrara.server.<uid>` ve `vyrara.channel.<uid>.<sid>` anahtarlarıyla `localStorage`'da tutulur; geçersiz kayıt ilk sunucuya/ilk metin kanalına düşer. Bağlantı var, tablolar boşsa kanalsız ekranda "Kanal seçilmedi.", kanallı ama mesajsız ekranda "Bu kanal henüz sessiz. İlk mesajı sen at." görünür. Sorgu hatası ya da env yoksa boş workspace döner, hata loglanır. Sahte veri yok, suskunluk yok.
 
 **Sunucu oluşturma.** Tek giriş noktası sol raydaki `+` ikonu: `CreateServerModal` → `createServer(name, userId)` → `servers` INSERT + iki varsayılan kanal: yazılı `genel` ve sesli `genel-ses`. Kanal panelinde "Yeni sunucu" yazısı kaldırıldı. Supabase bağlantısı veya `ownerId` yoksa fonksiyon hata fırlatır; DB yazımı olmaz.
+
+**Kategoriler.** `ChannelCategory` ve `Workspace.categories` tipte; kanal artık `category_id` taşır. `ChannelSidebar` kategori başlığını daraltıp genişletir, başlıktaki `+` o kategoriye kanal açar ve `presetCategoryId` modalı besler. `CreateChannelModal` "Kanal" / "Kategori" sekmeleriyle yazılı/sesli kanal ya da kategori oluşturur; seçilen kategori `createChannel()` çağrısına gider. Sunucu Ayarları → Kanallar sekmesinde kategori düzenleme ve silme de var. Yazma yalnızca `owner` / `admin`.
+
+**Sunucu silme.** Sunucu Ayarları → Genel → "Tehlikeli Bölge": `DeleteServerModal` sunucu adının birebir yazılmasını ister, `deleteServer(id)` Supabase'e gider. DB cascade ile kanallar, mesajlar, üyelikler ve davetler silinir. Kategori silme `channels.category_id`'yi `null`'a çeker; kanallar kategorisiz kalır, silinmez.
 
 **Mesajlar.** `loadMessages(channelId)` son 200 satırı okur. `sendMessage()` boşluğu temizler, 4000 karakter sınırını korur, `messages` tablosuna yazar. `subscribeToMessages()` `postgres_changes` INSERT olayını `channel_id` filtresiyle dinler; `ChatPanel` gelen mesajı `id` ile dedupe eder, Enter ile gönderir, yeni mesajda alta kaydırır, hata bandında `errorMessage()` çıktısını gösterir. Ses kanalında composer kapalıdır. `CANLI` rozeti yalnızca yapılandırılmış bağlantı ve aktif abonelikte görünür.
 
@@ -158,7 +162,7 @@ auth.signIn / signUp / onAuthStateChange
 
 **Profil.** `ProfileModal` bio (160 karakter), `banner_url`, `avatar_url` ve durum alanlarını yazar, solda canlı önizleme gösterir. `username` salt-okunur; değişikliği kayıt akışı belirler.
 
-**RLS.** `schema.sql`: mesajlar select `authenticated`, insert/update/delete yalnızca `author_id = auth.uid()`. b0.0.3 ile `servers` update/delete, `server_members` update, `channels` write, arkadaş/DM ve davet policy'leri eklendi; davet select anon'a açık. Tepki policy'leri hazır ama UI yok. Anon key sır değildir; kapıyı RLS kapatır. `messages` ve `dm_messages` realtime publication'da.
+**RLS.** `schema.sql`: mesajlar select `authenticated`, insert/update/delete yalnızca `author_id = auth.uid()`. b0.0.3 ile `servers` update/delete, `server_members` update, `channels` write, arkadaş/DM ve davet policy'leri eklendi; davet select anon'a açık. b0.0.4'te `channel_categories_select_all` okumayı authenticated'a açıyor; insert/update/delete yalnızca ilgili sunucunun owner/admin üyeliğiyle geçiyor. Tepki policy'leri hazır ama UI yok. Anon key sır değildir; kapıyı RLS kapatır. `messages` ve `dm_messages` realtime publication'da.
 
 ---
 
@@ -170,13 +174,13 @@ auth.signIn / signUp / onAuthStateChange
 | 1   | Tamam | Auth, tester kapısı, SPA yönlendirmesi                      |
 | 2   | Tamam | App Shell, kanal navigasyonu, mobil gezinme, SettingsModal  |
 | 3   | Tamam | Canlı sohbet, mesaj gönderme, emoji, Realtime               |
-| 4   | Tamam | Arkadaşlar/DM, davet, sunucu ayarları, gelişmiş profil      |
+| 4   | Tamam | Arkadaşlar/DM, davet, sunucu ayarları, kategori sistemi     |
 | 5   | Açık  | Performans: 500 kB chunk uyarısı, ikincil dokunma hedefleri |
 | 6   | Açık  | Gerçek cihaz + DM/Realtime ölçümü, Vercel yayını            |
 
 **Faz 3 ne teslim etti.** `messages` tablosuna gerçek okuma/yazma, `postgres_changes` aboneliği, 4000 karakter sınırı, Enter ile gönderim, emoji seçici, `CANLI` göstergesi, otomatik scroll ve kullanıcıya dönük hata mesajları. Örnek veri ve `seed.sql` gitti; boşluk artık dürüstçe boş görünüyor.
 
-**Faz 4 ne teslim etti.** Arkadaş isteği/kabul, DM modalı ve Realtime aboneliği, davet kodu ve `/invite/:code` sayfası, sunucu ayarları, gelişmiş profil ve kalıcı sunucu/kanal seçimi. `/app/*` nested route'u hâlâ açık; presence ve tepki arayüzü bu turda gelmedi.
+**Faz 4 ne teslim etti.** Arkadaş isteği/kabul, DM modalı ve Realtime aboneliği, davet kodu ve `/invite/:code` sayfası, sunucu ayarları, gelişmiş profil ve kalıcı sunucu/kanal seçimi. b0.0.4 ile kategori sistemi, `CreateChannelModal` ve adı yazarak onaylanan sunucu silme eklendi. `/app/*` nested route'u hâlâ açık; presence ve tepki arayüzü bu turda gelmedi.
 
 **Faz 5 — Performans ve cila.** Build 500 kB chunk uyarısı bölünmeli; `.channels__item` 36px, `.chat__attach/.chat__send` 4px, `.field__toggle` 6px gibi ikincil hedefler 44px'e çıkmalı. Yönlendirme zinciri tek karar noktasına indirgenir, RLS policy'leri gözden geçirilir.
 
@@ -198,5 +202,6 @@ auth.signIn / signUp / onAuthStateChange
 10. **İkincil dokunma hedefleri.** Kanal satırı ve ikon butonları 44px altında; Faz 5 cila paketinde.
 11. **Uçtan uca test eksik.** Canlı Supabase bağlantısı ve şema doğrulandı; kayıt/onay akışı, DM/arkadaş Realtime'ı, gerçek cihaz (320px), arka plan sekmesi ve Vercel zinciri ölçülmedi. `auth.users` 0 satır. Faz 6 kapısı.
 12. **Test altyapısı yok.** Vitest/RTL kurulmadı; QA manuel senaryolarla yürüyor. Sürüm eşitliği ve `isDemo` temizliği bu maddeden çıktı.
+13. **Kategori silme.** `channels.category_id` `on delete set null`; kategori gidince kanallar kategorisiz listeye düşer. Kullanıcıya taşındığına dair geri bildirim yok.
 
 Faz 6 yayın öncesi 1, 2, 9 ve 11 mutlaka kapanır. 3 ve 12 izlenebilir borç; acil değil.

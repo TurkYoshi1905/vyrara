@@ -1,8 +1,8 @@
 # Vyrara Tasarım Sistemi
 
-> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim, cila Faz 5'te
+> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim, cila Faz 5'te · 29.11.2026
 > Kısa tanım: Koyu zemin, elektrik mavisi eylem, asit yeşili nabız. Mor yok, "AI kokusu" yok.
-> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.3**
+> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.4**
 
 Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shell.css`,
 `workspace.css`, `overlay.css` ve `src/components/BrandMark.tsx` içindeki kararları kayda geçirir;
@@ -226,6 +226,8 @@ Ayarlar tam ekran **değildir** (Faz 2). Arkadaki uygulama blur ile görünür v
 - `prefers-reduced-motion` altında fade/translate uygulanmaz.
 - Mor gradyan, cam görünümlü neon kart, "ayarlarınızı yönetin" tarzı giriş metni yok. Başlık düz: **"Ayarlar"**, alt metin: **"Kendi alanın."**
 - Profil modalında bio (160 karakter), `avatar_url`, `banner_url` ve durum yanında canlı önizleme durur; kullanıcı adı `readOnly` — değişmez alan gibi gösterilir, kandırmaz.
+- Kategori başlığı büyük harf, 10px etiket, sağda daralt/genişlet ok ve `+`; `+` yalnızca o kategoriye kanal açar. `CreateChannelModal` iki sekme: Kanal / Kategori; kanal yazılı veya sesli olur, kategori seçimi listeden yapılır.
+- Sunucu silme "Tehlikeli Bölge" altında, `--danger` renkli ayrı bir eylemdir. Buton adı yazarak onaylanmadan aktif olmaz; metin "Bu işlem geri alınamaz." der, yuvarlak kapaklı vaat yok.
 
 ---
 
@@ -249,7 +251,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 | "Lütfen bekleyin..." (belirsiz)                    | Ne kadar, ne olduğu belli değil        | "BAŞVURU BEKLEMEDE" + "Durumu yenile"                                     |
 | Mor gradyan / glow / aurora arka plan              | Görsel AI kokusu                       | Düz `--bg-base` + 1px `--border` + tek renkli düşük opaklık               |
 | Simetrik 3 kartlı "feature grid"                   | Şablon düzen                           | Tek kart, sol hizalı, `max-width: 34ch` açıklama                          |
-| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.3`             |
+| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.4`             |
 
 ### Geçer mikro-metin örnekleri (mevcut kod)
 
@@ -258,7 +260,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 - "Kaldığın yerden devam et." — samimi ama vaat değil.
 - "Kanallar Faz 2'de açılıyor" — ürünün eksikliğini saklamaz.
 - "Bağlanıyor" / "Kontrol ediliyor" / "Gönderiliyor" — fiil + `fa-circle-notch fa-spin`, açıklama ikonla değil metinle.
-- "Vyrara Labs · Beta b0.0.3 · Where the energy gathers." — imza, tek satır, abartısız.
+- "Vyrara Labs · Beta b0.0.4 · Where the energy gathers." — imza, tek satır, abartısız.
 
 ### Kontrol (her yeni metin/CSS için)
 
