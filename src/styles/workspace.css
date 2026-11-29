@@ -306,17 +306,102 @@
   line-height: 1.5;
 }
 
+.channel-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0 2px 8px 6px;
+}
+
 .channel-group__title {
-  margin: 0 6px 8px;
+  min-width: 0;
+  overflow: hidden;
   font-family: var(--font-display);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
   color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.channel-group__title--button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  transition: color 160ms var(--ease);
+}
+
+.channel-group__title--button i {
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
+.channel-group__add {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  opacity: 0;
+  transition:
+    opacity 160ms var(--ease),
+    border-color 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+/* Görsel kutu küçük, dokunma alanı 44px. */
+.channel-group__add::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.channel-group__head:hover .channel-group__add,
+.channel-group__head:focus-within .channel-group__add {
+  opacity: 1;
+}
+
+.channel-group__empty {
+  margin: 2px 6px 8px;
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 .channel-group--spaced {
   margin-top: 22px;
+}
+
+@media (hover: hover) {
+  .channel-group__title--button:hover,
+  .channel-group__add:hover {
+    color: var(--text-primary);
+  }
+
+  .channel-group__add:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+@media (hover: none) {
+  .channel-group__add {
+    opacity: 1;
+  }
 }
 
 .channel-item {
@@ -1216,6 +1301,11 @@
   margin-top: 12px;
 }
 
+[data-density='compact'] .channel-group__head {
+  min-height: 28px;
+  margin-bottom: 4px;
+}
+
 [data-density='compact'] .composer {
   min-height: 44px;
   margin-bottom: 12px;
@@ -1398,6 +1488,27 @@
   .status-menu__item,
   [data-density='compact'] .channel-item {
     min-height: 44px;
+  }
+
+  .channel-group__head,
+  .channel-group__title--button,
+  [data-density='compact'] .channel-group__head {
+    min-height: 44px;
+  }
+
+  .channel-group__head {
+    margin-right: 6px;
+    margin-bottom: 4px;
+  }
+
+  .channel-group__add {
+    width: 32px;
+    height: 32px;
+    opacity: 1;
+  }
+
+  .channel-group__add::after {
+    inset: -6px;
   }
 
   .icon-button {

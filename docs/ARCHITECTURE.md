@@ -1,9 +1,9 @@
 # Vyrara Mimari Notu
 
 > Kai — Baş Mimari. Önce temel, sonra hız.
-> Durum: Faz 0–4 teslim. Beta b0.0.3 (28.11.2026). Vyrara Labs. Slogan: _Where the energy gathers._
+> Durum: Faz 0–4 teslim. Beta b0.0.4 (29.11.2026). Vyrara Labs. Slogan: _Where the energy gathers._
 > `b0.1.0` diye bir sürüm yok. Kaynak `src/version.ts`, değişiklik kaydı `src/updates.ts`, duyuru `README.md`.
-> Sürüm tek kaynak: `src/version.ts` → `src/updates.ts` → `README.md` → `package.json` / `package-lock.json`, hepsi b0.0.3 (npm meta `0.0.3-beta`).
+> Sürüm tek kaynak: `src/version.ts` → `src/updates.ts` → `README.md` → `package.json` / `package-lock.json`, hepsi b0.0.4 (npm meta `0.0.4-beta`).
 
 Bu dosya kararları ve sınırları kaydeder. Kütüphane tanıtımı değil; neden böyle olduğunu ve nerede kırılacağını yazar.
 
@@ -45,15 +45,15 @@ Vyrara Sohbet Topluluk Web Uygulaması/
 │   └── QA-REPORT.md           # test raporu (Echo)
 └── src/
     ├── main.tsx · App.tsx · vite-env.d.ts
-    ├── version.ts             # APP_VERSION = b0.0.3, PHASE, RELEASE_DATE, VERSION_LABEL
-    ├── updates.ts             # b0.0.3 kaydı üstte, ardından b0.0.2 / b0.0.1
+    ├── version.ts             # APP_VERSION = b0.0.4, PHASE, RELEASE_DATE = 2026-11-29
+    ├── updates.ts             # b0.0.4 kaydı üstte, ardından b0.0.3 / b0.0.2 / b0.0.1
     ├── types/                 # profile.ts · database.ts · workspace.ts · message.ts · server-settings.ts (paylaşımlı)
     ├── context/               # auth-context.ts · AuthProvider.tsx (hydrate)
     ├── lib/                   # supabase.ts · error-message.ts · workspace.ts · messages.ts · status.ts · social.ts · server-settings.ts (paylaşımlı)
     ├── routes/guards.tsx      # LoadingGate, RequireSession, RequireApproval, GuestOnly
     ├── components/
     │   ├── BrandMark.tsx
-    │   ├── app/               # ServerRail · ChannelSidebar · ChatPanel · EmojiPicker · MemberList · MobileNav · CreateServerModal · ServerSettingsModal · ProfileModal · FriendsModal · DmModal
+    │   ├── app/               # ServerRail · ChannelSidebar · ChatPanel · EmojiPicker · MemberList · MobileNav · CreateServerModal · CreateChannelModal · DeleteServerModal · ServerSettingsModal · ProfileModal · FriendsModal · DmModal
     │   ├── settings/          # SettingsModal.tsx
     │   └── ui/                # Overlay.tsx (portal, blur, focus trap)
     ├── pages/                 # LoginPage · RegisterPage · WaitingPage · AppShell · InvitePage · NotFoundPage · DevPreviewPage

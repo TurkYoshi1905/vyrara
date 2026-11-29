@@ -1,11 +1,11 @@
 /** Sürüm kimliği — arayüzdeki sürüm göstergelerinin kaynağı. */
-export const APP_VERSION = 'b0.0.3'
+export const APP_VERSION = 'b0.0.4'
 
 /** Yayın kanalı. */
 export const PHASE = 'beta'
 
 /** Yayın tarihi (ISO, YYYY-MM-DD). */
-export const RELEASE_DATE = '2026-11-28'
+export const RELEASE_DATE = '2026-11-29'
 
-/** Kısa etiket: örn. "b0.0.3 · Beta". */
+/** Kısa etiket: örn. "b0.0.4 · Beta". */
 export const VERSION_LABEL = `${APP_VERSION} · Beta` as const

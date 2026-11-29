@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ChannelSidebar } from '@/components/app/ChannelSidebar'
 import { ChatPanel } from '@/components/app/ChatPanel'
+import { CreateChannelModal } from '@/components/app/CreateChannelModal'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
+import { DeleteServerModal } from '@/components/app/DeleteServerModal'
 import { DmModal } from '@/components/app/DmModal'
 import { FriendsModal } from '@/components/app/FriendsModal'
 import { MemberList } from '@/components/app/MemberList'
@@ -36,6 +38,7 @@ export function AppShell() {
     servers: [],
     channels: [],
     members: [],
+    categories: [],
     myRoles: {},
   })
   const [activeServerId, setActiveServerId] = useState<string | null>(null)
@@ -43,6 +46,9 @@ export function AppShell() {
   const [drawer, setDrawer] = useState<Drawer>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
+  const [createChannelOpen, setCreateChannelOpen] = useState(false)
+  const [presetCategoryId, setPresetCategoryId] = useState<string | null>(null)
+  const [deleteServerOpen, setDeleteServerOpen] = useState(false)
   const [serverSettingsOpen, setServerSettingsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [friendsOpen, setFriendsOpen] = useState(false)
@@ -86,6 +92,9 @@ export function AppShell() {
   const serverChannels = workspace.channels.filter(
     (channel) => channel.server_id === activeServer?.id,
   )
+  const serverCategories = workspace.categories.filter(
+    (category) => category.server_id === activeServer?.id,
+  )
   const activeChannel =
     serverChannels.find((channel) => channel.id === activeChannelId) ??
     serverChannels.find((channel) => channel.kind === 'text') ??
@@ -125,6 +134,23 @@ export function AppShell() {
   async function reloadWorkspace() {
     const next = await loadWorkspace(user?.id ?? null)
     setWorkspace(next)
+  }
+
+  function openCreateChannel(categoryId: string | null) {
+    setPresetCategoryId(categoryId)
+    setCreateChannelOpen(true)
+  }
+
+  async function handleServerDeleted(serverId: string) {
+    const next = await loadWorkspace(user?.id ?? null)
+    setWorkspace(next)
+    const serverIdNext = next.servers.find((server) => server.id !== serverId)?.id ?? null
+    const channels = next.channels.filter((channel) => channel.server_id === serverIdNext)
+    setActiveServerId(serverIdNext)
+    setActiveChannelId(
+      channels.find((channel) => channel.kind === 'text')?.id ?? channels[0]?.id ?? null,
+    )
+    if (user && serverIdNext) localStorage.setItem(serverKey(user.id), serverIdNext)
   }
 
   async function handleCreateServer(name: string) {
@@ -167,7 +193,9 @@ export function AppShell() {
     <ChannelSidebar
       server={activeServer}
       channels={serverChannels}
+      categories={serverCategories}
       activeChannelId={activeChannel?.id ?? null}
+      onCreateChannel={openCreateChannel}
       onSelectChannel={selectChannel}
       onOpenSettings={() => {
         setDrawer(null)
@@ -255,8 +283,24 @@ export function AppShell() {
         onClose={() => setServerSettingsOpen(false)}
         server={activeServer}
         channels={serverChannels}
+        categories={serverCategories}
         canManage={canManage}
         onChanged={() => void reloadWorkspace()}
+        onDeleteServer={() => setDeleteServerOpen(true)}
+      />
+      <CreateChannelModal
+        open={createChannelOpen}
+        onClose={() => setCreateChannelOpen(false)}
+        serverId={activeServer?.id ?? null}
+        categories={serverCategories}
+        presetCategoryId={presetCategoryId}
+        onChanged={() => void reloadWorkspace()}
+      />
+      <DeleteServerModal
+        open={deleteServerOpen}
+        onClose={() => setDeleteServerOpen(false)}
+        server={activeServer}
+        onDeleted={(id) => void handleServerDeleted(id)}
       />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <FriendsModal

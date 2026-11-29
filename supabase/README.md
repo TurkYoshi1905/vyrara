@@ -1,4 +1,4 @@
-# Supabase kurulumu — Vyrara b0.0.3
+# Supabase kurulumu — Vyrara b0.0.4
 
 ## 1. Şemayı yükle
 
@@ -44,13 +44,25 @@ Tarayıcıda kanal aboneliği açıkken başka bir oturumdan mesaj gönderin; `p
   `anon` tarafından okunabilir. Katılım `server_members` tablosuna `member` rolüyle yazılır;
   `uses` sayacı yönetim tarafından güncellenir, istemcide güncelleme politikası yoktur.
 
-## 6. RLS notları
+## 6. Kategori sistemi ve sunucu silme
+
+- `channel_categories` sunucuya bağlıdır; ad 2-40 karakter, `position` sıralamayı belirler ve
+  `(server_id, name)` çifti benzersizdir. Kategorileri oturum açmış herkes okur; oluşturma,
+  düzenleme ve silme yalnızca sunucu sahibi/admin tarafından yapılır.
+- `channels.category_id` nullable bir bağlantıdır. İstemci kanal sorgularında `id, server_id,
+category_id, name, topic, kind, position` alanlarını seçmelidir; kategori bilinmiyorsa alan `null`
+  gelir. Bir kategori silindiğinde `on delete set null` kanalları kategorisiz bırakır, silmez.
+- Sunucu silme (`servers_delete_owner`) yalnızca sahibe aittir. `on delete cascade` ile üyelikler,
+  kategoriler, kanallar, mesajlar, reaksiyonlar ve davet kodları birlikte kaldırılır; profili silinen
+  kullanıcının sahip olduğu sunucular da aynı zincirle silinir.
+
+## 7. RLS notları
 
 - Varsayılan red: policy olmayan her yol kapalıdır. Profiller `anon` + `authenticated` tarafından
   okunabilir; INSERT/DELETE yalnızca `security definer` tetikleyiciyle olur.
 - Kullanıcı kendi profilinde `display_name`, `avatar_url`, `status`, `bio` (en fazla 160 karakter)
   ve `banner_url` yazabilir; `username` ve `tester_approved` istemciye kapalıdır.
-- Sunucu düzenleme/silme sahibe, kanal düzenleme/silme sahip veya admin'e ait; üye rolü değişikliği yalnızca sahip.
+- Sunucu düzenleme/silme sahibe; kanal ve kategori düzenleme/silme sahip veya admin'e ait; üye rolü değişikliği yalnızca sahip.
 - Mesaj/reaction yazma ve silme `auth.uid()` ile bağlıdır; başkasının kaydına dokunulamaz.
 - SQL Editor (`postgres`) ve `service_role` RLS'i baypass eder; onay ve yönetim işlemleri oradan
   yapılır. Bu yüzden `service_role` anahtarını üretimde dahi frontend'e koymayın.

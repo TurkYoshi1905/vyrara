@@ -158,6 +158,17 @@
   line-height: 1.6;
 }
 
+.modal-lead code {
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--accent-acid);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .modal-actions {
   display: flex;
   align-items: center;
@@ -170,6 +181,89 @@
 .settings-action.btn {
   width: auto;
   min-width: 152px;
+}
+
+/* ---------- Oluşturma sekmeleri ---------- */
+
+.create-tab-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0 24px 12px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.create-tab-row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    border-color 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.create-tab-row button i {
+  font-size: 12px;
+}
+
+.create-tab-row button.is-active {
+  border-bottom-color: var(--accent-acid);
+  background: var(--accent-acid-soft);
+  color: var(--accent-acid);
+}
+
+.create-kind-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.create-kind-row button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.create-kind-row button i {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+.create-kind-row button.is-active {
+  border-color: var(--accent-acid);
+  background: var(--accent-acid-soft);
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 0 var(--accent-acid);
 }
 
 /* auth.css bu sayfada yüklenmeyebilir; alan görünümünü burada tut. */
@@ -664,10 +758,75 @@
 
 /* ---------- Sunucu ayarları ---------- */
 
+.settings-category-list,
 .settings-channel-list,
 .settings-member-list {
   display: grid;
   gap: 8px;
+}
+
+.settings-subhead {
+  margin: 8px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.settings-danger-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.settings-danger-zone > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-danger-zone strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-danger-zone small {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.btn--danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 160ms var(--ease),
+    border-color 160ms var(--ease);
+}
+
+.btn--danger:not(:disabled):hover {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 82%, var(--bg-base));
 }
 
 .settings-channel-row {
@@ -768,6 +927,16 @@
 .settings-select option {
   background: var(--bg-elevated);
   color: var(--text-primary);
+}
+
+.overlay__panel .field__control select.settings-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .settings-member-row {
@@ -1127,6 +1296,18 @@
   padding: 4px 8px;
 }
 
+[data-density='compact'] .settings-category-list {
+  gap: 4px;
+}
+
+[data-density='compact'] .settings-danger-zone {
+  padding: 8px 10px;
+}
+
+[data-density='compact'] .create-tab-row {
+  margin-bottom: 8px;
+}
+
 [data-density='compact'] .profile-modal__body {
   gap: 12px;
 }
@@ -1168,6 +1349,18 @@
 
   .modal-body {
     padding: 16px;
+  }
+
+  .create-tab-row {
+    margin-inline: 16px;
+  }
+
+  .settings-danger-zone {
+    flex-wrap: wrap;
+  }
+
+  .settings-danger-zone .btn--danger {
+    width: 100%;
   }
 
   .modal-actions {
@@ -1309,6 +1502,15 @@
 
   .settings-select {
     min-width: 88px;
+  }
+
+  .create-tab-row button,
+  .create-kind-row button {
+    font-size: 11px;
+  }
+
+  .modal-lead code {
+    font-size: 11px;
   }
 
   .dm-message {

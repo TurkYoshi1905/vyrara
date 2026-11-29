@@ -42,9 +42,20 @@ create table if not exists public.server_members (
   primary key (server_id, user_id)
 );
 
+-- Kanallar sunucu içinde kategorilere gruplanır; kategori silinirse kanal kategorisiz kalır.
+create table if not exists public.channel_categories (
+  id uuid primary key default gen_random_uuid(),
+  server_id uuid not null references public.servers (id) on delete cascade,
+  name text not null check (char_length(name) between 2 and 40),
+  position integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique (server_id, name)
+);
+
 create table if not exists public.channels (
   id uuid primary key default gen_random_uuid(),
   server_id uuid not null references public.servers (id) on delete cascade,
+  category_id uuid references public.channel_categories (id) on delete set null,
   name text not null check (name ~ '^[a-z0-9_-]{2,40}$'),
   topic text,
   kind text not null default 'text' check (kind in ('text', 'voice')),
@@ -52,6 +63,10 @@ create table if not exists public.channels (
   created_at timestamptz not null default now(),
   unique (server_id, name)
 );
+
+-- Mevcut projelerde kanallar tablosu zaten varsa kategori bağlantısı eklenir.
+alter table public.channels add column if not exists category_id uuid
+  references public.channel_categories (id) on delete set null;
 
 create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
@@ -125,6 +140,9 @@ create index if not exists messages_author_idx on public.messages (author_id);
 create index if not exists reactions_message_idx on public.reactions (message_id);
 create index if not exists server_members_user_idx on public.server_members (user_id);
 create index if not exists channels_server_idx on public.channels (server_id, position);
+create index if not exists channel_categories_server_idx
+  on public.channel_categories (server_id, position);
+create index if not exists channels_category_idx on public.channels (category_id);
 create index if not exists friend_requests_addressee_idx on public.friend_requests (addressee_id);
 create index if not exists dm_channels_user_b_idx on public.dm_channels (user_b);
 create index if not exists dm_messages_channel_created_idx
@@ -244,6 +262,7 @@ alter table public.profiles enable row level security;
 alter table public.servers enable row level security;
 alter table public.server_members enable row level security;
 alter table public.channels enable row level security;
+alter table public.channel_categories enable row level security;
 alter table public.messages enable row level security;
 alter table public.reactions enable row level security;
 alter table public.friend_requests enable row level security;
@@ -350,6 +369,47 @@ create policy channels_delete_owner on public.channels
   using (exists (
     select 1 from public.server_members sm
     where sm.server_id = channels.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
+-- Kategoriler herkese açık okunur; yazma/silme sunucu sahibi veya admin işidir.
+drop policy if exists channel_categories_select_all on public.channel_categories;
+create policy channel_categories_select_all on public.channel_categories
+  for select to authenticated using (true);
+
+drop policy if exists channel_categories_insert_manager on public.channel_categories;
+create policy channel_categories_insert_manager on public.channel_categories
+  for insert to authenticated
+  with check (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channel_categories.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
+drop policy if exists channel_categories_update_manager on public.channel_categories;
+create policy channel_categories_update_manager on public.channel_categories
+  for update to authenticated
+  using (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channel_categories.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ))
+  with check (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channel_categories.server_id
+      and sm.user_id = auth.uid()
+      and sm.role in ('owner', 'admin')
+  ));
+
+drop policy if exists channel_categories_delete_manager on public.channel_categories;
+create policy channel_categories_delete_manager on public.channel_categories
+  for delete to authenticated
+  using (exists (
+    select 1 from public.server_members sm
+    where sm.server_id = channel_categories.server_id
       and sm.user_id = auth.uid()
       and sm.role in ('owner', 'admin')
   ));
@@ -490,9 +550,10 @@ grant update (bio, banner_url) on public.profiles to authenticated;
 grant execute on function public.guard_profile_self_update() to authenticated;
 
 revoke all on public.servers, public.server_members, public.channels,
-  public.messages, public.reactions from anon;
+  public.channel_categories, public.messages, public.reactions from anon;
 grant select, insert, update, delete on public.servers, public.server_members,
   public.channels, public.messages, public.reactions to authenticated;
+grant select, insert, update, delete on public.channel_categories to authenticated;
 
 revoke all on public.friend_requests, public.friendships, public.dm_channels,
   public.dm_messages, public.server_invites from anon;

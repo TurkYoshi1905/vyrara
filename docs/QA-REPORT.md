@@ -1,6 +1,62 @@
 # Vyrara QA Raporu — Echo
 
-Tarih: 2026-11-28 · Geçmiş sürüm: b0.0.1 · Beta · Vyrara Labs · Güncel sürüm: b0.0.2 · Güncelleme: ana oturumun düzeltmeleri sonrası
+Tarih: 2026-11-29 · Güncel sürüm: b0.0.4 (npm `0.0.4-beta`) · Vyrara Labs · Beta
+Önceki kayıtlar: b0.0.1 · b0.1.0 · b0.0.2 · b0.0.3 — hepsi geçmiş, aşağıda korunuyor.
+
+## b0.0.4 / Kategoriler ve temizlik — 2026-11-29
+
+Güncel sürüm **b0.0.4**, npm meta `0.0.4-beta`. `updates.ts` en üstte "Kategoriler ve temizlik" kaydı var, 7 madde. Bu bölüm raporun en üstüne eklendi; önceki sürüm bölümleri geçmiş kayıt olarak duruyor.
+
+**Özet: 8 kontrol geçti / 4 açık / 0 kritik.**
+
+### Doğrulanan
+
+- **Şema.** MCP `apply_migration` ile `channel_categories` tablosu ve `channels.category_id` kolonu eklendi; 4 yeni policy (select authenticated, insert/update/delete owner-admin, `server_members` üzerinden), indeksler ve grant uygulandı. `list_tables`: **12 tablo**, hepsi `rls_enabled: true`.
+- **Veri akışı.** `loadWorkspace()` kategorileri çekiyor; `Workspace.categories` eklendi; `AppShell` kategorileri sunucuya göre filtreliyor.
+- **Kategori arayüzü.** `ChannelSidebar` kanalları kategori altında grupluyor; başlık daralt/genişlet ve `+` ile o kategoriye kanal açma var; kategorisiz kanallar "KANALLAR" altında toplanıyor.
+- **Yeni modaller.** `CreateChannelModal` Kanal / Kategori sekmeleri, yazılı/sesli tür ve kategori seçimi sunuyor; `ServerSettingsModal` Kanallar sekmesinde kategori CRUD çalışıyor.
+- **Sunucu silme.** Genel sekmesindeki "Tehlikeli Bölge" → `DeleteServerModal`; sunucu adı yazılınca silme butonu aktifleşiyor. `deleteServer` owner RLS policy'sine bağlı; cascade ile kanallar, mesajlar, üyelikler ve davetler siliniyor.
+- **RLS simülasyonu.** Auth kullanıcısı + `authenticated` rolüyle sunucu, kategori ve kategori altında kanal INSERT başarılı; transaction rollback ile test verisi temizlendi.
+- **Derleme.** `npx tsc --noEmit` temiz; `npm run build` **105 modül**; `npm run lint` temiz. 500 kB chunk uyarısı bilgilendirme, hata değil.
+
+### Geçenler (b0.0.4)
+
+1. Kategori tablosu ve kanal bağlantısı şemada, RLS/grant/indekslerle birlikte.
+2. 12 tablo görünüyor, hepsi RLS'li.
+3. Kategori verisi `loadWorkspace()` ile geliyor, sunucu bazlı filtre uygulanıyor.
+4. Kanal listesi kategoriye göre gruplanıyor; daralt/genişlet ve kategoriye özel `+` var.
+5. Yeni kanal/kategori modalı ve sunucu ayarlarında kategori CRUD hazır.
+6. Sunucu silme akışı ad onayı + owner RLS + cascade ile tamam.
+7. RLS simülasyonunda yazma izinleri doğrulandı, rollback temiz.
+8. Son kanal hatırla ve önceki özellikler korundu; tip kontrolü, build ve lint temiz.
+
+### Açık / Faz 5–6'ya devredilenler
+
+1. **Uçtan uca gerçek kullanıcı ölçümü Faz 6'da.** Signup kotası **429** ve oturum erişimi olmadığı için kategori oluşturma, kanal açma ve sunucu silme son kullanıcı hesabıyla ölçülmedi. RLS simülasyonu bunu kapsamıyor.
+2. **500 kB chunk uyarısı Faz 5'te.** Paket büyümeye devam ediyor; kod bölme yapılmadı.
+3. **Mobil ölçüm eksik.** 375px / 320px'de kategori başlıkları, `+` akışı ve silme modalı bakılmadı; 44px dokunma hedefleri maddesi Faz 5'te duruyor.
+4. **Vercel deploy.** Önceki sürümlerdeki SPA/env düzeltmeleri için deploy tetikleme/kontrol hâlâ bekliyor; b0.0.4 paketi üretimde ölçülmedi.
+
+### Kritik
+
+Yok.
+
+### Kenar durumları (b0.0.4)
+
+1. **Kategori silinirse kanallar.** Given: kanal bir kategoriye bağlı. When: kategori silinir. Then: `category_id` `on delete set null` ile boşlar, kanal "KANALLAR" altına düşer; mesajlar korunur.
+2. **Silme onayı.** Given: `DeleteServerModal` açık, ad yazılmadı. When: butona basılır ya da ad yazılır. Then: ad girilene kadar silme kapalı; girildikten sonra owner RLS kontrolüyle cascade çalışır. Gerçek oturumda ölçülmedi.
+3. **Yetkisiz kategori yazımı.** Given: `server_members` içinde owner/admin olmayan kullanıcı. When: kategori INSERT denemesi yapılır. Then: 4 policy'den insert/update/delete manager kontrolü reddetmeli; negatif senaryo simülasyonda denenmedi.
+4. **Kategorisiz kanallar.** Given: eski kanalların `category_id` null. When: sidebar açılır. Then: "KANALLAR" başlığı altında görünür; kategori filtresi bunları kaybetmez.
+5. **429 kotası.** Given: yeni QA hesabı açılır. When: signup isteği gider. Then: 429 döner, uçtan uca akış başlatılamaz; Faz 6'ya ertelendi.
+6. **Tip kontrolü ile build ayrımı.** Given: kategori tipi `Workspace.categories` içinde tanımlı. When: `tsc --noEmit` ve `vite build` çalışır. Then: ikisi de temiz; tip hatası olsaydı build düşerdi (proje kuralı).
+
+### Son söz (b0.0.4)
+
+Kategoriler geldi, kanal açma ve sunucu silme akışları RLS altına oturdu; 12 tabloyu ve rollback'li yazma simülasyonunu gördüm. Gerçek hesapla uçtan uca ölçemedim, üretim deploy'u da hâlâ belirsiz — b0.0.4'ü "tamam" diye imzalamıyorum.
+
+— Echo
+
+---
 
 ## b0.0.1 · Faz 1 ve sonrası düzeltmeler
 

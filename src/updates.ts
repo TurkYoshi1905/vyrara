@@ -9,6 +9,21 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: 'b0.0.4',
+    date: '2026-11-29',
+    phase: 'beta',
+    title: 'Kategoriler ve temizlik',
+    notes: [
+      'Discord tarzı kategori sistemi eklendi; kanallar kategori altında gruplanıyor.',
+      'Kategori başlığındaki + ile doğrudan o kategoriye kanal açılabiliyor.',
+      'Yeni kanal/kategori modalı: yazılı/sesli tür seçimi ve kategori ataması.',
+      'Sunucu ayarlarında kategori düzenleme ve silme eklendi.',
+      'Sunucu silme: adını yazarak onaylayan güvenli bir modal eklendi.',
+      'channel_categories tablosu ve kanal.category_id alanı RLS ile korunuyor.',
+      'Sunucu silindiğinde kanallar, mesajlar, üyelikler ve davetler cascade ile temizlenir.',
+    ],
+  },
+  {
     version: 'b0.0.3',
     date: '2026-11-28',
     phase: 'beta',

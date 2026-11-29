@@ -1,6 +1,6 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type { ChannelDraft, ServerMemberView } from '@/types/server-settings'
-import type { Channel, Server } from '@/types/workspace'
+import type { Channel, ChannelCategory, Server } from '@/types/workspace'
 
 function requireConfigured() {
   if (!isSupabaseConfigured) throw new Error('Sunucu ayarları için Supabase bağlantısı gerekli.')
@@ -45,7 +45,11 @@ export async function updateServer(
   if (error) throw error
 }
 
-export async function createChannel(serverId: string, draft: ChannelDraft): Promise<void> {
+export async function createChannel(
+  serverId: string,
+  draft: ChannelDraft,
+  categoryId: string | null = null,
+): Promise<void> {
   requireConfigured()
   const name = draft.name.trim().toLowerCase().replace(/\s+/g, '-')
   if (!/^[a-z0-9_-]{2,40}$/.test(name)) {
@@ -53,11 +57,62 @@ export async function createChannel(serverId: string, draft: ChannelDraft): Prom
   }
   const { error } = await supabase.from('channels').insert({
     server_id: serverId,
+    category_id: categoryId,
     name,
     topic: draft.topic?.trim() || null,
     kind: draft.kind,
     position: 99,
   })
+  if (error) throw error
+}
+
+export async function loadCategories(serverId: string): Promise<ChannelCategory[]> {
+  requireConfigured()
+  const { data, error } = await supabase
+    .from('channel_categories')
+    .select('id, server_id, name, position')
+    .eq('server_id', serverId)
+    .order('position', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as ChannelCategory[]
+}
+
+export async function createCategory(serverId: string, name: string): Promise<void> {
+  requireConfigured()
+  const clean = name.trim()
+  if (clean.length < 2 || clean.length > 40) {
+    throw new Error('Kategori adı 2-40 karakter olmalı.')
+  }
+  const { error } = await supabase.from('channel_categories').insert({
+    server_id: serverId,
+    name: clean,
+    position: 99,
+  })
+  if (error) throw error
+}
+
+export async function updateCategory(categoryId: string, name: string): Promise<void> {
+  requireConfigured()
+  const clean = name.trim()
+  if (clean.length < 2 || clean.length > 40) {
+    throw new Error('Kategori adı 2-40 karakter olmalı.')
+  }
+  const { error } = await supabase
+    .from('channel_categories')
+    .update({ name: clean })
+    .eq('id', categoryId)
+  if (error) throw error
+}
+
+export async function deleteCategory(categoryId: string): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase.from('channel_categories').delete().eq('id', categoryId)
+  if (error) throw error
+}
+
+export async function deleteServer(serverId: string): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase.from('servers').delete().eq('id', serverId)
   if (error) throw error
 }
 

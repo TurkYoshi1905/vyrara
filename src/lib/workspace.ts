@@ -1,37 +1,56 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
-import type { Channel, Server, Workspace, WorkspaceMember } from '@/types/workspace'
+import type {
+  Channel,
+  ChannelCategory,
+  Server,
+  Workspace,
+  WorkspaceMember,
+} from '@/types/workspace'
 
 function emptyWorkspace(): Workspace {
-  return { servers: [], channels: [], members: [], myRoles: {} }
+  return { servers: [], channels: [], members: [], categories: [], myRoles: {} }
 }
 
 /** Sunucuları, kanalları ve üyeleri yalnızca Supabase'den okur. Örnek veri yok. */
 export async function loadWorkspace(userId: string | null): Promise<Workspace> {
   if (!isSupabaseConfigured || !userId) return emptyWorkspace()
 
-  const [serverResult, channelResult, memberResult, roleResult] = await Promise.all([
-    supabase
-      .from('servers')
-      .select('id, name, description, icon_url, owner_id')
-      .order('name', { ascending: true }),
-    supabase
-      .from('channels')
-      .select('id, server_id, name, topic, kind, position')
-      .order('position', { ascending: true }),
-    supabase
-      .from('profiles')
-      .select('id, display_name, username, avatar_url, status')
-      .order('display_name', { ascending: true })
-      .limit(60),
-    supabase.from('server_members').select('server_id, role').eq('user_id', userId),
-  ])
+  const [serverResult, channelResult, memberResult, roleResult, categoryResult] = await Promise.all(
+    [
+      supabase
+        .from('servers')
+        .select('id, name, description, icon_url, owner_id')
+        .order('name', { ascending: true }),
+      supabase
+        .from('channels')
+        .select('id, server_id, category_id, name, topic, kind, position')
+        .order('position', { ascending: true }),
+      supabase
+        .from('profiles')
+        .select('id, display_name, username, avatar_url, status')
+        .order('display_name', { ascending: true })
+        .limit(60),
+      supabase.from('server_members').select('server_id, role').eq('user_id', userId),
+      supabase
+        .from('channel_categories')
+        .select('id, server_id, name, position')
+        .order('position', { ascending: true }),
+    ],
+  )
 
-  if (serverResult.error || channelResult.error || memberResult.error || roleResult.error) {
+  if (
+    serverResult.error ||
+    channelResult.error ||
+    memberResult.error ||
+    roleResult.error ||
+    categoryResult.error
+  ) {
     console.error('[Vyrara] Çalışma alanı okunamadı:', {
       servers: serverResult.error?.message,
       channels: channelResult.error?.message,
       members: memberResult.error?.message,
       roles: roleResult.error?.message,
+      categories: categoryResult.error?.message,
     })
     return emptyWorkspace()
   }
@@ -40,6 +59,7 @@ export async function loadWorkspace(userId: string | null): Promise<Workspace> {
     servers: (serverResult.data ?? []) as Server[],
     channels: (channelResult.data ?? []) as Channel[],
     members: (memberResult.data ?? []) as WorkspaceMember[],
+    categories: (categoryResult.data ?? []) as ChannelCategory[],
     myRoles: Object.fromEntries(
       (
         (roleResult.data ?? []) as Array<{ server_id: string; role: 'owner' | 'admin' | 'member' }>

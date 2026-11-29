@@ -9,9 +9,17 @@ export interface Server {
   owner_id: string
 }
 
+export interface ChannelCategory {
+  id: string
+  server_id: string
+  name: string
+  position: number
+}
+
 export interface Channel {
   id: string
   server_id: string
+  category_id: string | null
   name: string
   topic: string | null
   kind: ChannelKind
@@ -30,6 +38,7 @@ export interface Workspace {
   servers: Server[]
   channels: Channel[]
   members: WorkspaceMember[]
+  categories: ChannelCategory[]
   /** Kullanıcının sunuculardaki rolleri: server_id -> role */
   myRoles: Record<string, 'owner' | 'admin' | 'member'>
 }

@@ -8,7 +8,7 @@
 
 # Vyrara — _Where the energy gathers._
 
-**Beta b0.0.3 · 28.11.2026 · Vyrara Labs**
+**Beta b0.0.4 · 29.11.2026 · Vyrara Labs**
 
 ## Nedir?
 
@@ -36,6 +36,11 @@ Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uy
 - Arkadaşlar: kullanıcı adıyla istek gönderme, kabul/red
 - DM sohbeti (Supabase Realtime)
 - Son kullanılan kanal ve sunucu hatırlanıyor; F5'te waiting'e gereksiz sıçrama yok
+- Discord tarzı kategori oluşturma
+- Kategori altında `+` butonuyla kanal açma
+- Kanal ve kategori işlemleri için modal
+- Kategori düzenleme ve silme
+- Sunucu silme: sunucu adını yazarak onay
 
 ## Kurulum
 
@@ -61,7 +66,7 @@ npm run dev
 
 Uygulama `http://localhost:5173` adresinde açılır.
 
-`supabase/schema.sql` artık `friend_requests`, `friendships`, `dm_channels`, `dm_messages` ve `server_invites` tablolarını da içeriyor; şemayı Supabase SQL Editor'da uygulamayı unutma.
+`supabase/schema.sql` artık `friend_requests`, `friendships`, `dm_channels`, `dm_messages`, `server_invites` ve `channel_categories` tablolarını, ayrıca `channels.category_id` alanını da içeriyor; şemayı Supabase SQL Editor'da uygulamayı unutma.
 
 ## Script'ler
 
@@ -100,15 +105,15 @@ React 19.3 · TypeScript 5.9 · Vite 8 · React Router 7 · Supabase JS 2 · ESL
 
 ## Yol haritası
 
-| Faz | Odak                                            |
-| --- | ----------------------------------------------- |
-| 0   | İskelet, marka, tasarım token'ları              |
-| 1   | Kimlik doğrulama, tester kapısı, dağıtım        |
-| 2   | Sunucu/kanal yapısı, mobil gezinme, tercihler   |
-| 3   | Mesajlaşma, davetler, arkadaşlar, DM (bu sürüm) |
-| 4   | Ses/video, medya paylaşımı                      |
-| 5   | Roller, moderasyon, güvenlik                    |
-| 6   | Performans, gözlemlenebilirlik, genel yayın     |
+| Faz | Odak                                                                  |
+| --- | --------------------------------------------------------------------- |
+| 0   | İskelet, marka, tasarım token'ları                                    |
+| 1   | Kimlik doğrulama, tester kapısı, dağıtım                              |
+| 2   | Sunucu/kanal yapısı, mobil gezinme, tercihler                         |
+| 3   | Mesajlaşma, davetler, arkadaşlar, DM, kategoriler (b0.0.4 · bu sürüm) |
+| 4   | Ses/video, medya paylaşımı                                            |
+| 5   | Roller, moderasyon, güvenlik                                          |
+| 6   | Performans, gözlemlenebilirlik, genel yayın                           |
 
 ## Ekip
 

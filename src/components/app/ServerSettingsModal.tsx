@@ -2,16 +2,19 @@ import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
 import { errorMessage } from '@/lib/error-message'
 import {
+  createCategory,
   createChannel,
+  deleteCategory,
   deleteChannel,
   loadServerMembers,
   removeMember,
+  updateCategory,
   updateChannel,
   updateMemberRole,
   updateServer,
 } from '@/lib/server-settings'
 import type { ServerMemberView } from '@/types/server-settings'
-import type { Channel, Server } from '@/types/workspace'
+import type { Channel, ChannelCategory, Server } from '@/types/workspace'
 
 type Tab = 'general' | 'channels' | 'members' | 'roles'
 
@@ -27,8 +30,10 @@ interface ServerSettingsModalProps {
   onClose: () => void
   server: Server | null
   channels: Channel[]
+  categories: ChannelCategory[]
   canManage: boolean
   onChanged: () => void
+  onDeleteServer: () => void
 }
 
 export function ServerSettingsModal({
@@ -36,8 +41,10 @@ export function ServerSettingsModal({
   onClose,
   server,
   channels,
+  categories,
   canManage,
   onChanged,
+  onDeleteServer,
 }: ServerSettingsModalProps) {
   const [tab, setTab] = useState<Tab>('general')
   const [name, setName] = useState(server?.name ?? '')
@@ -45,6 +52,7 @@ export function ServerSettingsModal({
   const [iconUrl, setIconUrl] = useState(server?.icon_url ?? '')
   const [members, setMembers] = useState<ServerMemberView[]>([])
   const [newName, setNewName] = useState('')
+  const [newCategoryName, setNewCategoryName] = useState('')
   const [newKind, setNewKind] = useState<'text' | 'voice'>('text')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
@@ -199,13 +207,73 @@ export function ServerSettingsModal({
               >
                 <i className="fa-solid fa-check" aria-hidden="true" /> Değişiklikleri kaydet
               </button>
+
+              <div className="settings-danger-zone">
+                <div>
+                  <strong>Sunucuyu sil</strong>
+                  <small>Kanallar, mesajlar ve üyelikler kalıcı olarak gider.</small>
+                </div>
+                <button className="btn btn--danger" type="button" onClick={onDeleteServer}>
+                  <i className="fa-solid fa-trash" aria-hidden="true" /> Sunucuyu sil
+                </button>
+              </div>
             </section>
           )}
 
           {tab === 'channels' && (
             <section className="settings-section">
               <h3>Kanallar</h3>
-              <p className="settings-lead">Yeni kanal aç, adını değiştir veya kaldır.</p>
+              <p className="settings-lead">Kategori kur, kanal aç, adını değiştir veya kaldır.</p>
+
+              <div className="settings-category-list">
+                {categories.map((category) => (
+                  <CategoryRow
+                    key={category.id}
+                    category={category}
+                    busy={busy}
+                    onSave={(name) =>
+                      void run(() => updateCategory(category.id, name), 'Kategori güncellendi.')
+                    }
+                    onDelete={() =>
+                      void run(() => deleteCategory(category.id), 'Kategori silindi.')
+                    }
+                  />
+                ))}
+                {categories.length === 0 && (
+                  <p className="settings-footnote">Henüz kategori yok.</p>
+                )}
+              </div>
+
+              <div className="settings-new-channel">
+                <span className="field__label">Yeni kategori</span>
+                <div className="settings-new-channel__row">
+                  <span className="field__control">
+                    <i className="fa-solid fa-folder" aria-hidden="true" />
+                    <input
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder="Örneğin: PROJELER"
+                      maxLength={40}
+                    />
+                  </span>
+                  <button
+                    className="btn btn--ghost"
+                    type="button"
+                    disabled={busy || !server || newCategoryName.trim().length < 2}
+                    onClick={() =>
+                      void run(async () => {
+                        if (!server) return
+                        await createCategory(server.id, newCategoryName)
+                        setNewCategoryName('')
+                      }, 'Kategori kuruldu.')
+                    }
+                  >
+                    <i className="fa-solid fa-plus" aria-hidden="true" /> Ekle
+                  </button>
+                </div>
+              </div>
+
+              <h4 className="settings-subhead">Kanallar</h4>
               <div className="settings-channel-list">
                 {channels.map((channel) => (
                   <ChannelRow
@@ -353,6 +421,51 @@ interface ChannelRowProps {
   busy: boolean
   onSave: (patch: Partial<Pick<Channel, 'name' | 'topic'>>) => void
   onDelete: () => void
+}
+
+interface CategoryRowProps {
+  category: ChannelCategory
+  busy: boolean
+  onSave: (name: string) => void
+  onDelete: () => void
+}
+
+function CategoryRow({ category, busy, onSave, onDelete }: CategoryRowProps) {
+  const [name, setName] = useState(category.name)
+  return (
+    <div className="settings-channel-row">
+      <span className="settings-channel-row__kind">
+        <i className="fa-solid fa-folder" aria-hidden="true" />
+      </span>
+      <input
+        className="settings-inline-input"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        aria-label="Kategori adı"
+        maxLength={40}
+      />
+      <button
+        className="icon-button"
+        type="button"
+        title="Kaydet"
+        aria-label="Kategoriyi kaydet"
+        disabled={busy}
+        onClick={() => onSave(name.trim())}
+      >
+        <i className="fa-solid fa-check" aria-hidden="true" />
+      </button>
+      <button
+        className="icon-button icon-button--danger"
+        type="button"
+        title="Sil"
+        aria-label="Kategoriyi sil"
+        disabled={busy}
+        onClick={onDelete}
+      >
+        <i className="fa-solid fa-trash" aria-hidden="true" />
+      </button>
+    </div>
+  )
 }
 
 function ChannelRow({ channel, busy, onSave, onDelete }: ChannelRowProps) {

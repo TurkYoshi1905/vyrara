@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useAuth } from '@/context/auth-context'
 import { STATUS_OPTIONS, statusIcon } from '@/lib/status'
-import type { MemberStatus } from '@/types/workspace'
+import type { ChannelCategory, MemberStatus } from '@/types/workspace'
 import type { Channel, Server } from '@/types/workspace'
 
 interface ChannelSidebarProps {
   server: Server | null
   channels: Channel[]
+  categories: ChannelCategory[]
   activeChannelId: string | null
+  onCreateChannel: (categoryId: string | null) => void
   onSelectChannel: (channelId: string) => void
   onOpenSettings: () => void
   onOpenServerSettings: () => void
@@ -21,7 +23,9 @@ interface ChannelSidebarProps {
 export function ChannelSidebar({
   server,
   channels,
+  categories,
   activeChannelId,
+  onCreateChannel,
   onSelectChannel,
   onOpenSettings,
   onOpenServerSettings,
@@ -34,10 +38,28 @@ export function ChannelSidebar({
   const { profile, signOut } = useAuth()
   const [statusOpen, setStatusOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
-  const textChannels = channels.filter((channel) => channel.kind === 'text')
-  const voiceChannels = channels.filter((channel) => channel.kind === 'voice')
   const currentStatus = profile?.status ?? 'online'
+
+  function renderChannel(channel: Channel) {
+    return (
+      <button
+        key={channel.id}
+        className={`channel-item ${channel.id === activeChannelId ? 'is-active' : ''}`}
+        type="button"
+        onClick={() => onSelectChannel(channel.id)}
+        aria-current={channel.id === activeChannelId ? 'true' : undefined}
+      >
+        <i
+          className={`fa-solid ${channel.kind === 'voice' ? 'fa-volume-high' : 'fa-hashtag'}`}
+          aria-hidden="true"
+        />
+        <span>{channel.name}</span>
+        {channel.kind === 'voice' && <span className="channel-item__live">CANLI</span>}
+      </button>
+    )
+  }
 
   return (
     <aside className="channel-sidebar" aria-label="Kanallar">
@@ -91,39 +113,65 @@ export function ChannelSidebar({
           <p className="channel-sidebar__description">{server.description}</p>
         )}
 
-        <section className="channel-group">
-          <h3 className="channel-group__title">METİN KANALLARI</h3>
-          {textChannels.map((channel) => (
-            <button
-              key={channel.id}
-              className={`channel-item ${channel.id === activeChannelId ? 'is-active' : ''}`}
-              type="button"
-              onClick={() => onSelectChannel(channel.id)}
-              aria-current={channel.id === activeChannelId ? 'true' : undefined}
-            >
-              <i className="fa-solid fa-hashtag" aria-hidden="true" />
-              <span>{channel.name}</span>
-            </button>
-          ))}
-        </section>
+        {categories.map((category) => {
+          const items = channels.filter((channel) => channel.category_id === category.id)
+          const isCollapsed = collapsed[category.id] ?? false
+          return (
+            <section key={category.id} className="channel-group">
+              <div className="channel-group__head">
+                <button
+                  className="channel-group__title channel-group__title--button"
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  onClick={() =>
+                    setCollapsed((current) => ({ ...current, [category.id]: !isCollapsed }))
+                  }
+                >
+                  <i
+                    className={`fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'}`}
+                    aria-hidden="true"
+                  />
+                  {category.name.toUpperCase()}
+                </button>
+                {canManage && (
+                  <button
+                    className="channel-group__add"
+                    type="button"
+                    title="Bu kategoriye kanal ekle"
+                    aria-label={`${category.name} kategorisine kanal ekle`}
+                    onClick={() => onCreateChannel(category.id)}
+                  >
+                    <i className="fa-solid fa-plus" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              {!isCollapsed && (
+                <>
+                  {items.map(renderChannel)}
+                  {items.length === 0 && <p className="channel-group__empty">Henüz kanal yok.</p>}
+                </>
+              )}
+            </section>
+          )
+        })}
 
-        {voiceChannels.length > 0 && (
-          <section className="channel-group channel-group--spaced">
-            <h3 className="channel-group__title">SES KANALLARI</h3>
-            {voiceChannels.map((channel) => (
+        <section className="channel-group channel-group--spaced">
+          <div className="channel-group__head">
+            <h3 className="channel-group__title">KANALLAR</h3>
+            {canManage && (
               <button
-                key={channel.id}
-                className={`channel-item ${channel.id === activeChannelId ? 'is-active' : ''}`}
+                className="channel-group__add"
                 type="button"
-                onClick={() => onSelectChannel(channel.id)}
+                title="Kanal veya kategori ekle"
+                aria-label="Kanal veya kategori ekle"
+                onClick={() => onCreateChannel(null)}
               >
-                <i className="fa-solid fa-volume-high" aria-hidden="true" />
-                <span>{channel.name}</span>
-                <span className="channel-item__live">CANLI</span>
+                <i className="fa-solid fa-plus" aria-hidden="true" />
               </button>
-            ))}
-          </section>
-        )}
+            )}
+          </div>
+          {channels.filter((channel) => !channel.category_id).map(renderChannel)}
+        </section>
       </div>
 
       <footer className="user-panel">
