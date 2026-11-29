@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ChannelSidebar } from '@/components/app/ChannelSidebar'
 import { ChatPanel } from '@/components/app/ChatPanel'
 import { CreateChannelModal } from '@/components/app/CreateChannelModal'
@@ -12,14 +13,15 @@ import { ProfileModal } from '@/components/app/ProfileModal'
 import { ServerRail } from '@/components/app/ServerRail'
 import { ServerSettingsModal } from '@/components/app/ServerSettingsModal'
 import { SettingsModal } from '@/components/settings/SettingsModal'
+import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
 import { createInvite } from '@/lib/social'
-import { createServer, loadWorkspace } from '@/lib/workspace'
+import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
 import type { FriendView } from '@/lib/social'
-import type { MemberStatus, Workspace } from '@/types/workspace'
+import type { MemberStatus, Workspace, WorkspaceMember } from '@/types/workspace'
 import '@/styles/workspace.css'
 import '@/styles/overlay.css'
 
@@ -33,7 +35,8 @@ function channelKey(userId: string, serverId: string) {
 }
 
 export function AppShell() {
-  const { user, configured, refreshProfile } = useAuth()
+  const { user, profile, configured, refreshProfile } = useAuth()
+  const navigate = useNavigate()
   const [workspace, setWorkspace] = useState<Workspace>({
     servers: [],
     channels: [],
@@ -53,6 +56,7 @@ export function AppShell() {
   const [profileOpen, setProfileOpen] = useState(false)
   const [friendsOpen, setFriendsOpen] = useState(false)
   const [dmFriend, setDmFriend] = useState<FriendView | null>(null)
+  const [profileMember, setProfileMember] = useState<WorkspaceMember | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [membersOpen, setMembersOpen] = useState(true)
 
@@ -132,7 +136,7 @@ export function AppShell() {
   }
 
   async function reloadWorkspace() {
-    const next = await loadWorkspace(user?.id ?? null)
+    const next = await loadWorkspace(user?.id ?? null, true)
     setWorkspace(next)
   }
 
@@ -142,7 +146,8 @@ export function AppShell() {
   }
 
   async function handleServerDeleted(serverId: string) {
-    const next = await loadWorkspace(user?.id ?? null)
+    invalidateWorkspace(user?.id ?? null)
+    const next = await loadWorkspace(user?.id ?? null, true)
     setWorkspace(next)
     const serverIdNext = next.servers.find((server) => server.id !== serverId)?.id ?? null
     const channels = next.channels.filter((channel) => channel.server_id === serverIdNext)
@@ -202,7 +207,7 @@ export function AppShell() {
         setSettingsOpen(true)
       }}
       onOpenServerSettings={() => setServerSettingsOpen(true)}
-      onOpenProfile={() => setProfileOpen(true)}
+      onOpenProfile={() => setProfileMember(profile ?? null)}
       onOpenFriends={() => setFriendsOpen(true)}
       onInvite={() => void handleInvite()}
       canManage={canManage}
@@ -217,6 +222,7 @@ export function AppShell() {
         activeServerId={activeServer?.id ?? null}
         onSelect={selectServer}
         onAdd={() => setCreateOpen(true)}
+        onHome={() => navigate('/dm')}
       />
 
       {sidebar}
@@ -232,7 +238,7 @@ export function AppShell() {
         configured={configured}
       />
 
-      {membersOpen && <MemberList members={workspace.members} />}
+      {membersOpen && <MemberList members={workspace.members} onOpenProfile={setProfileMember} />}
 
       <MobileNav
         membersOpen={membersOpen}
@@ -260,6 +266,10 @@ export function AppShell() {
           onAdd={() => {
             setDrawer(null)
             setCreateOpen(true)
+          }}
+          onHome={() => {
+            setDrawer(null)
+            navigate('/dm')
           }}
           layout="horizontal"
         />
@@ -301,6 +311,16 @@ export function AppShell() {
         onClose={() => setDeleteServerOpen(false)}
         server={activeServer}
         onDeleted={(id) => void handleServerDeleted(id)}
+      />
+      <UserProfileModal
+        open={profileMember !== null}
+        onClose={() => setProfileMember(null)}
+        member={profileMember}
+        onMessage={(member) => navigate(`/dm?user=${encodeURIComponent(member.username)}`)}
+        onEditSelf={() => {
+          setProfileMember(null)
+          setProfileOpen(true)
+        }}
       />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <FriendsModal

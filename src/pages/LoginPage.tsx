@@ -4,11 +4,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
+import { useI18n } from '@/hooks/useI18n'
 import { VERSION_LABEL } from '@/version'
 import '@/styles/auth.css'
 
 export function LoginPage() {
   const { signIn } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const next = searchParams.get('next')
@@ -59,8 +61,8 @@ export function LoginPage() {
         <div className="auth-card">
           <header className="auth-card__head">
             <span className="auth-eyebrow">// GERİ DÖNÜŞ</span>
-            <h1>Yeniden hoş geldin.</h1>
-            <p>Kaldığın yerden devam et.</p>
+            <h1>{t('auth.loginTitle')}</h1>
+            <p>{t('auth.loginSubtitle')}</p>
           </header>
 
           {error && (
@@ -72,7 +74,7 @@ export function LoginPage() {
 
           <form className="auth-form" onSubmit={handleSubmit}>
             <label className="field">
-              <span className="field__label">E-posta</span>
+              <span className="field__label">{t('auth.email')}</span>
               <span className="field__control">
                 <i className="fa-regular fa-envelope" aria-hidden="true" />
                 <input
@@ -88,7 +90,7 @@ export function LoginPage() {
             </label>
 
             <label className="field">
-              <span className="field__label">Şifre</span>
+              <span className="field__label">{t('auth.password')}</span>
               <span className="field__control">
                 <i className="fa-solid fa-lock" aria-hidden="true" />
                 <input
@@ -118,15 +120,16 @@ export function LoginPage() {
                 </>
               ) : (
                 <>
-                  İçeri gir <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                  {t('auth.loginSubmit')}{' '}
+                  <i className="fa-solid fa-arrow-right" aria-hidden="true" />
                 </>
               )}
             </button>
           </form>
 
           <footer className="auth-card__foot">
-            <span>Henüz yok musun?</span>
-            <Link to="/register">Hesap aç</Link>
+            <span>{t('auth.noAccount')}</span>
+            <Link to="/register">{t('auth.registerTitle')}</Link>
           </footer>
         </div>
       </section>

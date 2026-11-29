@@ -9,6 +9,23 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: 'b0.0.5',
+    date: '2026-11-29',
+    phase: 'beta',
+    title: 'Kendi alanın, kendi ritmin',
+    notes: [
+      'Discord tarzı kullanıcı paneli ve üye listesi eklendi; üyeler kullanıcı adına göre aranabiliyor.',
+      'Kanal panelindeki gereksiz üst boşluk kaldırıldı; mesajlar panelin tepesine oturuyor.',
+      'Vyrara logosuna tıklamak artık DM sayfasını açıyor: sohbet ve arkadaş ekleme aynı yerde.',
+      'Bilgisayardan avatar ve banner yükleme devrede; dosyalar Supabase Storage avatars bucket’ında tutuluyor.',
+      'Realtime tarafı sadeleştirildi: periyodik polling kaldırıldı, veri yalnızca gerektiğinde isteniyor.',
+      'Siyah/Beyaz tema seçeneği eklendi; tercih tarayıcıda saklanıyor.',
+      'Türkçe ve İngilizce dil desteği, renkli bayraklı seçiciyle geldi; dil yerel olarak hatırlanıyor.',
+      'Mesaj listesi Discord hissine kavuştu: okunabilir gruplama ve temiz hover davranışı.',
+      'Üye listesinden kullanıcıya tıklayınca gelişmiş profil modalı açılıyor.',
+    ],
+  },
+  {
     version: 'b0.0.4',
     date: '2026-11-29',
     phase: 'beta',

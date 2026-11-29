@@ -1,4 +1,4 @@
-# Supabase kurulumu — Vyrara b0.0.4
+# Supabase kurulumu — Vyrara b0.0.5
 
 ## 1. Şemayı yükle
 
@@ -66,3 +66,16 @@ category_id, name, topic, kind, position` alanlarını seçmelidir; kategori bil
 - Mesaj/reaction yazma ve silme `auth.uid()` ile bağlıdır; başkasının kaydına dokunulamaz.
 - SQL Editor (`postgres`) ve `service_role` RLS'i baypass eder; onay ve yönetim işlemleri oradan
   yapılır. Bu yüzden `service_role` anahtarını üretimde dahi frontend'e koymayın.
+
+## 8. Avatar yükleme ve optimizasyon
+
+- `avatars` bucket'ı public'dir (5 MB, `image/jpeg,png,webp,gif`); dosyalar herkes tarafından
+  okunur (`avatars_public_read`). Yazma/güncelleme/silme ise `storage.objects` RLS ile yalnızca
+  oturum açmış kullanıcının kendi klasörüne (`<auth.uid()>/...`) izin verir; istemci kontrolü
+  güvenlik değildir, zorunlu kural budur.
+- Yüklemeden önce görseli tarayıcıda yeniden boyutlandırıp sıkıştırın (örn. 256×256 WebP); hem
+  5 MB sınırına takılmaz hem bant genişliği tasarruf edilir. Dönen public URL `profiles.avatar_url`
+  alanına yazılır.
+- Profil değişiklikleri polling ile değil Realtime ile gelir: `public.profiles` de
+  `supabase_realtime` publication'ındadır. `postgres_changes` aboneliği ile `UPDATE` olayları anında
+  arayüze yansır (okuma politikası `profiles_select_public` olmadan olay gelmez).

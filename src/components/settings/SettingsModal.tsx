@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
+import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
+import type { TranslationKey } from '@/i18n'
 import { errorMessage } from '@/lib/error-message'
 import { STATUS_OPTIONS } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
@@ -9,12 +12,12 @@ import type { MemberStatus } from '@/types/workspace'
 
 type TabKey = 'account' | 'profile' | 'appearance' | 'security' | 'about'
 
-const TABS: Array<{ key: TabKey; label: string; icon: string }> = [
-  { key: 'account', label: 'Hesap', icon: 'fa-user' },
-  { key: 'profile', label: 'Profil', icon: 'fa-id-card' },
-  { key: 'appearance', label: 'Görünüm', icon: 'fa-palette' },
-  { key: 'security', label: 'Güvenlik', icon: 'fa-shield-halved' },
-  { key: 'about', label: 'Hakkında', icon: 'fa-circle-info' },
+const TABS: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
+  { key: 'account', labelKey: 'settings.account', icon: 'fa-user' },
+  { key: 'profile', labelKey: 'settings.profile', icon: 'fa-id-card' },
+  { key: 'appearance', labelKey: 'settings.appearance', icon: 'fa-palette' },
+  { key: 'security', labelKey: 'settings.security', icon: 'fa-shield-halved' },
+  { key: 'about', labelKey: 'settings.about', icon: 'fa-circle-info' },
 ]
 
 interface SettingsModalProps {
@@ -24,6 +27,7 @@ interface SettingsModalProps {
 
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const { profile, user, configured, refreshProfile, signOut } = useAuth()
+  const { t, language, setLanguage } = useI18n()
   const [tab, setTab] = useState<TabKey>('account')
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [status, setStatus] = useState<MemberStatus>(profile?.status ?? 'online')
@@ -35,6 +39,11 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [reduceMotion, setReduceMotion] = useState(
     () => localStorage.getItem('vyrara.reduceMotion') === 'true',
   )
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    localStorage.getItem('vyrara.theme') === 'light' ? 'light' : 'dark',
+  )
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
+  const [bannerUrl, setBannerUrl] = useState(profile?.banner_url ?? '')
 
   useEffect(() => {
     if (!open) return
@@ -43,19 +52,24 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     setNotice(null)
     setDensity(localStorage.getItem('vyrara.density') === 'compact' ? 'compact' : 'comfortable')
     setReduceMotion(localStorage.getItem('vyrara.reduceMotion') === 'true')
+    setTheme(localStorage.getItem('vyrara.theme') === 'light' ? 'light' : 'dark')
+    setAvatarUrl(profile?.avatar_url ?? '')
+    setBannerUrl(profile?.banner_url ?? '')
   }, [open, profile])
 
   useEffect(() => {
     document.documentElement.dataset.density = density
     document.documentElement.dataset.reduceMotion = String(reduceMotion)
-  }, [density, reduceMotion])
+    document.documentElement.dataset.theme = theme
+  }, [density, reduceMotion, theme])
 
   // Yalnızca modal gerçekten açıldığında yaz; kapalıyken varsayılanları bastırma.
   useEffect(() => {
     if (!open) return
     localStorage.setItem('vyrara.density', density)
     localStorage.setItem('vyrara.reduceMotion', String(reduceMotion))
-  }, [open, density, reduceMotion])
+    localStorage.setItem('vyrara.theme', theme)
+  }, [open, density, reduceMotion, theme])
 
   async function handleSaveProfile() {
     const clean = displayName.trim()
@@ -69,7 +83,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       if (configured && user) {
         const { error } = await supabase
           .from('profiles')
-          .update({ display_name: clean, status })
+          .update({
+            display_name: clean,
+            status,
+            avatar_url: avatarUrl.trim() || null,
+            banner_url: bannerUrl.trim() || null,
+          })
           .eq('id', user.id)
         if (error) throw error
         await refreshProfile()
@@ -82,6 +101,24 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       setNotice({ kind: 'error', text: errorMessage(cause, 'Profil kaydedilemedi.') })
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleImageUpload(field: 'avatar_url' | 'banner_url', url: string) {
+    if (!user) return
+    setNotice(null)
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ [field]: url })
+        .eq('id', user.id)
+      if (error) throw error
+      if (field === 'avatar_url') setAvatarUrl(url)
+      else setBannerUrl(url)
+      await refreshProfile()
+      setNotice({ kind: 'ok', text: t('settings.saved') })
+    } catch (cause) {
+      setNotice({ kind: 'error', text: errorMessage(cause, t('errors.generic')) })
     }
   }
 
@@ -115,7 +152,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       <header className="settings-header">
         <div>
           <span className="auth-eyebrow">// AYARLAR</span>
-          <h2 id="settings-title">Kendi alanın.</h2>
+          <h2 id="settings-title">{t('settings.title')}</h2>
         </div>
         <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
           <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -136,7 +173,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               aria-current={tab === item.key ? 'true' : undefined}
             >
               <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </button>
           ))}
         </nav>
@@ -177,15 +214,29 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 disabled={busy || !configured}
               >
                 <i className="fa-solid fa-envelope" aria-hidden="true" />
-                Şifre sıfırlama bağlantısı gönder
+                {t('settings.passwordReset')}
               </button>
             </section>
           )}
 
           {tab === 'profile' && (
             <section className="settings-section">
-              <h3>Profil</h3>
-              <p className="settings-lead">Diğer üyeler seni böyle görecek.</p>
+              <h3>{t('settings.profile')}</h3>
+              <p className="settings-lead">{t('profile.subtitle')}</p>
+              <AvatarUpload
+                userId={user?.id ?? null}
+                value={avatarUrl}
+                prefix="avatar"
+                label={t('settings.avatar')}
+                onUploaded={(url) => void handleImageUpload('avatar_url', url)}
+              />
+              <AvatarUpload
+                userId={user?.id ?? null}
+                value={bannerUrl}
+                prefix="banner"
+                label={t('settings.banner')}
+                onUploaded={(url) => void handleImageUpload('banner_url', url)}
+              />
               <label className="field">
                 <span className="field__label">Görünen ad</span>
                 <span className="field__control">
@@ -230,7 +281,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   </>
                 ) : (
                   <>
-                    Değişiklikleri kaydet <i className="fa-solid fa-check" aria-hidden="true" />
+                    {t('settings.save')} <i className="fa-solid fa-check" aria-hidden="true" />
                   </>
                 )}
               </button>
@@ -241,9 +292,58 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             <section className="settings-section">
               <h3>Görünüm</h3>
               <p className="settings-lead">Arayüz senin ritmine uysun.</p>
+
+              <div className="field">
+                <span className="field__label">{t('settings.theme')}</span>
+                <div className="settings-theme-grid">
+                  <button
+                    className={`settings-theme-card ${theme === 'dark' ? 'is-active' : ''}`}
+                    type="button"
+                    onClick={() => setTheme('dark')}
+                  >
+                    <i className="fa-solid fa-moon" aria-hidden="true" />
+                    <span>{t('settings.darkTheme')}</span>
+                  </button>
+                  <button
+                    className={`settings-theme-card ${theme === 'light' ? 'is-active' : ''}`}
+                    type="button"
+                    onClick={() => setTheme('light')}
+                  >
+                    <i className="fa-solid fa-sun" aria-hidden="true" />
+                    <span>{t('settings.lightTheme')}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="field">
+                <span className="field__label">{t('settings.language')}</span>
+                <div className="settings-language-grid">
+                  <button
+                    className={language === 'tr' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => setLanguage('tr')}
+                  >
+                    <span className="settings-flag" aria-hidden="true">
+                      🇹🇷
+                    </span>
+                    {t('settings.turkish')}
+                  </button>
+                  <button
+                    className={language === 'en' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                  >
+                    <span className="settings-flag" aria-hidden="true">
+                      🇬🇧
+                    </span>
+                    {t('settings.english')}
+                  </button>
+                </div>
+              </div>
+
               <div className="settings-choice">
                 <span>
-                  <strong>Yoğunluk</strong>
+                  <strong>{t('settings.density')}</strong>
                   <small>Satır aralığı ve panel boşlukları</small>
                 </span>
                 <div className="settings-segment">
@@ -265,7 +365,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </div>
               <div className="settings-choice">
                 <span>
-                  <strong>Hareketi azalt</strong>
+                  <strong>{t('settings.reduceMotion')}</strong>
                   <small>Nabız ve geçiş animasyonlarını durdur</small>
                 </span>
                 <button
@@ -273,7 +373,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   type="button"
                   role="switch"
                   aria-checked={reduceMotion}
-                  aria-label="Hareketi azalt"
+                  aria-label={t('settings.reduceMotion')}
                   onClick={() => setReduceMotion((value) => !value)}
                 >
                   <span />
@@ -304,7 +404,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 disabled={busy || !configured}
               >
                 <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
-                Tüm cihazlardan çık
+                {t('settings.signOutAll')}
               </button>
               <button
                 className="btn btn--quiet settings-action"

@@ -1,12 +1,14 @@
 # Vyrara Tasarım Sistemi
 
-> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim, cila Faz 5'te · 29.11.2026
-> Kısa tanım: Koyu zemin, elektrik mavisi eylem, asit yeşili nabız. Mor yok, "AI kokusu" yok.
-> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.4**
+> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim, b0.0.5 cila paketi yayında · 29.11.2026 (`src/version.ts` → `RELEASE_DATE`)
+> Kısa tanım: Koyu zemin varsayılan, açık tema aynı token'larla tersinir; elektrik mavisi eylem, asit yeşili nabız. Mor yok, "AI kokusu" yok.
+> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.5**
 
 Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shell.css`,
 `workspace.css`, `overlay.css` ve `src/components/BrandMark.tsx` içindeki kararları kayda geçirir;
-drawer, modaller ve mesaj akışı da aynı kurallara bağlıdır.
+drawer, modaller ve mesaj akışı da aynı kurallara bağlıdır. b0.0.5 ile DM sayfası, dosya
+yükleme alanı, açık tema, dil seçimi, mesaj gruplaması ve profil modalı aynı çerçeveye oturur
+(§10). Metin sözleşmesi `src/i18n/*` ve `src/hooks/useI18n.ts` üzerinden Kai'de durur.
 
 ---
 
@@ -32,6 +34,22 @@ sabitleri yazılmaz; gerekirse token eklenir.
 | `--text-muted`           | `#8B98A9`              | `.auth-card__head p`, `.waiting-row__key`, placeholder'lar                       | Meta veri. 4.5:1 kontrast sınırını korur; daha açık griye düşürülmez.                                   |
 | `--danger`               | `#FF4D5E`              | `.auth-error`, `.channels__logout:hover`                                         | Hata ve çıkış. Kırmızı yalnızca gerçek hata/tehlikede.                                                  |
 | `--success`              | `#3DDC84`              | Onay/başarı durumları (Faz 2)                                                    | OnayLANDI mesajları için; asit yeşili ile karıştırılmaz.                                                |
+
+### Açık tema — `:root[data-theme='light']` (b0.0.5)
+
+Koyu tema varsayılandır; açık tema aynı token **isimlerini** ikinci bir kök bloğunda tersine çevirir. Bileşenlerde hex ya da tema koşulu yazılmaz.
+
+| Token grubu | Açık temadaki değer                                                                            | Kural                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Zemin       | `--bg-base: #F5F7FA`, `--bg-surface: #FFFFFF`, `--bg-elevated: #F0F3F7`, `--bg-input: #FBFCFE` | Katmanlar korunur; saf beyaz yalnızca yüzeyde.                              |
+| Kenar       | `--border: #D8DEE7`, `--border-strong: #B9C2CE`, `--border-hover: #9AA6B4`                     | 1px çizgi dili değişmez.                                                    |
+| Metin       | `--text-primary: #10151C`, `--text-secondary: #3C4855`, `--text-muted: #5C6875`                | 4.5:1 kontrast sınırı korunur.                                              |
+| Eylem       | `--accent-electric: #3B82F6` (hover `#2F6FE0`), soft `%10`                                     | Mavi her iki temada da tıklanabilir anlamını taşır.                         |
+| Sinyal      | `--accent-acid: #4C7A0C`, `--accent-acid-soft: rgba(76,122,12,.10)`                            | Asit yeşili beyaz zeminde okunabilmek için koyulaşır; büyük alana yayılmaz. |
+| Durum       | Noktalar `--status-*` sabit; metin/kenar `--success-ink`, `--danger-ink`, `--status-idle-ink`  | Nokta rengi ile okunabilir mürekkep ayrılır.                                |
+| Gölge       | `--shadow-panel: 0 18px 48px rgba(16,21,28,.14)`                                               | Koyu temadaki ağır gölge beyaz zeminde taşmaz.                              |
+
+`color-scheme: light` yalnızca bu blokta açılır. Mor, çok renkli gradyan ve neon glow iki temada da yasaktır; "beyaz tema = farklı tasarım" değil, **aynı tasarımın başka zemini**dir.
 
 ### Mor neden yok?
 
@@ -132,7 +150,7 @@ Tek easing token'ı: `--ease: cubic-bezier(0.2, 0.8, 0.2, 1)` (`tokens.css:41`) 
 - Hover: renz/kenar değişimi + en fazla 1px `translateY` (`.btn:not(:disabled):active`). "Lift up -4px + gölge patlaması" yok.
 - Focus: `:focus-visible { outline: 2px solid var(--accent-acid); outline-offset: 2px }` (`global.css:62-65`). Input odak halkası mavi soft (`box-shadow: 0 0 0 3px var(--accent-electric-soft)`) — ikisi aynı anda görünmez.
 - `disabled`: `opacity: .55`, `cursor: not-allowed`, hover/active uygulanmaz (`global.css:57-60`).
-- `prefers-reduced-motion: reduce` (`global.css:243-251`) tüm animasyon/transition'ı etkisiz kılar. Faz 2'de bu blok korunur; modal açılışında da `transform` yerine doğrudan görünürlük kullanılır. Focus halkası asla kaldırılmaz.
+- `prefers-reduced-motion: reduce` (`global.css:243-251`) tüm animasyon/transition'ı etkisiz kılar. Faz 2'de bu blok korunur; modal açılışında da `transform` yerine doğrudan görünürlük kullanılır. Focus halkası asla kaldırılmaz. b0.0.5'te Ayarlar → Görünüm → "Hareketi azalt" tercihi tarayıcıda saklanır ve medya sorgusuyla aynı sonucu verir; kullanıcı ikisinden birini açarsa hareket durur, focus halkası yine kalır.
 
 ---
 
@@ -149,7 +167,7 @@ Tek easing token'ı: `--ease: cubic-bezier(0.2, 0.8, 0.2, 1)` (`tokens.css:41`) 
   - İçeriği yalnızca ikon olan butonlarda `aria-label` veya `title` zorunlu: `.rail__add`, `.channels__logout`, `.chat__attach`, `.chat__send`, `.field__toggle` — hepsi mevcut kodda örnek.
   - `fa-spin` ikonlar `aria-hidden="true"` olur; yükleniyor bilgisi metinde verilir ("Bağlanıyor", "Kontrol ediliyor").
   - `BrandMark` zaten `aria-hidden="true" focusable="false"` ile dekoratiftir; marka adı her zaman yanındaki metinde (`VYRARA`) geçer.
-- Emoji ikon kullanımı yasaktır (rail'deki `⚡` geçici yer tutucudur; Faz 2'de `fa-bolt` ile değiştirilir).
+- Emoji ikon kullanımı yasaktır (rail'deki `⚡` geçici yer tutucudur; Faz 2'de `fa-bolt` ile değiştirilir). b0.0.5 yükleme alanında `fa-upload` (eylem), `fa-image` (boş önizleme), `fa-circle-notch fa-spin` (yükleniyor) kullanılır; dil seçiminde bayrak emoji'si yerine düz metin (`Türkçe` / `English`, kısa kod `TR` / `EN`) tercih edilir.
 
 ---
 
@@ -168,7 +186,7 @@ Tek easing token'ı: `--ease: cubic-bezier(0.2, 0.8, 0.2, 1)` (`tokens.css:41`) 
 - `.shell__rail` yatay alt tab çubuğuna döner: `grid-row: 2`, `height: 64px`, `border-top: 1px solid var(--border)`, yatay `overflow-x: auto` (`shell.css:334-351`).
 - `.shell__channels` gizlenir (`display: none`) — **Faz 2'de bu bir drawer'a dönüşür**: `.chat__head` içine `fa-bars` ikonlu, `aria-label="Kanalları aç"` ve `aria-expanded`'lı bir tetikleyici eklenir; kanal listesi `position: fixed` + `transform: translateX(-100%)` ile açılır, overlay dış tıklama ile kapatılır. Kanal seçildiğinde drawer kapanır, odak tetikleyiciye döner.
 - `.chat__head-note` mobil de gizlenir; kanal adı ve beta rozeti kalır.
-- Composer marjları 12px'ye iner (`shell.css:372-374`).
+- Composer marjları 12px'ye iner (`shell.css:372-374`). b0.0.5'te DM sayfası mobilde alt gezinmenin "Arkadaşlar" sekmesinden açılır; masaüstünde logo kısayolu aynı yüzeye götürür. İki kırılma noktası da 44px dokunma hedefi ve `env(safe-area-inset-bottom)` kuralına bağlıdır.
 - Auth tarafında kırılma noktası **900px**: iki kolon tek kolona düşer, marka paneli yatay şeride dönüşür, `auth-brand__center` ve `__bottom` gizlenir (`auth.css:268-296`). 380px altında marka kelimesi 16px / 0.18em'e iner.
 
 ### Dokunma ve güvenlik alanı
@@ -228,6 +246,7 @@ Ayarlar tam ekran **değildir** (Faz 2). Arkadaki uygulama blur ile görünür v
 - Profil modalında bio (160 karakter), `avatar_url`, `banner_url` ve durum yanında canlı önizleme durur; kullanıcı adı `readOnly` — değişmez alan gibi gösterilir, kandırmaz.
 - Kategori başlığı büyük harf, 10px etiket, sağda daralt/genişlet ok ve `+`; `+` yalnızca o kategoriye kanal açar. `CreateChannelModal` iki sekme: Kanal / Kategori; kanal yazılı veya sesli olur, kategori seçimi listeden yapılır.
 - Sunucu silme "Tehlikeli Bölge" altında, `--danger` renkli ayrı bir eylemdir. Buton adı yazarak onaylanmadan aktif olmaz; metin "Bu işlem geri alınamaz." der, yuvarlak kapaklı vaat yok.
+- b0.0.5 ekleri: Görünüm sekmesinde Koyu/Açık tema ve yoğunluk/hareket; Hesap sekmesinde Türkçe/İngilizce dil; Profil sekmesinde avatar/banner yükleme. Seçimler anında uygulanır, "Kaydedildi." düz metinle bildirilir; onay modalı veya kutlama yok. Tema kök elemana `data-theme`, dil `lang` olarak yansır.
 
 ---
 
@@ -251,7 +270,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 | "Lütfen bekleyin..." (belirsiz)                    | Ne kadar, ne olduğu belli değil        | "BAŞVURU BEKLEMEDE" + "Durumu yenile"                                     |
 | Mor gradyan / glow / aurora arka plan              | Görsel AI kokusu                       | Düz `--bg-base` + 1px `--border` + tek renkli düşük opaklık               |
 | Simetrik 3 kartlı "feature grid"                   | Şablon düzen                           | Tek kart, sol hizalı, `max-width: 34ch` açıklama                          |
-| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.4`             |
+| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.5`             |
 
 ### Geçer mikro-metin örnekleri (mevcut kod)
 
@@ -260,7 +279,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 - "Kaldığın yerden devam et." — samimi ama vaat değil.
 - "Kanallar Faz 2'de açılıyor" — ürünün eksikliğini saklamaz.
 - "Bağlanıyor" / "Kontrol ediliyor" / "Gönderiliyor" — fiil + `fa-circle-notch fa-spin`, açıklama ikonla değil metinle.
-- "Vyrara Labs · Beta b0.0.4 · Where the energy gathers." — imza, tek satır, abartısız.
+- "Vyrara Labs · Beta b0.0.5 · Where the energy gathers." — imza, tek satır, abartısız.
 
 ### Kontrol (her yeni metin/CSS için)
 
@@ -271,6 +290,9 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 - [ ] Arka planda mor/çok renkli gradyan var mı? → kaldır.
 - [ ] Dekoratif ikonda `aria-hidden`, ikonlu butonda `aria-label` var mı?
 - [ ] Dokunma hedefi 44px+, kontrast en az 4.5:1 mi?
+- [ ] Metin sözlükten mi geliyor (`t('alan.anahtar')`), yoksa bileşene mi gömüldü?
+- [ ] Çeviri insan yazdığı gibi mi? ("Hesap ayarlarınızı yönetin" gibi makine kokulu cümle yok mu?)
+- [ ] Açık temada da aynı hiyerarşi, aynı 1px çizgi ve aynı kontrast var mı?
 
 ---
 
@@ -291,6 +313,30 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 5. **Composer odak ve devre dışı durumunu form alanlarıyla eşitle — `shell.css:291-330`.**
    `.chat__composer` içinde `:focus-within` yok; oysa `.field__control:focus-within` (`auth.css:202-206`) mavi kenar + 3px soft halka uyguluyor. Aynı kural composer'a eklenir, ayrıca `.chat__composer:has(input:disabled)` için `opacity: .6` ve `cursor: not-allowed` tanımlanır. Mesajlar açıldığında input artık pasif olmadığı için bu stiller geçişi sorunsuz yapar; ikonlar `.fa-paper-plane` / `.fa-circle-plus` olarak kalır, yeni ikon kütüphanesi gelmez.
 
+Not: §9 maddelerinden 1 (token'laştırma) ve 3'ün bir kısmı (ikincil hit alanları) b0.0.5'te kapatıldı; 2, 4 ve 5 izlemeye devam ediyor.
+
 ---
 
-**Özet kural:** Mavi tıkla, yeşil sinyal ver, geri kalanı 1px çizgi olsun. Metin vaat etmesin, durumu söylesin.
+## 10. b0.0.5 görsel kararları
+
+### DM sayfası
+
+Logo tıklamasıyla açılır; arkadaş/istek listesi ile sohbet aynı yüzeyde durur. İki kolonu ayıran 1px `--border`, kanal panelindekiyle aynıdır; yeni bir renk veya kart stili eklenmez. Composer kanal mesajlarıyla aynı 4000 karakter sınırını, gönder ikonunu ve `CANLI` rozetini kullanır. Boş durum metni durumu söyler: "Henüz sohbet yok. Bir arkadaş seç ve başla." Mobilde alt gezinmenin "Arkadaşlar" sekmesi bu yüzeye açılır.
+
+### Mesaj listesi
+
+Aynı yazarın art arda gelen mesajları gruplanır: ilk satırda ad + zaman, devam satırlarında yalnızca metin kalır; avatarlyı tekrar tekrar basmak gürültü yapar. Hover yalnızca yüzeyi bir tık yükseltir (`--bg-elevated`); gizli düğme yığını, renkli vurgu, gölge patlaması yok. Kanal panelindeki gereksiz üst boşluk kaldırıldı; mesajlar panelin tepesine oturur. Asit yeşili hâlâ yalnızca aktif kanal çizgisi ve `CANLI` rozetindedir.
+
+### Dosya yükleme / profil görseli
+
+`AvatarUpload` kutusu keskin (4px radius, 1px `--border`); önizleme yuvarlak, banner dikdörtgen kalır — yuvarlaklık yalnızca avatar/sunucu ikonu istisnasıdır. "JPG, PNG, WEBP veya GIF · en fazla 5 MB" düz metindir, vaat değildir. Yükleniyor durumunda `fa-circle-notch fa-spin` + "Yükleniyor"; hatada `--danger` metin. Dosya seç butonunun görsel boyutu ne olursa olsun hit alanı 44px'tir. Üye listesinden açılan profil modalı aynı önizlemeyi ve alanları kullanır; kullanıcı adı salt-okunur görünür, kandırmaz.
+
+### Tema, dil ve Realtime
+
+Koyu tema varsayılan, açık tema §1'deki token inversiyonu; geçişte renk/kenar 160ms içinde döner, layout zıplaması olmaz. Dil TR/EN'dir; kullanıcıya iki dil kendi adıyla görünür (`Türkçe` / `English`). Seçimler kök elemana `data-theme` ve `lang` olarak yansır, tarayıcıda saklanır. Arayüzde gömülü metin yoktur: tüm metinler `t('alan.anahtar')` ile gelir; çeviriler kısa, somut ve iki dilde eşit anahtarlara sahiptir (bkz. `src/i18n/`).
+
+Polling kaldırıldı: onay ve profil değişiklikleri Realtime ile gelir. Bekleme durumunda ilerleme çubuğu "belirsiz ilerleme" olarak kalır; sahte yüzde gösterilmez. "Durumu yenile" düğmesi `fa-rotate` ile manuel kontrol olarak durur, otomatik zamanlayıcı gizlenmez ama görsel nabız üretmez.
+
+---
+
+**Özet kural:** Mavi tıkla, yeşil sinyal ver, geri kalanı 1px çizgi olsun. Metin vaat etmesin, durumu söylesin. İki temada da aynı kural, iki dilde de aynı netlik.

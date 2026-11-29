@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { STATUS_OPTIONS, statusIcon } from '@/lib/status'
 import type { ChannelCategory, MemberStatus } from '@/types/workspace'
 import type { Channel, Server } from '@/types/workspace'
@@ -36,6 +37,7 @@ export function ChannelSidebar({
   onChangeStatus,
 }: ChannelSidebarProps) {
   const { profile, signOut } = useAuth()
+  const { t } = useI18n()
   const [statusOpen, setStatusOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -157,7 +159,7 @@ export function ChannelSidebar({
 
         <section className="channel-group channel-group--spaced">
           <div className="channel-group__head">
-            <h3 className="channel-group__title">KANALLAR</h3>
+            <h3 className="channel-group__title">{t('shell.channels').toUpperCase()}</h3>
             {canManage && (
               <button
                 className="channel-group__add"
@@ -178,9 +180,8 @@ export function ChannelSidebar({
         <button
           className="user-panel__identity"
           type="button"
-          onClick={() => setStatusOpen((open) => !open)}
-          aria-expanded={statusOpen}
-          aria-label="Durumunu değiştir"
+          onClick={onOpenProfile}
+          aria-label="Profili aç"
         >
           <span className={`user-panel__avatar status-${currentStatus}`}>
             {(profile?.display_name ?? 'V').slice(0, 1).toUpperCase()}
@@ -200,8 +201,21 @@ export function ChannelSidebar({
           <button
             className="icon-button"
             type="button"
-            title="Arkadaşlar"
-            aria-label="Arkadaşları aç"
+            title="Durumu değiştir"
+            aria-label="Durumu değiştir"
+            aria-expanded={statusOpen}
+            onClick={() => setStatusOpen((open) => !open)}
+          >
+            <i
+              className={`fa-solid ${statusIcon(currentStatus)} status-${currentStatus}`}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            title={t('shell.mobileFriends')}
+            aria-label={t('shell.mobileFriends')}
             onClick={onOpenFriends}
           >
             <i className="fa-solid fa-user-group" aria-hidden="true" />
@@ -218,8 +232,8 @@ export function ChannelSidebar({
           <button
             className="icon-button"
             type="button"
-            title="Ayarlar"
-            aria-label="Ayarlar"
+            title={t('shell.mobileSettings')}
+            aria-label={t('shell.mobileSettings')}
             onClick={onOpenSettings}
           >
             <i className="fa-solid fa-gear" aria-hidden="true" />
@@ -227,8 +241,8 @@ export function ChannelSidebar({
           <button
             className="icon-button icon-button--danger"
             type="button"
-            title="Çıkış yap"
-            aria-label="Çıkış yap"
+            title={t('auth.logout')}
+            aria-label={t('auth.logout')}
             onClick={() => void signOut()}
           >
             <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />

@@ -8,7 +8,7 @@
 
 # Vyrara — _Where the energy gathers._
 
-**Beta b0.0.4 · 29.11.2026 · Vyrara Labs**
+**Beta b0.0.5 · 29.11.2026 · Vyrara Labs**
 
 ## Nedir?
 
@@ -41,6 +41,13 @@ Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uy
 - Kanal ve kategori işlemleri için modal
 - Kategori düzenleme ve silme
 - Sunucu silme: sunucu adını yazarak onay
+- Discord tarzı kullanıcı paneli ve aranabilir üye listesi
+- Kanal panelindeki gereksiz üst boşluk giderildi
+- Vyrara logosundan DM sayfası: sohbet ve arkadaş ekleme bir arada
+- Bilgisayardan avatar/banner yükleme (Supabase Storage `avatars` bucket'ı)
+- Realtime odaklı veri akışı: polling yok, istek yalnızca gerektiğinde
+- Siyah/Beyaz tema; Türkçe/İngilizce dil seçimi renkli bayraklarla, yerel kayıtlı
+- Discord hissi mesaj listesi; üye listesinden gelişmiş profil modalı
 
 ## Kurulum
 
@@ -66,7 +73,7 @@ npm run dev
 
 Uygulama `http://localhost:5173` adresinde açılır.
 
-`supabase/schema.sql` artık `friend_requests`, `friendships`, `dm_channels`, `dm_messages`, `server_invites` ve `channel_categories` tablolarını, ayrıca `channels.category_id` alanını da içeriyor; şemayı Supabase SQL Editor'da uygulamayı unutma.
+`supabase/schema.sql` artık `friend_requests`, `friendships`, `dm_channels`, `dm_messages`, `server_invites` ve `channel_categories` tablolarını, ayrıca `channels.category_id` alanını da içeriyor; şemayı Supabase SQL Editor'da uygulamayı unutma. Avatar ve banner yüklemeleri için Supabase Storage'da `avatars` bucket'ını oluşturup erişim politikasını ayarla.
 
 ## Script'ler
 
@@ -86,6 +93,7 @@ Uygulama `http://localhost:5173` adresinde açılır.
 | `/register`     | Tester başvurusu    | Misafir                                    |
 | `/waiting`      | Onay bekleme ekranı | Oturum açık                                |
 | `/app`          | Uygulama kabuğu     | Onaylı tester                              |
+| `/dm`           | Direkt mesajlar     | Onaylı tester                              |
 | `/invite/:code` | Davetle katılım     | Davet bağlantısı olan                      |
 | `/__preview`    | Bileşen önizleme    | Yalnızca `npm run dev` (production'da yok) |
 
@@ -110,7 +118,7 @@ React 19.3 · TypeScript 5.9 · Vite 8 · React Router 7 · Supabase JS 2 · ESL
 | 0   | İskelet, marka, tasarım token'ları                                    |
 | 1   | Kimlik doğrulama, tester kapısı, dağıtım                              |
 | 2   | Sunucu/kanal yapısı, mobil gezinme, tercihler                         |
-| 3   | Mesajlaşma, davetler, arkadaşlar, DM, kategoriler (b0.0.4 · bu sürüm) |
+| 3   | Mesajlaşma, davetler, arkadaşlar, DM, kategoriler (b0.0.5 · bu sürüm) |
 | 4   | Ses/video, medya paylaşımı                                            |
 | 5   | Roller, moderasyon, güvenlik                                          |
 | 6   | Performans, gözlemlenebilirlik, genel yayın                           |

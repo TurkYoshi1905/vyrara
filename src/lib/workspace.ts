@@ -11,9 +11,21 @@ function emptyWorkspace(): Workspace {
   return { servers: [], channels: [], members: [], categories: [], myRoles: {} }
 }
 
+const CACHE_TTL = 30_000
+const cache = new Map<string, { at: number; data: Workspace }>()
+
+/** Yazma işlemlerinden sonra çağrılır; bir sonraki okuma zorla Supabase'e gider. */
+export function invalidateWorkspace(userId?: string | null) {
+  if (userId) cache.delete(userId)
+  else cache.clear()
+}
+
 /** Sunucuları, kanalları ve üyeleri yalnızca Supabase'den okur. Örnek veri yok. */
-export async function loadWorkspace(userId: string | null): Promise<Workspace> {
+export async function loadWorkspace(userId: string | null, force = false): Promise<Workspace> {
   if (!isSupabaseConfigured || !userId) return emptyWorkspace()
+
+  const cached = cache.get(userId)
+  if (!force && cached && Date.now() - cached.at < CACHE_TTL) return cached.data
 
   const [serverResult, channelResult, memberResult, roleResult, categoryResult] = await Promise.all(
     [
@@ -55,7 +67,7 @@ export async function loadWorkspace(userId: string | null): Promise<Workspace> {
     return emptyWorkspace()
   }
 
-  return {
+  const data: Workspace = {
     servers: (serverResult.data ?? []) as Server[],
     channels: (channelResult.data ?? []) as Channel[],
     members: (memberResult.data ?? []) as WorkspaceMember[],
@@ -66,6 +78,8 @@ export async function loadWorkspace(userId: string | null): Promise<Workspace> {
       ).map((row) => [row.server_id, row.role]),
     ),
   }
+  cache.set(userId, { at: Date.now(), data })
+  return data
 }
 
 /** Yeni sunucu + üç temel kanal oluşturur. Yalnızca gerçek Supabase bağlantısıyla çalışır. */
@@ -102,5 +116,6 @@ export async function createServer(
   ])
   if (channelError) console.error('[Vyrara] Varsayılan kanallar eklenemedi:', channelError.message)
 
-  return { workspace: await loadWorkspace(ownerId), serverId: created.id }
+  invalidateWorkspace(ownerId)
+  return { workspace: await loadWorkspace(ownerId, true), serverId: created.id }
 }

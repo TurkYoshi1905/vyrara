@@ -4,11 +4,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
+import { useI18n } from '@/hooks/useI18n'
 import { VERSION_LABEL } from '@/version'
 import '@/styles/auth.css'
 
 export function RegisterPage() {
   const { signUp } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
@@ -64,12 +66,8 @@ export function RegisterPage() {
         <div className="auth-card auth-card--register">
           <header className="auth-card__head">
             <span className="auth-eyebrow">// KAYIT · TESTER BAŞVURUSU</span>
-            <h1>{sentEmail ? 'E-postanı doğrula.' : 'Yerini al.'}</h1>
-            <p>
-              {sentEmail
-                ? 'Linkin yolda. Dokunduktan sonra içeri geç.'
-                : 'Dört bilgi, sonra sıra sende.'}
-            </p>
+            <h1>{sentEmail ? t('auth.verifyTitle') : t('auth.registerTitle')}</h1>
+            <p>{sentEmail ? t('auth.verifyLead') : t('auth.registerSubtitle')}</p>
           </header>
 
           {error && (
@@ -96,7 +94,7 @@ export function RegisterPage() {
             <>
               <form className="auth-form" onSubmit={handleSubmit}>
                 <label className="field">
-                  <span className="field__label">Görünen ad</span>
+                  <span className="field__label">{t('auth.displayName')}</span>
                   <span className="field__control">
                     <i className="fa-regular fa-user" aria-hidden="true" />
                     <input
@@ -113,7 +111,7 @@ export function RegisterPage() {
                 </label>
 
                 <label className="field">
-                  <span className="field__label">Kullanıcı adı</span>
+                  <span className="field__label">{t('auth.username')}</span>
                   <span className="field__control field__control--prefix">
                     <span className="field__prefix">@</span>
                     <input
@@ -133,7 +131,7 @@ export function RegisterPage() {
                 </label>
 
                 <label className="field">
-                  <span className="field__label">E-posta</span>
+                  <span className="field__label">{t('auth.email')}</span>
                   <span className="field__control">
                     <i className="fa-regular fa-envelope" aria-hidden="true" />
                     <input
@@ -149,7 +147,7 @@ export function RegisterPage() {
                 </label>
 
                 <label className="field">
-                  <span className="field__label">Şifre</span>
+                  <span className="field__label">{t('auth.password')}</span>
                   <span className="field__control">
                     <i className="fa-solid fa-lock" aria-hidden="true" />
                     <input
@@ -181,15 +179,16 @@ export function RegisterPage() {
                     </>
                   ) : (
                     <>
-                      Başvuruyu gönder <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                      {t('auth.registerSubmit')}{' '}
+                      <i className="fa-solid fa-arrow-right" aria-hidden="true" />
                     </>
                   )}
                 </button>
               </form>
 
               <footer className="auth-card__foot">
-                <span>Zaten içeride misin?</span>
-                <Link to="/login">Giriş yap</Link>
+                <span>{t('auth.haveAccount')}</span>
+                <Link to="/login">{t('auth.loginSubmit')}</Link>
               </footer>
             </>
           )}

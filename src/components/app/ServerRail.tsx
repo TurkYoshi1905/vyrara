@@ -6,6 +6,7 @@ interface ServerRailProps {
   activeServerId: string | null
   onSelect: (serverId: string) => void
   onAdd: () => void
+  onHome: () => void
   layout?: 'vertical' | 'horizontal'
 }
 
@@ -14,6 +15,7 @@ export function ServerRail({
   activeServerId,
   onSelect,
   onAdd,
+  onHome,
   layout = 'vertical',
 }: ServerRailProps) {
   return (
@@ -21,12 +23,9 @@ export function ServerRail({
       <button
         className="server-rail__brand"
         type="button"
-        title="Vyrara"
-        aria-label="Vyrara ana sunucusu"
-        onClick={() => {
-          const first = servers[0]
-          if (first) onSelect(first.id)
-        }}
+        title="Vyrara · Direkt Mesajlar"
+        aria-label="Direkt mesajları aç"
+        onClick={onHome}
       >
         <BrandMark size={26} />
       </button>

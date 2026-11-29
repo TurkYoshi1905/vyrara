@@ -4,6 +4,10 @@
   --overlay-scrim: rgba(11, 14, 18, 0.72);
 }
 
+:root[data-theme='light'] {
+  --overlay-scrim: rgba(16, 21, 28, 0.42);
+}
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -592,7 +596,7 @@
 
 .settings-segment button.is-active {
   background: var(--accent-electric);
-  color: var(--text-primary);
+  color: #fff;
 }
 
 .settings-toggle {
@@ -1166,6 +1170,288 @@
   color: var(--text-muted);
 }
 
+/* ---------- Kullanıcı profili modalı ---------- */
+
+.user-profile-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 92vw);
+  max-height: 86dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.user-profile__banner {
+  position: relative;
+  height: 96px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--bg-elevated);
+  background-image: linear-gradient(120deg, var(--accent-electric-soft), transparent 70%);
+  background-position: center;
+  background-size: cover;
+}
+
+.user-profile__avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  margin: -36px 20px 0;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--accent-acid);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.user-profile__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.user-profile__bio {
+  margin: 12px 20px 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.user-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.user-profile__actions .btn {
+  flex: 1 1 auto;
+  min-width: 132px;
+}
+
+/* ---------- Tema ve dil seçicileri ---------- */
+
+.settings-theme-grid,
+.settings-language-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settings-theme-card {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+/* Üç kare: zemin, eylem, sinyal. Mor yok. */
+.settings-theme-card__swatch {
+  display: flex;
+  gap: 4px;
+}
+
+.settings-theme-card__swatch i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+
+.settings-theme-card__swatch i:first-child {
+  background: var(--bg-base);
+}
+
+.settings-theme-card__swatch i:nth-child(2) {
+  background: var(--accent-electric);
+}
+
+.settings-theme-card__swatch i:last-child {
+  background: var(--accent-acid);
+}
+
+.settings-language button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  text-align: left;
+  transition:
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.settings-language button i,
+.settings-language button .settings-language__flag {
+  flex: 0 0 auto;
+  font-size: 20px;
+  font-style: normal;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .settings-theme-card:hover,
+  .settings-language button:hover {
+    border-color: var(--accent-electric);
+    color: var(--text-primary);
+  }
+}
+
+.settings-theme-card.is-active,
+.settings-language button.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 0 var(--accent-electric);
+}
+
+/* ---------- Dosya yükleme ---------- */
+
+.upload-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  padding: 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+  transition:
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.upload-drop i {
+  color: var(--accent-electric);
+  font-size: 18px;
+}
+
+.upload-drop:hover,
+.upload-drop.is-dragging {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+}
+
+.upload-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.upload-preview__thumb {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--accent-electric);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.upload-preview__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upload-preview__meta {
+  display: grid;
+  min-width: 0;
+}
+
+.upload-preview__meta strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-preview__meta small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.upload-preview .icon-button {
+  margin-left: auto;
+}
+
+.upload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .upload-button:hover {
+    border-color: var(--accent-electric);
+    color: var(--accent-electric);
+  }
+}
+
 /* ---------- Direkt mesaj ---------- */
 
 .dm-modal {
@@ -1312,6 +1598,25 @@
   gap: 12px;
 }
 
+[data-density='compact'] .user-profile__banner {
+  height: 72px;
+}
+
+[data-density='compact'] .user-profile__actions {
+  margin-top: 12px;
+  padding: 12px 16px;
+}
+
+[data-density='compact'] .settings-theme-card {
+  min-height: 56px;
+  padding: 8px 10px;
+}
+
+[data-density='compact'] .upload-drop {
+  min-height: 88px;
+  padding: 12px;
+}
+
 /* ---------- 768px: tek kolon, yatay kaydırmalı sekmeler ---------- */
 
 @media (max-width: 768px) {
@@ -1447,6 +1752,29 @@
     height: 88px;
   }
 
+  .user-profile__banner {
+    height: 80px;
+  }
+
+  .user-profile__avatar {
+    width: 64px;
+    height: 64px;
+    margin: -32px 16px 0;
+  }
+
+  .user-profile__bio {
+    margin-inline: 16px;
+  }
+
+  .user-profile__actions {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .upload-drop {
+    min-height: 96px;
+    padding: 16px;
+  }
+
   .settings-channel-row {
     grid-template-columns: 28px minmax(0, 1fr) auto auto;
   }
@@ -1496,6 +1824,29 @@
     height: 76px;
   }
 
+  .user-profile__banner {
+    height: 68px;
+  }
+
+  .user-profile__avatar {
+    width: 56px;
+    height: 56px;
+    margin: -28px 12px 0;
+    font-size: 20px;
+  }
+
+  .user-profile__bio {
+    margin-inline: 12px;
+  }
+
+  .settings-language-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .upload-preview {
+    flex-wrap: wrap;
+  }
+
   .profile-textarea {
     font-size: 12px;
   }
@@ -1516,6 +1867,30 @@
   .dm-message {
     max-width: 100%;
   }
+}
+
+/* ---------- Açık tema: modal ince ayarları ---------- */
+
+[data-theme='light'] .settings-notice--ok {
+  border-color: var(--success-ink);
+  color: var(--success-ink);
+}
+
+[data-theme='light'] .settings-notice--error {
+  border-color: var(--danger-ink);
+  color: var(--danger-ink);
+}
+
+[data-theme='light'] .settings-danger-zone {
+  border-color: var(--danger-ink);
+}
+
+[data-theme='light'] .btn--danger {
+  color: #fff;
+}
+
+[data-theme='light'] .settings-status i.status-idle {
+  color: var(--status-idle-ink);
 }
 
 /* ---------- Kullanıcı tercihi: hareketi azalt ---------- */

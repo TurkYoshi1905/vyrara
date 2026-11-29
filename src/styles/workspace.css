@@ -1,12 +1,6 @@
 /* ---------- Faz 2 · çalışma alanı ---------- */
 
-:root {
-  /* Durum renkleri: ikisi token, ikisi durum katmanı için tek kaynak. */
-  --status-online: var(--success);
-  --status-idle: #f5b544;
-  --status-dnd: var(--danger);
-  --status-invisible: var(--text-muted);
-}
+/* Durum renkleri tek kaynak olarak tokens.css'te tutulur. */
 
 .status-online {
   --status-color: var(--status-online);
@@ -296,11 +290,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 10px;
+  padding: 8px 10px 16px;
 }
 
 .channel-sidebar__description {
-  margin: 0 6px 18px;
+  margin: 0 6px 8px;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 1.5;
@@ -384,7 +378,12 @@
 }
 
 .channel-group--spaced {
-  margin-top: 22px;
+  margin-top: 8px;
+}
+
+/* İlk grup başlığı doğrudan üst boşluğa yaslanır. */
+.channel-sidebar__scroll > .channel-group:first-child {
+  margin-top: 0;
 }
 
 @media (hover: hover) {
@@ -470,7 +469,7 @@
 .user-panel__identity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   min-height: 44px;
   padding: 4px;
@@ -521,6 +520,17 @@
   white-space: nowrap;
 }
 
+/* Üçüncü satır: kod tarafı eklendiğinde aynı ritme oturur. */
+.user-panel__sub,
+.user-panel__status-label {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .user-panel__caret {
   margin-left: auto;
   font-size: 10px;
@@ -535,6 +545,7 @@
 }
 
 .icon-button {
+  position: relative;
   display: grid;
   place-items: center;
   width: 36px;
@@ -558,10 +569,17 @@
   color: var(--accent-acid);
 }
 
+/* Görsel 36px, dokunma alanı 44px. */
+.icon-button::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
 @media (hover: hover) {
   .icon-button:hover {
-    border-color: var(--border-strong);
-    color: var(--text-primary);
+    border-color: var(--accent-electric);
+    color: var(--accent-electric);
   }
 
   .icon-button--danger:hover {
@@ -627,12 +645,31 @@
   color: var(--status-color);
 }
 
+/* Rozet avatarın içine binmez: dışa taşan, kenarlı bir halka oturur. */
 .user-panel__status,
 .member-row__dot {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  font-size: 10px;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--bg-elevated);
+  border-radius: 50%;
+  background: var(--status-color);
+  color: var(--bg-elevated);
+  font-size: 6px;
+  line-height: 1;
+}
+
+.member-row__dot {
+  right: -4px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  border-color: var(--bg-surface);
+  color: var(--bg-surface);
 }
 
 /* ---------- Sohbet alanı ---------- */
@@ -821,12 +858,19 @@
 .message-list {
   display: flex;
   flex-direction: column;
+  /* safe: mesajlar taşınca üst satırlar kaydıramaz hâle gelmesin. */
+  justify-content: safe flex-end;
   gap: 12px;
   flex: 1 1 auto;
   min-height: 0;
   padding: 16px 20px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Az mesaj varsa akış alta yaslanır; çok mesajda üst kısım kırpılmaz. */
+.message-list > :first-child {
+  margin-top: auto;
 }
 
 .message-list > div:last-child {
@@ -845,16 +889,27 @@
   background: var(--bg-surface);
 }
 
+@media (hover: hover) {
+  .message:not(.is-own):hover {
+    background: var(--bg-elevated);
+  }
+
+  .message.is-own:hover {
+    background: color-mix(in srgb, var(--accent-electric) 5%, var(--bg-elevated));
+  }
+}
+
 .message.is-own {
   border-color: var(--border-strong);
   border-left-color: var(--accent-electric);
   background: var(--bg-elevated);
+  box-shadow: inset 2px 0 0 var(--accent-electric);
 }
 
 .message.is-grouped {
-  margin-top: -8px;
-  padding-top: 4px;
-  padding-bottom: 4px;
+  margin-top: -6px;
+  padding-top: 2px;
+  padding-bottom: 2px;
   border-top-color: transparent;
 }
 
@@ -916,6 +971,19 @@
   font-family: var(--font-display);
   font-size: 10px;
   color: var(--text-muted);
+}
+
+/* Fareli cihazda zaman satır hover'da belirir; dokunmatikte daima görünür. */
+@media (hover: hover) {
+  .message__meta time {
+    opacity: 0;
+    transition: opacity 160ms var(--ease);
+  }
+
+  .message:hover .message__meta time,
+  .message:focus-within .message__meta time {
+    opacity: 1;
+  }
 }
 
 .message__content p {
@@ -1177,6 +1245,60 @@
   letter-spacing: 0;
 }
 
+.member-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  flex: 0 0 auto;
+  margin: 8px 10px 0;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  transition:
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.member-search:focus-within {
+  border-color: var(--accent-electric);
+  box-shadow: 0 0 0 3px var(--accent-electric-soft);
+}
+
+.member-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+.member-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.member-list__empty,
+.member-search-empty {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 96px;
+  margin: 8px 2px;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
 .member-list__scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -1204,6 +1326,7 @@
   min-height: 44px;
   padding: 4px 6px;
   border-radius: var(--radius-sm);
+  cursor: pointer;
   transition: background 160ms var(--ease);
 }
 
@@ -1211,6 +1334,209 @@
   .member-row:hover {
     background: var(--bg-elevated);
   }
+}
+
+/* ---------- Direkt mesaj sayfası ---------- */
+
+.dm-page {
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+.dm-page__sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.dm-page__chat {
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dm-page__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dm-page__head strong {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-page__head .icon-button {
+  margin-left: auto;
+}
+
+.dm-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 8px 10px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dm-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.dm-tabs button {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    border-color 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.dm-tabs button.is-active {
+  border-bottom-color: var(--accent-electric);
+  color: var(--text-primary);
+}
+
+.dm-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  flex: 0 0 auto;
+  margin: 8px 10px 0;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  transition:
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.dm-search:focus-within {
+  border-color: var(--accent-electric);
+  box-shadow: 0 0 0 3px var(--accent-electric-soft);
+}
+
+.dm-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+.dm-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.dm-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dm-list__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  transition:
+    background 160ms var(--ease),
+    border-color 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.dm-list__item strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-list__item small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+@media (hover: hover) {
+  .dm-list__item:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+}
+
+.dm-list__item.is-active {
+  border-color: var(--border);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 0 var(--accent-electric);
+}
+
+.dm-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 160px;
+  margin: 20px;
+  padding: 24px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.dm-page__empty i {
+  color: var(--accent-electric);
+  font-size: 20px;
 }
 
 /* ---------- Mobil gezinme ---------- */
@@ -1282,7 +1608,8 @@
 
 [data-density='compact'] .channel-sidebar__head,
 [data-density='compact'] .chat-pane__head,
-[data-density='compact'] .member-list__head {
+[data-density='compact'] .member-list__head,
+[data-density='compact'] .dm-page__head {
   height: 48px;
 }
 
@@ -1296,9 +1623,20 @@
   min-height: 36px;
 }
 
-[data-density='compact'] .channel-group--spaced,
+[data-density='compact'] .channel-group--spaced {
+  margin-top: 4px;
+}
+
 [data-density='compact'] .member-group + .member-group {
   margin-top: 12px;
+}
+
+[data-density='compact'] .dm-tabs {
+  padding-top: 4px;
+}
+
+[data-density='compact'] .dm-list {
+  padding: 4px;
 }
 
 [data-density='compact'] .channel-group__head {
@@ -1516,6 +1854,36 @@
     height: 44px;
   }
 
+  /* DM: tek kolon. data-view / .is-list-open hangisi gelirse listeyi açar. */
+  .dm-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dm-page__sidebar {
+    display: none;
+    border-right: 0;
+  }
+
+  .dm-page__chat {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dm-page[data-view='list'] .dm-page__sidebar,
+  .dm-page.is-list-open .dm-page__sidebar {
+    display: flex;
+  }
+
+  .dm-page[data-view='list'] .dm-page__chat,
+  .dm-page.is-list-open .dm-page__chat {
+    display: none;
+  }
+
+  .dm-page__head {
+    padding: 0 12px;
+  }
+
   .overlay--side .server-rail--horizontal {
     padding-top: calc(10px + env(safe-area-inset-top));
   }
@@ -1565,4 +1933,44 @@
   .mobile-nav button {
     font-size: 9px;
   }
+
+  .dm-page__head {
+    padding-inline: 8px;
+  }
+
+  .dm-tabs {
+    padding-inline: 8px;
+  }
+
+  .dm-search {
+    margin-inline: 8px;
+  }
+
+  .dm-page__empty {
+    margin: 12px;
+    padding: 16px;
+  }
+}
+
+/* ---------- Açık tema: bileşen ince ayarları ---------- */
+
+[data-theme='light'] .chat-pane__live {
+  border-color: var(--success-ink);
+  color: var(--success-ink);
+}
+
+[data-theme='light'] .chat-pane__live::before {
+  background: var(--success-ink);
+}
+
+[data-theme='light'] .toast {
+  border-color: var(--success-ink);
+}
+
+[data-theme='light'] .toast i {
+  color: var(--success-ink);
+}
+
+[data-theme='light'] .status-menu__item i.status-idle {
+  color: var(--status-idle-ink);
 }

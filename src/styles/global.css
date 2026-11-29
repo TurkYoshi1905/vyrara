@@ -84,7 +84,7 @@ button:disabled {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3d4a5a;
+  background: var(--border-hover);
 }
 
 /* ---------- Ortak parçalar ---------- */
@@ -174,7 +174,7 @@ button:disabled {
 }
 
 .btn--primary:not(:disabled):hover {
-  background: #4f90ff;
+  background: var(--accent-electric-hover);
   box-shadow:
     0 6px 24px rgba(59, 130, 246, 0.32),
     0 0 0 1px var(--accent-acid-soft);
@@ -192,11 +192,19 @@ button:disabled {
 }
 
 .btn--quiet {
+  position: relative;
   background: transparent;
   color: var(--text-muted);
   min-height: 40px;
   padding: 0 10px;
   font-weight: 500;
+}
+
+/* Görsel 40px kalsın, dokunma alanı 44px olsun. */
+.btn--quiet::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 
 .btn--quiet:hover {

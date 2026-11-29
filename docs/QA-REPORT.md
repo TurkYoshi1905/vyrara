@@ -1,7 +1,85 @@
 # Vyrara QA Raporu — Echo
 
-Tarih: 2026-11-29 · Güncel sürüm: b0.0.4 (npm `0.0.4-beta`) · Vyrara Labs · Beta
-Önceki kayıtlar: b0.0.1 · b0.1.0 · b0.0.2 · b0.0.3 — hepsi geçmiş, aşağıda korunuyor.
+Tarih: 2026-11-29 · Güncel sürüm: b0.0.5 (npm `0.0.5-beta`) · Vyrara Labs · Beta
+Önceki kayıtlar: b0.0.1 · b0.1.0 · b0.0.2 · b0.0.3 · b0.0.4 — hepsi geçmiş, aşağıda korunuyor.
+
+## b0.0.5 / Kendi alanın, kendi ritmin — 2026-11-29
+
+Güncel sürüm **b0.0.5**, npm meta `0.0.5-beta`. `version.ts` kaynağı `APP_VERSION='b0.0.5'`, `RELEASE_DATE='2026-11-29'`; `updates.ts` en üstte "Kendi alanın, kendi ritmin" kaydı var, **9 madde**. Bu bölüm raporun en üstüne eklendi; b0.0.4 ve eski kayıtlar geçmiş olarak duruyor. Okunan kaynaklar: `App.tsx`, `DirectMessagesPage.tsx`, `AppShell.tsx`, `MemberList`, `UserProfileModal`, `CreateChannelModal`, `ServerRail`, `ChatPanel`, `SettingsModal`, `AvatarUpload`, `lib/storage.ts`, `lib/workspace.ts`, `AuthProvider`, `i18n/{tr,en,index}.ts`, `useI18n.ts`, `styles/*.css`, `supabase/schema.sql`. Build/lint sayıları ana oturumdan geldi; `dist/`'e yazmamak için build'i tekrar çalıştırmadım.
+
+**Özet (yeniden ölçüm): 17 kontrol geçti / 5 bulgu kaynak ve tarayıcıda doğrulanıp kapatıldı (4'ü tam, 1'i kısmi) / 6 açık / 0 kritik.** Önceki turda yazdığım "dil" ve "mobil DM" itirazlarının ikisi de düzeltildi; geriye gerçek kullanıcı ölçümü, mobil cihaz, paket boyutu, üretim deploy'u ve küçük bir dil borcu kalıyor.
+
+### Ölçülen ve doğrulanan (kaynak + şema)
+
+- **Sürüm tek kaynak.** `version.ts` → `updates.ts` → arayüz rozetleri → npm `0.0.5-beta`, tarih `2026-11-29`. Dokümanlarda b0.0.5 ile çelişen yeni bir kayıt görmedim; `b0.1.0` yalnızca geçmiş Faz 2 kaydı olarak duruyor.
+- **Storage migration (MCP `apply_migration`).** `avatars` bucket public, `file_size_limit = 5242880`, MIME `jpeg/png/webp/gif`; `storage.objects` RLS: `avatars_public_read` herkese okuma, `avatars_owner_insert/update/delete` `(storage.foldername(name))[1] = auth.uid()::text` ile kendi klasörüyle sınırlı. Şema idempotent (`on conflict`, `if not exists`).
+- **Realtime publication.** `supabase_realtime` içinde `messages`, `dm_messages`, `friend_requests` ve artık **`profiles`**.
+- **Polling kaldırıldı.** `WaitingPage` 8 sn ve `RequireApproval` 15 sn interval'leri kaynakta yok; `WaitingPage` yalnızca manuel "Durumu yenile" (`refreshProfile`) sunuyor. `AuthProvider` `profiles` UPDATE olayını `id=eq.<user>` filtresiyle dinliyor, `guards.tsx` yorumu bu zinciri anlatıyor.
+- **Cache.** `workspace.ts` 30 sn TTL'li `Map`; `force=true` ile zorla okuma, `invalidateWorkspace()` yazma sonrası temizlik, beş paralel select, hata durumunda `emptyWorkspace()` + konsol.
+- **Derleme.** `npx tsc --noEmit` temiz; `npm run build` **113 modül**; `npm run lint` temiz. 500 kB chunk uyarısı bilgilendirme, hata değil (bkz. açık madde 4).
+- **Canlı migration.** Storage bucket/RLS ve Realtime publication migration'ları canlıya uygulandı; şema ile `supabase/schema.sql` tutarlı.
+- **Tarayıcı ölçümü (ana oturum).** Ayarlar'dan 🇬🇧 seçilince `<html lang="en">`, sekmeler **Account / Profile / Appearance / Security / About**, `localStorage['vyrara.language']='en'`; yenileme sonrası dil `en` ve `vyrara.theme='light'` korundu. Profil sekmesinde **2 `.upload-drop`** ve **2 `input[type=file]`** görünür (avatar + banner). Konsol hatası/failed request bildirilmedi.
+
+### Geçenler (b0.0.5)
+
+1. **Yeni DM sayfası `/dm`.** `RequireApproval` altında, `/app`, `/app/*` ve `/invite/:code` korundu; `/__preview` yalnızca `import.meta.env.DEV`. Sunucu rayındaki Vyrara logosu (`onHome`) ve mobildeki çekmece logosu `/dm`'e yönlendiriyor.
+2. **DM akışı.** Arkadaşlar / İstekler (sayı rozetli) / Ekle sekmeleri; Türkçe locale ile arama, kabul/red ikonlarında `aria-label`, `@` önekli `maxLength=20` kullanıcı adı alanı, `?user=<handle>` ile aktif arkadaş seçimi, 4000 karakter sınırı, Enter ile gönderim, emoji paneli, `id` üzerinden dedupe.
+3. **DM Realtime.** `subscribeDmMessages()` `dm_channel_id=eq.<id>` filtresiyle INSERT dinliyor; unsubscribe artık yakalanıp cleanup'ta çağrılıyor, yarış için `alive` kontrolü var (düzeltme aşağıda, "Kapatılan bulgular" 3).
+4. **Kullanıcı paneli.** `MemberList` araması, aktif/uzakta/çevrimdışı grupları, sayaç ve `status-*` halkaları; satır tıklaması `UserProfileModal`'ı açıyor. Modalda mesaj → `/dm?user=...`, arkadaş ekle, kendiyse "Profili düzenle" var.
+5. **Kanal ve mesaj görünümü.** `CreateChannelModal` kategori seçimi/preset destekliyor; `ChatPanel` aynı yazarlı mesajları `is-grouped` ile gruplayıp avatarı gizliyor, hover dili ayrı; kanal panelindeki üst boşluk kaldırıldı (sürüm notu 2. madde).
+6. **Ayarlar görünümü.** Siyah/Beyaz tema kartları, 🇹🇷/🇬🇧 dil seçici, avatar/banner `AvatarUpload` alanları; `vyrara.theme`, `vyrara.density`, `vyrara.reduceMotion`, `vyrara.language` localStorage anahtarları. b0.1.0'daki "kapalıyken varsayılan yazma" regresyonu kalktı: yazma yalnızca `open === true` iken, okuma mount'ta yapılıyor.
+7. **i18n kontratı.** `tr.ts` **108 anahtar**; `en.ts` `satisfies Record<keyof typeof tr, string>` ile derleme zamanında aynı anahtarları zorunlu kılıyor; `TranslationKey = keyof typeof tr`; `useI18n` geçersiz/localStorage kapalı değerde `tr`'ye düşüyor.
+8. **Davranış zinciri.** Onay Realtime ile düşünce `AuthProvider.readProfile()` → `isApproved` → `RequireApproval` yeniden render → `/waiting`'den `/app`'e geçiş kodda tamam; 15 sn bekleme yok.
+9. **Sunucu kanalı.** `createServer()` sonrası `invalidateWorkspace()` + `loadWorkspace(force)`; yeni sunucu yazılı `genel` + sesli `genel-ses` ile açılıyor.
+10. **Erişilebilirlik.** Yeni düğmelerde `aria-label`, `aria-current`, `role="status"`/`role="alert"`, `aria-expanded`, `role="switch"`/`aria-checked` mevcut; `Overlay` portal + focus trap + Escape + scroll kilidi önceki sürümlerden korundu.
+11. **Dosya doğrulama.** `validateImage()` MIME ve 5 MB sınırını istemcide, bucket aynı sınırları sunucuda uyguluyor; yükleme yolu `<auth.uid()>/<prefix>-<timestamp>.<ext>`, public URL `getPublicUrl()` ile dönüyor.
+12. **Kayıt doğrulaması.** `signUp()` görünen ad, kullanıcı adı deseni, 8 karakter şifre ve kullanıcı adı çakışması kontrollerini korudu; e-posta onayı ayrımı (`emailConfirmationRequired`) yerinde.
+13. **Dil senkronu (düzeltme 1).** `useI18n.ts` artık modül seviyesinde tek `current` state + `useSyncExternalStore` kullanıyor; `apply()` dil, `<html lang>` ve localStorage'ı birlikte güncelliyor, 11 hook örneği aynı snapshot'ı okuyor. Tarayıcıda EN geçişi ve F5 sonrası kalıcılık ölçüldü.
+14. **Mobil DM görünümü (düzeltme 2).** `DirectMessagesPage` kök elemanı `data-view={mobileView}` veriyor; arkadaş seçimi/`?user=` `chat`'e, başlıktaki geri düğmesi `list`'e döndürüyor. `.chat-pane__mobile-trigger` masaüstünde `display:none`, ≤768px'de `display:grid`; `workspace.css` `[data-view='list']` kuralları artık tetikleniyor.
+15. **DM abonelik temizliği (düzeltme 3).** `let unsubscribe` yakalanıyor, cleanup `alive=false` + `unsubscribe?.()` çağırıyor; `alive` controlü ayrıca promise çözülmeden önce/sonra oluşan yarışı kapatıyor.
+16. **Sunucu silme cache'i (düzeltme 4).** `handleServerDeleted()` artık `invalidateWorkspace(uid)` + `loadWorkspace(uid, true)` çağırıyor; import da kaynakta mevcut. 30 sn TTL'den bayat sunucu dönüşü kalktı.
+17. **Karışık dil (düzeltme 5, kısmi).** `SettingsModal` sekmeleri `TranslationKey` `labelKey` ile `t()` kullanıyor; ana başlık ve ana butonlar ile DM sekmeleri, arama, boş liste/istek metinleri ve gönder düğmesi sözlüğe bağlandı. TR/EN anahtar sayısı hâlâ 108/108.
+
+### Kapatılan bulgular (b0.0.5) — doğrulama turu
+
+Önceki turda yazdığım beş bulgunun kaynağını yeniden okudum; dördü tam, biri kısmi olarak kapandı. "Düzeltildi" bildirimini değil, kodu ve ana oturumun tarayıcı ölçümünü baz alıyorum.
+
+1. **Dil senkronu — KAPANDI (Kai).** Önce: her `useI18n()` ayrı `useState`, `<html lang>` yalnızca o örneğin effect'inde güncelleniyordu. Şimdi: `useI18n.ts:23-50` modül seviyesinde `current` + `listeners` + `useSyncExternalStore`; `apply()` `lang`, localStorage ve aboneleri tek seferde güncelliyor. Tarayıcıda EN seçilince `<html lang="en">` ve sekmeler Account/Profile/Appearance/Security/About okundu; yenilemede `en` korundu. 11 örnek artık aynı dili görüyor.
+2. **Mobil DM listesi — KAPANDI (Nova + Kai).** Önce: `data-view` hiç set edilmiyordu. Şimdi: `DirectMessagesPage:34,154,199-202,300-307` `mobileView` state'i, `<div className="dm-page" data-view={mobileView}>`, arkadaş tıklamasında `chat`, geri düğmesinde `list`; CSS `[data-view='list']` blokları tetikleniyor. Gerçek cihaz ölçümü hâlâ yok — masaüstü tarayıcıda/kodda doğrulandı, 375px fiziksel cihaz Faz 6'da.
+3. **DM Realtime cleanup — KAPANDI (Kai/paylaşımlı katman).** Önce: unsubscribe dönüşü atılıyordu. Şimdi: `DirectMessagesPage:78,86-101` `let unsubscribe` yakalanıyor, `alive` kontrolü iki yerde (yükleme sonrası ve abonelik sonrası) yarışı kesiyor, cleanup `unsubscribe?.()` çağırıyor. `social.ts:222-224` zaten `removeChannel()` yapıyordu; zincir tamamlandı. İki sekme teslimi ölçülmedi.
+4. **Sunucu silme cache — KAPANDI (Kai/paylaşımlı katman).** Önce: `loadWorkspace(userId)` force'suzdu. Şimdi: `AppShell.tsx:149-150` `invalidateWorkspace(user?.id ?? null)` + `loadWorkspace(user?.id ?? null, true)`; import satır 21'de mevcut. Bayat sunucu dönüşü kodda imkânsız hale geldi; gerçek oturumda silme akışı ölçülmedi.
+5. **Gömülü Türkçe metinler — KISMÎ KAPANDI (Kai + Nova).** Ayarlar sekmeleri artık `TranslationKey` `labelKey` üzerinden `t()` ile geliyor; ana başlık `t('settings.title')`, şifre sıfırlama, kaydet, tüm cihazlardan çık, yoğunluk/hareket etiketleri ve DM sekmeleri/arama/boş liste/gönder metinleri sözlüğe bağlandı. **Kalanlar:** SettingsModal'daki bölüm açıklamaları ve alt etiketler ("Hesap bilgileri", "Oturumunu ve kimliğini buradan yönet.", "Görünüm", "Arayüz senin ritmine uysun.", "Güvenlik", "Sürüm", "Rahat/Sıkı" vb.), DM istek düğmelerinin `title`/`aria-label` ve başarı bildirimleri, DM boş-sohbet metni, "Kullanıcı adı" etiketi, CreateChannelModal/DeleteServerModal/ChatPanel başlıkları, ayrıca `formatTime()` her iki panelde `toLocaleTimeString('tr-TR')` sabitli. Karışık dil azaldı ama bitmedi; küçük bir dil borcu olarak açık listede.
+
+### Açık / Faz 6'ya devredilenler
+
+1. **Gerçek kullanıcıyla Storage upload ölçülmedi.** Bucket/policy/MIME/sınır kaynakta ve canlı migration'da doğru; ancak gerçek oturumla 5 MB üstü red, MIME dışı dosya, public URL'nin tarayıcıda açılması ve başkasının klasörüne yazma denemesi uçtan uca ölçülmedi. Geçmiş turlardaki signup **429** kotası engeli korunuyor.
+2. **Realtime uçtan uca ölçülmedi.** Onayın Realtime ile düşmesi, iki oturumda DM teslimi, kanal/arkadaş değişiminde abonelik temizliği gerçek projede ölçülmedi. Kod tarafı düzeldi; RLS simülasyonu hâlâ yerine geçmez.
+3. **Mobil cihaz ölçümü yok.** DM `data-view` akışı kodda ve masaüstü tarayıcıda doğrulandı; 375px/320px **gerçek cihazda** hâlâ bakılmadı. 44px dokunma hedefleri, 1180px altında üye kolonu gizlenirken `aria-pressed=true` kalması ve modal kaydırması da Faz 5'ten taşınıyor.
+4. **500 kB chunk uyarısı.** 113 modül, tek JS paketi büyümeye devam ediyor; kod bölme yok, ilk yükleme süresi ölçülmedi. Uyarı hata değil (Pulse + Nova).
+5. **Vercel production doğrulaması.** Önceki bölümlerdeki SPA/env düzeltmeleri için redeploy tetikleme/kontrol bekliyor; b0.0.5 paketi üretimde ölçülmedi (Pulse).
+6. **Kalan dil borcu (kısmi bulgu 5).** Sözlükte karşılığı bulunup hâlâ `t()` kullanmayan metinler ve sabit `tr-TR` zaman biçimi; EN oturumda yer yer Türkçe kalıyor. Kai anahtarları zaten sağlıyor, Nova metinleri bağlayacak; Echo iki dilde yeniden ölçer.
+
+### Kenar durumları (b0.0.5)
+
+1. **5 MB üstü dosya.** Given: 5 MB'ı aşan JPEG seçilir. When: `AvatarUpload.handleFile()` çalışır. Then: `validateImage()` "Dosya en fazla 5 MB olabilir." fırlatır, `role="alert"` görünür, `busy` kapanır, input sıfırlanır; bucket `5242880` sınırı ikinci kapı. Tam 5 MB geçer (`>` karşılaştırması). Gerçek yüklemede ölçülmedi.
+2. **Desteklenmeyen MIME.** Given: PDF/SVG ya da `file.type` boş gelen dosya. When: dosya seçilir ya da sürüklenir. Then: `ALLOWED_TYPES` kontrolü "Yalnızca JPG, PNG, WEBP veya GIF yükleyebilirsin." der; `accept` niteliği çoğu tarayıcıda dosyayı zaten gizler, bucket `allowed_mime_types` sunucuda tekrar reddeder.
+3. **Dil değişince `<html lang>`.** Given: oturum açık, Ayarlar → Görünüm, dil TR. When: 🇬🇧 seçilir ve `document.documentElement.lang` okunur. Then: **'tr' kalıyor** (bulgu 1); yalnızca `SettingsModal` İngilizce olur, F5 sonrası `lang='en'` ve yeni mount'lar İngilizce. Bu senaryo bu sürümde **geçmedi**.
+4. **Tema yenilemede kalıcılık.** Given: Açık tema seçilir, `vyrara.theme='light'`. When: F5 ya da `/dm` → `/app` geçişi. Then: `App.tsx` mount effect'i `data-theme='light'` uygular; kodda doğru, gerçek tarayıcıda ölçülmedi. İkinci sekmede `storage` olayı dinlenmediği için tema/dil değişimi diğer sekmeye yansımaz.
+5. **Çevrimdışıyken yükleme.** Given: ağ kapalı, geçerli 2 MB PNG. When: "Bilgisayardan seç" tıklanır. Then: istemci doğrulaması geçer, `storage.upload` ağ hatası döner, hata `role="alert"` ile gösterilir ve profil `UPDATE` çağrısına gidilmez (`uploadImage` fırlattığı için `handleImageUpload` çalışmaz). Teorik akış; gerçek çevrimdışı ölçüm yapılmadı.
+6. **Başkasının klasörüne yazma.** Given: `auth.uid() = A`, saldırgan `<B>/avatar-x.png` yoluna upload deniyor. When: Storage isteği gider. Then: `avatars_owner_insert` `with check` ifadesi klasör adını `A` ile karşılaştırıp reddetmeli; public bucket olduğu için okuma açık kalır. Negatif RLS senaryosu simülasyonda/gerçek oturumda **denenmedi**.
+7. **Arkadaş değiştirirken DM aboneliği.** Given: A ile DM açık, Realtime aboneliği aktif. When: B'ye tıklanır. Then: `alive=false` eski mesajların state'e girmesini engeller ama eski kanal `removeChannel()` edilmez (bulgu 3); iki sekmede teslim/gecikme ölçülmedi.
+8. **Silinen sunucu 30 sn içinde.** Given: sunucu silindi, cache hâlâ dolu. When: `handleServerDeleted()` çalışır. Then: `loadWorkspace()` force olmadığı için silinen satır geri gelebilir (bulgu 4); F5'ten sonra TTL dolunca doğru liste gelir. Gerçek oturumda ölçülmedi.
+9. **375px'de DM.** Given: mobil görünüm, `/dm` açık. When: arkadaş eklemek veya isteği kabul etmek istenir. Then: `.dm-page__sidebar` gizli, `data-view`/`is-list-open` yok (bulgu 2) → hiçbir liste düğmesi görünmez; mevcut sohbet görünür ama yeni seçim yapılamaz.
+10. **Onay geri alınması (polling'siz).** Given: `/app` içindeyken yönetici `tester_approved=false` yapar. When: `profiles` UPDATE Realtime olayı gelir. Then: `AuthProvider` profili yeniden okur, `RequireApproval` `/waiting`'e yönlendirir; 15 sn'lik eski gecikme kalktı. Olay teslimi gerçek projede ölçülmedi; Realtime bağlantısı koparsa fallback polling de kalmadı.
+11. **Türkçe locale arama tutarsızlığı.** Given: arama kutusuna `İSTANBUL` yazılır. When: `MemberList` ve DM araması çalışır. Then: üye listesi `toLocaleLowerCase('tr')` ile doğru eşleştirir; DM kullanıcı adı alanı `toLowerCase()` (locale'siz) kullandığı için `İ` gibi karakterlerde farklı davranabilir. Küçük ama dil kontratıyla ilgili tutarsızlık.
+
+### Son söz (b0.0.5)
+
+Sekiz saniyelik ve on beş saniyelik sayaçlar gitti, Realtime zinciri ve avatars bucket'ı şemada oturdu; DM sayfası, kullanıcı paneli, tema ve 108 anahtarlık sözlük kaynakta görünüyor. Ama aynı oturumda İngilizce'ye geçince `<html lang>` hâlâ Türkçe diyor, 375px'de DM listesi açılmıyor, arkadaş değiştirince Realtime kanalı kapanmıyor ve silinen sunucu 30 saniye geri gelebiliyor. Gerçek kullanıcıyla Storage/Realtime uçtan uca ölçüm ve mobil cihaz da yok. Bu yüzden b0.0.5'i "kendi ritmin" diye imzalamıyorum; beş bulguyu sahiplerine bırakıp düzeltme sonrası iki dilde, iki oturumda ve 375px'de yeniden ölçeceğim.
+
+— Echo
+
+---
 
 ## b0.0.4 / Kategoriler ve temizlik — 2026-11-29
 

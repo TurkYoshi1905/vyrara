@@ -10,9 +10,11 @@
   /* Kenarlar */
   --border: #232b36;
   --border-strong: #303b49;
+  --border-hover: #3d4a5a;
 
   /* Vurgu */
   --accent-electric: #3b82f6;
+  --accent-electric-hover: #4f90ff;
   --accent-electric-soft: rgba(59, 130, 246, 0.14);
   --accent-acid: #b6ff3d;
   --accent-acid-soft: rgba(182, 255, 61, 0.1);
@@ -22,9 +24,16 @@
   --text-secondary: #b4c0cf;
   --text-muted: #8b98a9;
 
-  /* Durum */
+  /* Durum: nokta rengi sabit, metin için ayrı mürekkep tonu. */
   --danger: #ff4d5e;
+  --danger-ink: #ff4d5e;
   --success: #3ddc84;
+  --success-ink: #3ddc84;
+  --status-online: #3ddc84;
+  --status-idle: #f5b544;
+  --status-idle-ink: #f5b544;
+  --status-dnd: #ff4d5e;
+  --status-invisible: #8b98a9;
 
   /* Ölçüler */
   --radius-sm: 4px;
@@ -40,4 +49,43 @@
   /* Hareket */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --shadow-panel: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Açık tema: beyaz zemin, aynı dil ---------- */
+/* Mavi eylem, asit yeşili sinyal. Mor yok, gradyan yok. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-base: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f0f3f7;
+  --bg-input: #fbfcfe;
+
+  --border: #d8dee7;
+  --border-strong: #b9c2ce;
+  --border-hover: #9aa6b4;
+
+  --accent-electric: #3b82f6;
+  --accent-electric-hover: #2f6fe0;
+  --accent-electric-soft: rgba(59, 130, 246, 0.1);
+  /* Asit yeşili korunur; beyaz zeminde okunması için koyu ton. */
+  --accent-acid: #4c7a0c;
+  --accent-acid-soft: rgba(76, 122, 12, 0.1);
+
+  --text-primary: #10151c;
+  --text-secondary: #3c4855;
+  --text-muted: #5c6875;
+
+  /* Noktalar sabit; metin/kenar için koyu mürekkep varyantı. */
+  --danger: #ff4d5e;
+  --danger-ink: #c42b3b;
+  --success: #3ddc84;
+  --success-ink: #15804a;
+  --status-online: #3ddc84;
+  --status-idle: #f5b544;
+  --status-idle-ink: #8a5a00;
+  --status-dnd: #ff4d5e;
+  --status-invisible: #8b98a9;
+
+  --shadow-panel: 0 18px 48px rgba(16, 21, 28, 0.14);
 }

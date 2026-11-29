@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
@@ -26,17 +25,10 @@ export function RequireSession() {
 
 /** Giriş + tester onarı ister. */
 export function RequireApproval() {
-  const { session, loading, isApproved, refreshProfile } = useAuth()
+  const { session, loading, isApproved } = useAuth()
 
-  // Yönetici onayı geri çekerse açık oturum da kapıyı kaybeder.
-  useEffect(() => {
-    if (!session || !isApproved) return
-    const timer = window.setInterval(() => {
-      void refreshProfile()
-    }, 15000)
-    return () => window.clearInterval(timer)
-  }, [session, isApproved, refreshProfile])
-
+  // Onay geri alınırsa AuthProvider'daki Realtime aboneliği profili günceller;
+  // bu guard yeniden render olup kullanıcıyı /waiting'e yönlendirir.
   if (loading) return <LoadingGate />
   if (!session) return <Navigate to="/login" replace />
   if (!isApproved) return <Navigate to="/waiting" replace />

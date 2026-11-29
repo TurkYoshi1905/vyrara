@@ -2,24 +2,20 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { VERSION_LABEL } from '@/version'
 import '@/styles/waiting.css'
 
 export function WaitingPage() {
   const { user, profile, isApproved, refreshProfile, signOut } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [checking, setChecking] = useState(false)
 
+  // Onay Realtime ile profil state'ine düşer; zamanlı istek yok.
   useEffect(() => {
-    if (isApproved) {
-      navigate('/app', { replace: true })
-      return
-    }
-    const timer = window.setInterval(() => {
-      void refreshProfile()
-    }, 8000)
-    return () => window.clearInterval(timer)
-  }, [isApproved, navigate, refreshProfile])
+    if (isApproved) navigate('/app', { replace: true })
+  }, [isApproved, navigate])
 
   async function handleCheck() {
     setChecking(true)
@@ -39,15 +35,12 @@ export function WaitingPage() {
         </div>
 
         <span className="auth-eyebrow">// TESTER KAPISI</span>
-        <h1>Sıra sende.</h1>
-        <p className="waiting-card__lead">
-          Başvurun masada. Onay düğmesine basıldığında kapı kendiliğinden açılır — burada beklemeye
-          devam et.
-        </p>
+        <h1>{t('auth.waitingTitle')}</h1>
+        <p className="waiting-card__lead">{t('auth.waitingLead')}</p>
 
         <div className="waiting-status">
           <span className="waiting-status__dot" aria-hidden="true" />
-          <span>BAŞVURU BEKLEMEDE</span>
+          <span>{t('auth.waitingStatus')}</span>
         </div>
 
         <div className="waiting-rows">
@@ -82,10 +75,10 @@ export function WaitingPage() {
               className={checking ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-rotate'}
               aria-hidden="true"
             />
-            {checking ? 'Kontrol ediliyor' : 'Durumu yenile'}
+            {checking ? t('chat.connecting') : t('auth.refresh')}
           </button>
           <button className="btn btn--quiet" type="button" onClick={() => void signOut()}>
-            Çıkış yap
+            {t('auth.logout')}
           </button>
         </div>
 

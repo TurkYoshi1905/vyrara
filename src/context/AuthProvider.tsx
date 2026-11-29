@@ -79,6 +79,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [hydrate, readProfile])
 
+  // Profil değişiklikleri (onay, durum, bio, avatar) Realtime ile gelir; polling yok.
+  useEffect(() => {
+    const userId = session?.user.id
+    if (!userId || !isSupabaseConfigured) return
+
+    const channel = supabase
+      .channel(`vyrara-profile:${userId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
+        () => {
+          void readProfile(userId)
+        },
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [session?.user.id, readProfile])
+
   const refreshProfile = useCallback(async () => {
     const userId = session?.user.id
     if (userId) await readProfile(userId)

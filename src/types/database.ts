@@ -13,6 +13,8 @@ export interface Database {
           username: string
           display_name: string
           avatar_url: string | null
+          bio: string | null
+          banner_url: string | null
           status: UserStatus
           tester_approved: boolean
           created_at: string
@@ -22,6 +24,8 @@ export interface Database {
           username: string
           display_name: string
           avatar_url?: string | null
+          bio?: string | null
+          banner_url?: string | null
           status?: UserStatus
           tester_approved?: boolean
           created_at?: string
@@ -30,6 +34,8 @@ export interface Database {
           id?: string
           display_name?: string
           avatar_url?: string | null
+          bio?: string | null
+          banner_url?: string | null
           status?: UserStatus
           created_at?: string
         }

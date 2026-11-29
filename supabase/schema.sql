@@ -149,6 +149,18 @@ create index if not exists dm_messages_channel_created_idx
   on public.dm_messages (dm_channel_id, created_at desc);
 create index if not exists server_invites_server_idx on public.server_invites (server_id);
 
+-- Avatar dosyaları için public storage bucket'ı: 5 MB, yalnızca raster görseller.
+-- Canlıda Supabase MCP apply_migration ile uygulandı; tekrar çalıştırmak güvenlidir.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'avatars', 'avatars', true, 5242880,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
 -- ---------------------------------------------------------------------------
 -- 2) Fonksiyonlar
 -- ---------------------------------------------------------------------------
@@ -536,6 +548,30 @@ create policy server_invites_delete_owner on public.server_invites
       and sm.role in ('owner', 'admin')
   ));
 
+-- Storage RLS: bucket public olsa bile yazma/silme yalnızca sahibin kendi klasöründedir.
+-- Klasör adı auth.uid() olduğundan istemci kontrolü değil, sunucu tarafı zorunluluktur.
+alter table storage.objects enable row level security;
+
+drop policy if exists avatars_public_read on storage.objects;
+create policy avatars_public_read on storage.objects
+  for select to public using (bucket_id = 'avatars');
+
+drop policy if exists avatars_owner_insert on storage.objects;
+create policy avatars_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists avatars_owner_update on storage.objects;
+create policy avatars_owner_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists avatars_owner_delete on storage.objects;
+create policy avatars_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
 -- ---------------------------------------------------------------------------
 -- 5) Nesne yetkileri — RLS ile birlikte ikinci güvenlik katmanı.
 -- ---------------------------------------------------------------------------
@@ -573,7 +609,7 @@ begin
     return;
   end if;
 
-  foreach table_name in array array['messages', 'dm_messages', 'friend_requests'] loop
+  foreach table_name in array array['messages', 'dm_messages', 'friend_requests', 'profiles'] loop
     if not exists (
       select 1 from pg_publication_tables
       where pubname = 'supabase_realtime'

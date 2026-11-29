@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react'
 import { BrandMark } from '@/components/BrandMark'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { errorMessage } from '@/lib/error-message'
+import { useI18n } from '@/hooks/useI18n'
 import { loadMessages, sendMessage, subscribeToMessages } from '@/lib/messages'
 import { VERSION_LABEL } from '@/version'
 import type { ChatMessage } from '@/types/message'
@@ -39,6 +40,7 @@ export function ChatPanel({
   const [error, setError] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [live, setLive] = useState(false)
+  const { t } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
@@ -121,7 +123,7 @@ export function ChatPanel({
           </>
         )}
         <span className="chat-pane__head-right">
-          {configured && live && <span className="chat-pane__live">CANLI</span>}
+          {configured && live && <span className="chat-pane__live">{t('chat.live')}</span>}
           <button
             className={`icon-button ${membersOpen ? 'is-active' : ''}`}
             type="button"
@@ -225,7 +227,7 @@ export function ChatPanel({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={configured && channel ? 'Mesaj yaz...' : 'Supabase bağlantısı bekleniyor'}
+          placeholder={configured && channel ? `${t('chat.placeholder')}...` : t('chat.connecting')}
           aria-label="Mesaj"
           disabled={!configured || !channel || isVoice}
           maxLength={4000}
