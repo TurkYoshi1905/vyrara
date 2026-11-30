@@ -38,6 +38,15 @@ function apply(next: Language) {
   listeners.forEach((listener) => listener())
 }
 
+// Başka sekmede dil değişirse bu sekme de güncellenir; aynı değerde sessiz kalır.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== LANGUAGE_STORAGE_KEY || !event.newValue) return
+    const next = event.newValue === 'en' ? 'en' : 'tr'
+    if (next !== current) apply(next)
+  })
+}
+
 apply(current)
 
 export function useI18n(): UseI18nResult {

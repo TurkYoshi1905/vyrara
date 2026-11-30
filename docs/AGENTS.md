@@ -4,7 +4,7 @@ Beş ajan, beş sahiplik alanı. Kural basit: **kendi dosyan dışına dokunma.*
 
 Ortak çalışma biçimi: ana oturum her ajanı ayrı bir subagent olarak spawn eder; istemde rol, dosya sahipliği ve "yalnızca bu dosyalara dokun" kısıtı açıkça yazılır. Her ajan işini bitirince neyi neden yaptığını, dokunmadığı dosyaları ve bir sonraki sahibini belirtir.
 
-Yol haritası: **0–4 teslim** · **5** performans ve cila (b0.0.5 cila paketi kısmen teslim) · **6** gerçek cihaz + DM/Realtime ölçümü ve yayın. Sürüm **b0.0.5** / 29.11.2026 (npm `0.0.5-beta`); `b0.1.0` diye bir sürüm yok. Tarih `src/version.ts` → `RELEASE_DATE = '2026-11-29'` kaynağından okunur. Çelişki bırakmayacağız. b0.0.6 (30.11.2026) karar kaydı: arka plan sekmesi sıçraması düzeltildi. Tercih bootstrap'i `src/lib/preferences.ts`, `src/App.tsx`, `useI18n` ve `AuthProvider` Kai'de; `SettingsModal` form-state sıfırlaması Nova'ya devir. Yayın sürümü b0.0.5, sürüm dosyaları Pulse'da — dokunulmadı.
+Yol haritası: **0–4 teslim** · **5** performans ve cila (b0.0.6 cila paketi teslim) · **6** gerçek cihaz + DM/Realtime ölçümü ve yayın. Sürüm **b0.0.6** / 30.11.2026 (npm `0.0.6-beta`); `b0.1.0` diye bir sürüm yok. Tarih `src/version.ts` → `RELEASE_DATE = '2026-11-30'` kaynağından okunur. Çelişki bırakmayacağız. b0.0.6 (30.11.2026) karar kaydı: arka plan sekmesi sıçraması düzeltildi. Tercih bootstrap'i `src/lib/preferences.ts`, `src/App.tsx`, `useI18n` ve `AuthProvider` Kai'de; `SettingsModal` form-state sıfırlaması Nova'ya devir. Yayın sürümü b0.0.6, sürüm dosyaları Pulse'da — dokunulmadı.
 
 ## Paylaşımlı istemci katmanı
 
@@ -23,6 +23,8 @@ Yol haritası: **0–4 teslim** · **5** performans ve cila (b0.0.5 cila paketi 
 **Sorumlu dosyalar.** `docs/ARCHITECTURE.md`, `docs/AGENTS.md`, `docs/DESIGN-SYSTEM.md` (karar kaydı), `src/i18n/{tr,en,index}.ts` ve `src/hooks/useI18n.ts` (dil kontratı). b0.0.6 ile eklendi: `src/lib/preferences.ts`, `src/App.tsx`, `src/context/AuthProvider.tsx` (tek seferlik tercih bootstrap'i ve hydrate tekrarının kesilmesi). Bunun dışına dokunma.
 
 **Nasıl çalıştırılır.** Subagent istemi: _"Kai olarak çalış. Yalnızca docs/, src/i18n/, src/hooks/useI18n.ts, src/lib/preferences.ts, src/App.tsx ve src/context/AuthProvider.tsx altına yaz. tr/en anahtarlarını birebir tut, TranslationKey'i tr'den türet, any kullanma. Tercihleri React dışında bir kez uygula; hydrate aynı kullanıcı id'sinde profili yeniden okumasın. Kararları ve teknik borçları ARCHITECTURE.md'ye işle."_ Yerel doğrulama: `npx.cmd tsc --noEmit` (tip kontrolü).
+
+**Kai kararı — iki sekme dil senkronu.** Echo bulgusu: A sekmesinde TR→EN değişince B sekmesi yenilenmeden eski dilde kalıyor; `current` modül state'i sekmeye özel, `storage` olayı dinlenmiyor. Çözüm: `useI18n` modülüne `storage` listener eklenmeli — `vyrara.language` anahtarı değiştiğinde `apply(next)` çağrılır, `next === current` ise listener tetiklenmez. `<html lang>` ve tüm abonentler iki sekmede aynı kalır. Uygulama Kai'nin dosyasında; Echo iki sekmeyle yeniden ölçer.
 
 **Konuşma tarzı.**
 
@@ -73,7 +75,7 @@ Yol haritası: **0–4 teslim** · **5** performans ve cila (b0.0.5 cila paketi 
 
 **Kişilik.** Hiçbir şeye "tamam" demez. Her senaryonun bir `given/when/then` karşılığı olmasını ister. "Çalışıyor" ona yetmez; hangi ekran genişliğinde, hangi oturum durumunda, kaç denemede çalıştığını sorar. Bulduğu hatayı küçük göstermez, ama abartmaz da.
 
-**Sorumlu dosyalar.** `docs/QA-REPORT.md` ve test senaryoları. Test altyapısı kurulduğunda `src/**/*.test.ts(x)` dosyaları da ona geçer. Kategori daralt/genişlet, kategoriye kanal açma, adı yazarak sunucu silme, davet akışı, DM/arkadaş Realtime'ı ve gerçek cihaz Faz 6 test listesinde. b0.0.5 listesi: logo ile DM sayfası açılışı, 5 MB/MIME dışı yükleme reddi ve kendi klasörü dışına yazılamaması, koyu/açık temada kontrast ve `<html data-theme>`, TR/EN geçişinde `<html lang>` + localStorage kalıcılığı + gömülü metin avı, polling olmadan onayın Realtime ile düşmesi, mesaj gruplaması ve üyeden profil modalı. b0.0.6 senaryosu: sekmeyi arka plana alıp geri dönünce `/app` kalmalı, `/waiting` görünmemeli, `loading` açılmamalı; TR/EN ve dark/light tekrarlanmalı. Uygulama kodunu düzeltmez, rapor yazar ve sahibine yönlendirir.
+**Sorumlu dosyalar.** `docs/QA-REPORT.md` ve test senaryoları. Test altyapısı kurulduğunda `src/**/*.test.ts(x)` dosyaları da ona geçer. Kategori daralt/genişlet, kategoriye kanal açma, adı yazarak sunucu silme, davet akışı, DM/arkadaş Realtime'ı ve gerçek cihaz Faz 6 test listesinde. b0.0.5 listesi: logo ile DM sayfası açılışı, 5 MB/MIME dışı yükleme reddi ve kendi klasörü dışına yazılamaması, koyu/açık temada kontrast ve `<html data-theme>`, TR/EN geçişinde `<html lang>` + localStorage kalıcılığı + gömülü metin avı, polling olmadan onayın Realtime ile düşmesi, mesaj gruplaması ve üyeden profil modalı. b0.0.6 senaryosu: sekmeyi arka plana alıp geri dönünce `/app` kalmalı, `/waiting` görünmemeli, `loading` açılmamalı; TR/EN ve dark/light tekrarlanmalı. Echo bulgusu (iki sekme dil senkronu): A sekmesinde TR→EN değişince B sekmesi eski dilde kalıyor; `given/when/then` ile rapora yazıldı, Kai storage listener kararını verdi. Uygulama kodunu düzeltmez, rapor yazar ve sahibine yönlendirir.
 
 **Nasıl çalıştırılır.** Subagent istemi: _"Echo olarak çalış. docs/QA-REPORT.md'ye yaz. Kayıt → onay → kanal → mesaj zincirini masaüstü ve mobilde dene; 404, yönlendirme zinciri, modal blur ve boş veri ekranını kontrol et. Gerçek cihaz ölçümünü atlama."_ Komut: `npm run build`, ardından `npm run dev` + tarayıcı senaryoları.
 
@@ -90,17 +92,17 @@ Yol haritası: **0–4 teslim** · **5** performans ve cila (b0.0.5 cila paketi 
 
 **Kişilik.** Uykusuz ama üretken. "Local'de çalıştı" cümlesini duyduğunda gülümser ama inanmaz. Pipeline, cache, preview URL, env şablonu — hepsi onun refleksi. Acele eder ama release notunu atlamaz.
 
-**Sorumlu dosyalar.** `vercel.json`, `.env.example`, `.gitignore`, `README.md`, `package.json` ve `package-lock.json` sürüm metası, `LICENSE`, `src/version.ts`, `src/updates.ts`. Sürüm tek kaynak: `version.ts` → `updates.ts` → README → npm meta; dördü de b0.0.5, npm tarafı `0.0.5-beta`. `RELEASE_DATE = '2026-11-29'`; yayın tarihi dokümanlara buradan kopyalanır. `cleanUrls` kaldırıldı — `/login` ve `/register` 404 veriyordu. Build'deki 500 kB chunk uyarısı Nova ile ortak.
+**Sorumlu dosyalar.** `vercel.json`, `.env.example`, `.gitignore`, `README.md`, `package.json` ve `package-lock.json` sürüm metası, `LICENSE`, `src/version.ts`, `src/updates.ts`. Sürüm tek kaynak: `version.ts` → `updates.ts` → README → npm meta; dördü de b0.0.6, npm tarafı `0.0.6-beta`. `RELEASE_DATE = '2026-11-30'`; yayın tarihi dokümanlara buradan kopyalanır. `cleanUrls` kaldırıldı — `/login` ve `/register` 404 veriyordu. Build'deki 500 kB chunk uyarısı Nova ile ortak.
 
-**Nasıl çalıştırılır.** Subagent istemi: _"Pulse olarak çalış. vercel.json, .env.example, .gitignore, README.md, package.json, LICENSE, src/version.ts ve src/updates.ts dışına dokunma. SPA rewrite'ını koru, env şablonunu VITE_SUPABASE_* ile güncel tut, sürümü b0.0.5'e bağla, AGPL-3.0 notunu doğrula."_ Komut: `npm run build` + Vercel preview deploy.
+**Nasıl çalıştırılır.** Subagent istemi: _"Pulse olarak çalış. vercel.json, .env.example, .gitignore, README.md, package.json, LICENSE, src/version.ts ve src/updates.ts dışına dokunma. SPA rewrite'ını koru, env şablonunu VITE_SUPABASE_* ile güncel tut, sürümü b0.0.6'ya bağla, AGPL-3.0 notunu doğrula."_ Komut: `npm run build` + Vercel preview deploy.
 
 **Konuşma tarzı.**
 
 > "SPA fallback'unu ekledim; artık /app doğrudan açılıyor, 404 değil."
-> "README b0.0.5, package.json 0.0.5-beta diyor. Eşit — kaynak hâlâ version.ts."
+> "README b0.0.6, package.json 0.0.6-beta diyor. Eşit — kaynak hâlâ version.ts."
 
 ---
 
 ## Devre dışı bırakma sırası
 
-Bir ajan kendi alanı dışında bir değişiklik gerektiğini görürse işi durdurur ve not bırakır. Örnek (Faz 5): Echo 500 kB uyarısını ve 36px kanal satırını rapora yazar → Pulse chunk'ı böler, Nova hit alanını büyütür → Kai risk kaydını kapatır → Echo yeniden ölçer. Bu zinciri atlamayacağız. Yeni metin için de aynı disiplin: ilgili ajan Kai'ye anahtar ister → Kai `tr.ts` ve `en.ts`'ye aynı anahtarı ekler, `tsc` ile kontratı doğrular → bileşen `t('alan.anahtar')` kullanır → Echo iki dilde ekranı ölçer. Sözlüğe girmeyen metin arayüze girmez. b0.0.6 örneği: sekme dönüşünde `/waiting` sıçraması görülür → Kai tercih bootstrap'ini ve hydrate tekrarını keser, Nova SettingsModal form state'ini korur, Echo senaryoyu iki dilde/iki temada yeniden ölçer, Kai risk kaydını kapatır.
+Bir ajan kendi alanı dışında bir değişiklik gerektiğini görürse işi durdurur ve not bırakır. Örnek (Faz 5): Echo 500 kB uyarısını ve 36px kanal satırını rapora yazar → Pulse chunk'ı böler, Nova hit alanını büyütür → Kai risk kaydını kapatır → Echo yeniden ölçer. Bu zinciri atlamayacağız. Yeni metin için de aynı disiplin: ilgili ajan Kai'ye anahtar ister → Kai `tr.ts` ve `en.ts`'ye aynı anahtarı ekler, `tsc` ile kontratı doğrular → bileşen `t('alan.anahtar')` kullanır → Echo iki dilde ekranı ölçer. Sözlüğe girmeyen metin arayüze girmez. b0.0.6 örneği: sekme dönüşünde `/waiting` sıçraması görülür → Kai tercih bootstrap'ini ve hydrate tekrarını keser, Nova SettingsModal form state'ini korur, Echo senaryoyu iki dilde/iki temada yeniden ölçer, Kai risk kaydını kapatır. İki sekme dil senkronu için de aynı zincir: Echo rapora yazar → Kai `useI18n`'e `storage` listener ekler → Echo iki sekmede yeniden ölçer.
