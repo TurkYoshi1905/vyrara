@@ -8,7 +8,7 @@
 
 # Vyrara — _Where the energy gathers._
 
-**Beta b0.0.5 · 29.11.2026 · Vyrara Labs**
+**Beta b0.0.6 · 30.11.2026 · Vyrara Labs**
 
 ## Nedir?
 
@@ -48,6 +48,11 @@ Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uy
 - Realtime odaklı veri akışı: polling yok, istek yalnızca gerektiğinde
 - Siyah/Beyaz tema; Türkçe/İngilizce dil seçimi renkli bayraklarla, yerel kayıtlı
 - Discord hissi mesaj listesi; üye listesinden gelişmiş profil modalı
+- Üye listesi dört duruma göre gruplanıyor (ÇEVRİMİÇİ / BOŞTA / RAHATSIZ ETME / GÖRÜNMEZ)
+- İki satırlık kullanıcı paneli; durum rozeti avatarın dışında
+- Mesaj listesi ve arka planda hover, gruplama, kendi mesajı vurgusu; DM arayüzü cilalandı
+- Avatar/banner 17:6 ve 1:1 merkez kırpmayla WebP olarak kaydediliyor
+- Sekme arka plan kaynaklı yenilenme sorunu giderildi; TR/EN ve tema tercihleri yenilemede korunuyor
 
 ## Kurulum
 
@@ -118,7 +123,7 @@ React 19.3 · TypeScript 5.9 · Vite 8 · React Router 7 · Supabase JS 2 · ESL
 | 0   | İskelet, marka, tasarım token'ları                                    |
 | 1   | Kimlik doğrulama, tester kapısı, dağıtım                              |
 | 2   | Sunucu/kanal yapısı, mobil gezinme, tercihler                         |
-| 3   | Mesajlaşma, davetler, arkadaşlar, DM, kategoriler (b0.0.5 · bu sürüm) |
+| 3   | Mesajlaşma, davetler, arkadaşlar, DM, kategoriler (b0.0.6 · bu sürüm) |
 | 4   | Ses/video, medya paylaşımı                                            |
 | 5   | Roller, moderasyon, güvenlik                                          |
 | 6   | Performans, gözlemlenebilirlik, genel yayın                           |

@@ -30,15 +30,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile((data as Profile | null) ?? null)
   }, [])
 
-  // F5 sıçramasını önler: loading yalnızca oturum VE profil çözülünce kapanır.
+  // F5 / arka plan sekmesi sıçramasını önler: loading yalnızca oturum VE profil
+  // çözülünce kapanır. Aynı kullanıcı id'siyle tekrar gelen çağrı profili yeniden
+  // okumaz; devam eden ilk okumayı bekler, sonra yalnızca loading'i kapatır.
   const hydrationRef = useRef(0)
+  const lastHydratedIdRef = useRef<string | null>(null)
+  const hydrationPendingRef = useRef<Promise<void> | null>(null)
 
   const hydrate = useCallback(
     async (current: Session | null) => {
       const id = ++hydrationRef.current
+      const userId = current?.user.id ?? null
+
+      // Aynı oturum: ek setSession/readProfile yok. İlk okuma hâlâ uçuştaysa
+      // onu bekleriz; aksi halde /waiting sıçramasına yol açacak erken kapanma olur.
+      if (userId === lastHydratedIdRef.current && hydrationPendingRef.current) {
+        await hydrationPendingRef.current
+        if (id === hydrationRef.current) setLoading(false)
+        return
+      }
+
+      lastHydratedIdRef.current = userId
       setSession(current)
-      if (current?.user) await readProfile(current.user.id)
-      else setProfile(null)
+
+      const pending = (async () => {
+        if (current?.user) await readProfile(current.user.id)
+        else setProfile(null)
+      })()
+      hydrationPendingRef.current = pending
+
+      await pending
       if (id === hydrationRef.current) setLoading(false)
     },
     [readProfile],
@@ -100,10 +121,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session?.user.id, readProfile])
 
+  // Token yenilemesinde session nesnesi değişse de callback sabit kalır;
+  // yalnızca kullanıcı id'si değiştiğinde yeniden üretilir.
   const refreshProfile = useCallback(async () => {
     const userId = session?.user.id
     if (userId) await readProfile(userId)
-  }, [session, readProfile])
+  }, [session?.user.id, readProfile])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({

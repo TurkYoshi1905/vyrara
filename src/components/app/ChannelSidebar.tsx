@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { STATUS_OPTIONS, statusIcon } from '@/lib/status'
@@ -38,6 +39,7 @@ export function ChannelSidebar({
 }: ChannelSidebarProps) {
   const { profile, signOut } = useAuth()
   const { t } = useI18n()
+  const navigate = useNavigate()
   const [statusOpen, setStatusOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -177,40 +179,36 @@ export function ChannelSidebar({
       </div>
 
       <footer className="user-panel">
-        <button
-          className="user-panel__identity"
-          type="button"
-          onClick={onOpenProfile}
-          aria-label="Profili aç"
-        >
-          <span className={`user-panel__avatar status-${currentStatus}`}>
-            {(profile?.display_name ?? 'V').slice(0, 1).toUpperCase()}
-            <i
-              className={`fa-solid ${statusIcon(currentStatus)} user-panel__status`}
-              aria-hidden="true"
-            />
-          </span>
-          <span className="user-panel__names">
-            <strong>{profile?.display_name ?? 'Misafir'}</strong>
-            <small>@{profile?.username ?? 'vyrara'}</small>
-          </span>
-          <i className="fa-solid fa-chevron-up user-panel__caret" aria-hidden="true" />
-        </button>
-
-        <div className="user-panel__actions">
+        <div className="user-panel__identity">
           <button
-            className="icon-button"
+            className="user-panel__avatar-button"
             type="button"
             title="Durumu değiştir"
             aria-label="Durumu değiştir"
             aria-expanded={statusOpen}
             onClick={() => setStatusOpen((open) => !open)}
           >
-            <i
-              className={`fa-solid ${statusIcon(currentStatus)} status-${currentStatus}`}
-              aria-hidden="true"
-            />
+            <span className={`user-panel__avatar status-${currentStatus}`}>
+              {(profile?.display_name ?? 'V').slice(0, 1).toUpperCase()}
+              <i
+                className={`fa-solid ${statusIcon(currentStatus)} user-panel__status`}
+                aria-hidden="true"
+              />
+            </span>
           </button>
+          <button
+            className="user-panel__names"
+            type="button"
+            title="Profili aç"
+            aria-label="Profili aç"
+            onClick={onOpenProfile}
+          >
+            <strong>{profile?.display_name ?? 'Misafir'}</strong>
+            <small>@{profile?.username ?? 'vyrara'}</small>
+          </button>
+        </div>
+
+        <div className="user-panel__actions">
           <button
             className="icon-button"
             type="button"
@@ -223,11 +221,11 @@ export function ChannelSidebar({
           <button
             className="icon-button"
             type="button"
-            title="Profili düzenle"
-            aria-label="Profili düzenle"
-            onClick={onOpenProfile}
+            title={t('dm.title')}
+            aria-label={t('dm.title')}
+            onClick={() => navigate('/dm')}
           >
-            <i className="fa-regular fa-id-badge" aria-hidden="true" />
+            <i className="fa-solid fa-comment-dots" aria-hidden="true" />
           </button>
           <button
             className="icon-button"

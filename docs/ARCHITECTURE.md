@@ -2,6 +2,7 @@
 
 > Kai — Baş Mimari. Önce temel, sonra hız.
 > Durum: Faz 0–4 teslim, b0.0.5 cila paketi yayında. Beta b0.0.5 (29.11.2026). Vyrara Labs. Slogan: _Where the energy gathers._
+> Karar kaydı: b0.0.6 (30.11.2026) — arka plan sekmesi sıçramasının kök nedeni ve çözümü §8'de. Yayın sürümü b0.0.5; sürüm dosyaları Pulse'da, dokunulmadı.
 > `b0.1.0` diye bir sürüm yok. Kaynak `src/version.ts`, değişiklik kaydı `src/updates.ts`, duyuru `README.md`.
 > Sürüm tek kaynak: `src/version.ts` → `src/updates.ts` → `README.md` → `package.json` / `package-lock.json`, hepsi b0.0.5 (npm meta `0.0.5-beta`).
 > Yayın tarihi `src/version.ts` içindeki `RELEASE_DATE = '2026-11-29'` değerinden okunur; dokümanlarda takvim tarihi tahmin edilmez.
@@ -47,14 +48,14 @@ Vyrara Sohbet Topluluk Web Uygulaması/
 │   ├── DESIGN-SYSTEM.md       # tasarım sistemi (Nova)
 │   └── QA-REPORT.md           # test raporu (Echo)
 └── src/
-    ├── main.tsx · App.tsx · vite-env.d.ts
+    ├── main.tsx · App.tsx (tercih bootstrap'i modül seviyesinde) · vite-env.d.ts
     ├── version.ts             # APP_VERSION = b0.0.5, PHASE, RELEASE_DATE = 2026-11-29
     ├── updates.ts             # b0.0.5 kaydı üstte, ardından b0.0.4 / b0.0.3 / b0.0.2 / b0.0.1
     ├── types/                 # profile.ts · database.ts · workspace.ts · message.ts · server-settings.ts (paylaşımlı)
     ├── context/               # auth-context.ts · AuthProvider.tsx (hydrate + profiles Realtime)
     ├── i18n/                  # tr.ts · en.ts · index.ts — düz anahtarlı çift dilli sözlük sözleşmesi (Kai)
-    ├── hooks/                 # useI18n.ts — dil state'i, <html lang>, localStorage (Kai)
-    ├── lib/                   # supabase.ts · error-message.ts · workspace.ts · messages.ts · status.ts · social.ts · server-settings.ts · storage.ts (paylaşımlı)
+    ├── hooks/                 # useI18n.ts — dil state'i, <html lang>; dil okuma/anahtar preferences'tan (Kai)
+    ├── lib/                   # preferences.ts (Kai: tek seferlik bootstrap) · supabase.ts · error-message.ts · workspace.ts · messages.ts · status.ts · social.ts · server-settings.ts · storage.ts (paylaşımlı)
     ├── routes/guards.tsx      # LoadingGate, RequireSession, RequireApproval, GuestOnly
     ├── components/
     │   ├── BrandMark.tsx
@@ -102,10 +103,11 @@ BAŞLANGIÇ  main.tsx
   AuthProvider mount
        -> .env.local dolu (MCP ile yazıldı): getSession() -> hydrate(session)
        -> hydrate(): session + profil birlikte çözülünce loading=false
+       -> b0.0.6: lastHydratedIdRef aynı kullanıcıda profili yeniden okumaz; devam eden ilk okuma beklenir, loading kapanır
        -> hydrationRef ile yarış kontrolü; eski çözüm yeni state'i bastırmaz
        -> TOKEN_REFRESHED / USER_UPDATED loading'i açmaz, profili sessizce yeniler
        -> fallback: env eksikse loading=false, uyarı bandı, formlar devre dışı
-       -> loading=false -> guard'lar karar verir; F5'te /waiting sıçraması yok
+       -> loading=false -> guard'lar karar verir; F5 / arka plan sekmesinde /waiting sıçraması yok
 
 ONAY GEÇİŞİ  /waiting  (b0.0.5: polling kaldırıldı)
   AuthProvider: supabase.channel('vyrara-profile:<uid>')
@@ -173,9 +175,9 @@ auth.signIn / signUp / onAuthStateChange
 
 **Dosya yükleme / Storage (b0.0.5).** `src/lib/storage.ts` imajı doğrular (JPG/PNG/WEBP/GIF, en fazla 5 MB = `MAX_IMAGE_BYTES`) ve `avatars` bucket'ına `<userId>/<prefix>-<timestamp>.<ext>` yoluna yazar; `getPublicUrl()` ile dönen URL `profiles.avatar_url` ya da `profiles.banner_url` alanına kaydedilir. Bucket public okunur; `storage.objects` RLS insert/update/delete'i yalnızca klasörü `auth.uid()` olan kullanıcıya açar. `AvatarUpload` bileşeni önizleme, hata ve yükleniyor durumunu gösterir; yükleme hatası `errorMessage()` ile kullanıcıya düşer. İstemci doğrulaması UX içindir, güvenlik RLS'tedir.
 
-**Tema (b0.0.5).** Varsayılan koyu tema `:root` token'larıdır; açık tema `:root[data-theme='light']` bloğuyla aynı token isimlerini tersine çevirir (beyaz zemin, koyu mürekkep, koyulaştırılmış asit yeşili). Bileşenler hex görmez; yalnızca token kullanır. Tercih tarayıcıda tutulur ve sayfa yüklenirken kök elemana `data-theme` olarak uygulanır. Mor ve çok renkli gradyan yasak kuralı iki temada da geçerlidir.
+**Tema (b0.0.5).** Varsayılan koyu tema `:root` token'larıdır; açık tema `:root[data-theme='light']` bloğuyla aynı token isimlerini tersine çevirir (beyaz zemin, koyu mürekkep, koyulaştırılmış asit yeşili). Bileşenler hex görmez; yalnızca token kullanır. Tercih tarayıcıda tutulur ve b0.0.6'dan beri `initPreferences()` ile React'ten önce bir kez kök elemana `data-theme` olarak uygulanır. Mor ve çok renkli gradyan yasak kuralı iki temada da geçerlidir.
 
-**Dil (b0.0.5).** `src/i18n/tr.ts` ve `en.ts` düz noktalı anahtarlarla (`auth.email`, `chat.live`, …) `as const` sözlüklerdir; 108 anahtar iki dilde de birebir aynıdır. `en.ts` `satisfies Record<keyof typeof tr, string>` ile eksik anahtarı derlemede yakalar. `src/i18n/index.ts` `dictionaries`, `Language = 'tr' | 'en'` ve `TranslationKey = keyof typeof tr` dışa verir. `useI18n()` dil state'ini `vyrara.language` anahtarından okur (varsayılan `tr`), değişince `document.documentElement.lang`'i ve localStorage'ı günceller; `t(key)` tipi garantili string döndürür. Arayüz metni bileşenlerde gömülmez; yeni metin önce sözlüğe girer.
+**Dil (b0.0.5).** `src/i18n/tr.ts` ve `en.ts` düz noktalı anahtarlarla (`auth.email`, `chat.live`, …) `as const` sözlüklerdir; 108 anahtar iki dilde de birebir aynıdır. `en.ts` `satisfies Record<keyof typeof tr, string>` ile eksik anahtarı derlemede yakalar. `src/i18n/index.ts` `dictionaries`, `Language = 'tr' | 'en'` ve `TranslationKey = keyof typeof tr` dışa verir. `useI18n()` dil state'ini `vyrara.language` anahtarından okur (varsayılan `tr`), değişince `document.documentElement.lang`'i ve localStorage'ı günceller; `t(key)` tipi garantili string döndürür. Arayüz metni bileşenlerde gömülmez; yeni metin önce sözlüğe girer. b0.0.6: dil okuma ve `vyrara.language` anahtarı `src/lib/preferences.ts` içinde; `apply()` yalnızca değer değiştiğinde listener tetikler, `App.tsx` artık `useI18n()` aboneliği kurmaz.
 
 **Profil.** `ProfileModal` bio (160 karakter), `banner_url`, `avatar_url` ve durum alanlarını yazar, solda canlı önizleme gösterir. `username` salt-okunur; değişikliği kayıt akışı belirler. b0.0.5'te üye listesinden bir üyeye tıklamak bu modalı açar; avatar/banner alanları Storage yüklemesiyle beslenir.
 
@@ -201,6 +203,8 @@ auth.signIn / signUp / onAuthStateChange
 
 **b0.0.5 ne teslim etti.** Logo kısayoluyla açılan DM sayfası, avatar/banner Storage yüklemesi, koyu/açık tema, TR/EN dil desteği, polling yerine `profiles` Realtime'ı, gruplanmış mesaj listesi ve üye listesinden açılan profil modalı. Üye listesi kullanıcı adına göre aranıyor; kanal panelindeki üst boşluk kaldırıldı. Sürüm `src/version.ts` üzerinden b0.0.5, tarih 29.11.2026.
 
+**b0.0.6 ne düzeltti (30.11.2026).** Arka plan sekmesinden dönünce sayfanın yenilenip `/waiting`'e atılması. Tercihler artık React dışında, tek seferlik bootstrap ile DOM'a yazılıyor; `useI18n` gereksiz listener tetiklemiyor; `AuthProvider` aynı kullanıcı id'sinde profili yeniden okumuyor. Kök neden, çözüm ve sahiplik §8'de.
+
 **Faz 5 — Performans ve cila.** Build 500 kB chunk uyarısı bölünmeli; `.channels__item` 36px, `.chat__attach/.chat__send` 4px, `.field__toggle` 6px gibi ikincil hedefler 44px'e çıkmalı. Yönlendirme zinciri tek karar noktasına indirgenir, RLS policy'leri gözden geçirilir.
 
 **Faz 6 — Ölçüm ve yayın.** MCP ile gerçek Supabase şeması uygulandı, URL ve anon key `.env.local`'de; şimdi sıra kullanıcı hesabında. Gerçek tester kaydı/onayı, kanal ve DM mesaj gönderimi son kullanıcı kendi hesabıyla ölçülecek. Gerçek cihaz testi, arka plan sekmesinde DM/arkadaş/profil Realtime aboneliklerinin sağlığı ve Vercel zinciri bu fazda. Polling gecikmesi b0.0.5 ile kalktı; ölçülecek olan artık aboneliğin yeniden bağlanma davranışı. Build metadata ve sürüm bildirimi aynı fazda. Pulse yönetir.
@@ -213,16 +217,40 @@ auth.signIn / signUp / onAuthStateChange
 2. **RLS olmadan veri açık.** Anon key herkese açık. `messages_select_all` authenticated için tüm mesajları okuyor; kanal üyeliği policy'de yok. Yazma `author_id = auth.uid()` ile sınırlı. Faz 5'te sertleştirme.
 3. **Tip cast'leri.** `Profile`, `ChatMessage`, `Server`, `Channel` dönüşleri elle cast ediliyor; `createClient<Database>` henüz bağlanmadı. Şema kayarsa sessizce yanlış tip görürüz.
 4. **Kullanıcı adı yarışı.** İstemci ön kontrolü TOCTOU'ya açık; `handle_new_user()` çakışmada sekiz haneli sonek ekliyor, kullanıcı hata almadan `@ali_48291035` görüyor.
-5. **Realtime bağımlılığı (polling kapandı).** Onay ve profil değişiklikleri artık `profiles` UPDATE olayıyla anında düşer; 8/15 sn interval yok. Abonelik koparsa otomatik yeniden bağlanma veya yedek okuma yok; manuel "Durumu yenile" tek kurtarıcı. Arka plan sekmesi ölçümü Faz 6'da.
+5. **Realtime bağımlılığı (polling kapandı).** Onay ve profil değişiklikleri artık `profiles` UPDATE olayıyla anında düşer; 8/15 sn interval yok. Abonelik koparsa otomatik yeniden bağlanma veya yedek okuma yok; manuel "Durumu yenile" tek kurtarıcı. b0.0.6 ile sekme dönüşünde yeniden yükleme/sıçrama kaynağı kesildi; Realtime yeniden bağlanma ölçümü hâlâ Faz 6'da.
 6. **Tepki arayüzü yok.** `reactions` şemada ve policy'lerde var, UI yok. DM/arkadaş katmanı geldi; Realtime davranışı son kullanıcıyla ölçülmedi, presence de bekliyor.
 7. **Mesaj geçmişi sınırlı.** `loadMessages` 200 satır, pagination yok; 201. mesaj ilk açılışta görünmez.
 8. **Realtime dayanıklılığı.** Mesajlarda yalnızca INSERT dinleniyor; `edited_at` güncellemeleri canlı yansımaz. b0.0.5'te `profiles` UPDATE aboneliği eklendi; kopma sonrası yeniden abonelik/üstel geri çekilme hâlâ yok.
 9. **Paket boyutu.** Vite 500 kB chunk uyarısı duruyor; Faz 5'te bölme gerekli.
 10. **İkincil dokunma hedefleri.** b0.0.5'te `.btn--quiet` gibi ikincil hedefler `::after` ile 44px'e çıkarıldı; `.channels__item` gibi bazı satırlar hâlâ ölçüm bekliyor.
-11. **Uçtan uca test eksik.** Canlı Supabase bağlantısı ve şema doğrulandı; kayıt/onay akışı, DM/arkadaş Realtime'ı, gerçek cihaz (320px), arka plan sekmesi ve Vercel zinciri ölçülmedi. `auth.users` 0 satır. Faz 6 kapısı.
+11. **Uçtan uca test eksik.** Canlı Supabase bağlantısı ve şema doğrulandı; kayıt/onay akışı, DM/arkadaş Realtime'ı, gerçek cihaz (320px), arka plan sekmesi ve Vercel zinciri ölçülmedi. b0.0.6 düzeltmesi Echo'nun arka plan sekmesi senaryosuna girdi; ölçüm hâlâ bekliyor. `auth.users` 0 satır. Faz 6 kapısı.
 12. **Test altyapısı yok.** Vitest/RTL kurulmadı; QA manuel senaryolarla yürüyor. Sürüm eşitliği ve `isDemo` temizliği bu maddeden çıktı.
 13. **Kategori silme.** `channels.category_id` `on delete set null`; kategori gidince kanallar kategorisiz listeye düşer. Kullanıcıya taşındığına dair geri bildirim yok.
 14. **Çeviri kapsamı.** Sözlük kontratı sabit (108 anahtar, iki dil), ama bileşenlerde gömülü metin kaldığı sürece dil değişince o alanlar Türkçe/İngilizce kalır. Yeni UI metni önce `tr.ts`'ye, sonra `en.ts`'ye girer; `any` ile kaçılmaz.
 15. **Storage temizliği.** Public URL profil alanından kaldırılsa da eski dosya bucket'ta kalır; kullanıcı kendi klasörünü manuel silebilir ama otomatik yaşam döngüsü yok.
 
 Faz 6 yayın öncesi 1, 2, 8, 9, 11 ve 14 mutlaka kapanır. 3, 12, 13 ve 15 izlenebilir borç; acil değil.
+
+---
+
+## 8. b0.0.6 — Arka plan sekmesi sıçraması (30.11.2026)
+
+**Belirti.** Sekme arka plana alınıp geri dönüldüğünde sayfa yenileniyor ve kullanıcı `/waiting`'e atılıyordu.
+
+**Kök neden (üç katman).**
+
+1. `App.tsx` `useI18n()` çağırıyor ve `useEffect` içinde `data-theme/density/reduceMotion` yazıyordu. `useI18n` modül seviyesinde `useSyncExternalStore` aboneliği kurar; her listener tetiklenmesi App'i yeniden render eder.
+2. `visibilitychange` sonrası gelen React/session senkronu bu abonelikleri yeniden tetikledi; `AuthProvider.hydrate()` yeniden çalıştı, `loading` açıldı, `RequireApproval` karar veremeden `/waiting` göründü.
+3. `SettingsModal` `profile` değişiminde form state'ini sıfırlıyordu — ayrı dosya, Nova'nın alanı; bu kayıt ona devir notudur.
+
+**Çözüm.**
+
+- `src/lib/preferences.ts` (yeni): `initPreferences()` localStorage'ı bir kez okur, `<html>` dataset ve `lang`'i doğrudan yazar. State yok, abonelik yok, listener yok. `readLanguage()` ve `vyrara.language` anahtarı da burada; `useI18n` ile kopya yok.
+- `src/App.tsx`: `useI18n()` çağrısı ve tema effect'i kalktı; `initPreferences()` modül seviyesinde tek kez çağrılır. StrictMode çift render'ı ve `visibilitychange` tekrarları etkisiz.
+- `src/hooks/useI18n.ts`: `apply()` aynı değerde listener tetiklemez; `<html lang>` yalnızca burada güncellenir (bootstrap ile aynı değer, çakışma yok); `getSnapshot` referansı sabit.
+- `src/context/AuthProvider.tsx`: `lastHydratedIdRef` ile aynı kullanıcı id'sinde `readProfile` yapılmaz; uçuştaki ilk okuma beklenir, sonra yalnızca `setLoading(false)`. `TOKEN_REFRESHED` / `USER_UPDATED` loading'i açmaz (korundu). `visibilitychange` için ek kurulum yok — sorun gereksiz re-render'dı. `refreshProfile` artık kullanıcı id'sine bağlı, token yenilemesinde sabit kalır.
+- `src/components/settings/SettingsModal.tsx` form-state sıfırlaması Nova'da; Kai dokunmadı.
+
+**Sahiplik.** Kai: preferences bootstrap, `App.tsx`, `useI18n`, `AuthProvider`, bu iki doc. Nova: SettingsModal form state. Echo: arka plan sekmesi senaryosunu TR/EN ve dark/light için ölçer. Rex ve Pulse: dokunmadı.
+
+**Doğrulama.** `npx.cmd tsc --noEmit` — hata yok. Görsel/oturum doğrulaması Echo'da.

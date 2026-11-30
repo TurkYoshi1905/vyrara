@@ -1,9 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { dictionaries } from '@/i18n'
 import type { Language, TranslationKey } from '@/i18n'
-
-const STORAGE_KEY = 'vyrara.language'
-const DEFAULT_LANGUAGE: Language = 'tr'
+import { LANGUAGE_STORAGE_KEY, readLanguage } from '@/lib/preferences'
 
 export interface UseI18nResult {
   t: (key: TranslationKey) => string
@@ -11,16 +9,8 @@ export interface UseI18nResult {
   setLanguage: (language: Language) => void
 }
 
-function readLanguage(): Language {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    return stored === 'tr' || stored === 'en' ? stored : DEFAULT_LANGUAGE
-  } catch {
-    return DEFAULT_LANGUAGE
-  }
-}
-
 // Tek kaynak: 11 ayrı hook örneği olsa bile dil ve <html lang> birlikte değişir.
+// Anahtar ve varsayılan değer preferences bootstrap katmanında; burada kopya yok.
 let current = readLanguage()
 const listeners = new Set<() => void>()
 
@@ -34,10 +24,14 @@ function getSnapshot() {
 }
 
 function apply(next: Language) {
-  current = next
+  // <html lang> burada güncellenir. initPreferences aynı değeri zaten yazar;
+  // eşitse listener tetikleme — aksi halde her abonent gereksiz render alır.
   document.documentElement.lang = next
+  if (next === current) return
+
+  current = next
   try {
-    window.localStorage.setItem(STORAGE_KEY, next)
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
   } catch {
     // Özel modda depolama yazılamaz; oturum içinde çalışmaya devam eder.
   }

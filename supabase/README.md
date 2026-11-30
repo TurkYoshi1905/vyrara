@@ -1,4 +1,4 @@
-# Supabase kurulumu — Vyrara b0.0.5
+# Supabase kurulumu — Vyrara b0.0.6
 
 ## 1. Şemayı yükle
 
@@ -73,9 +73,13 @@ category_id, name, topic, kind, position` alanlarını seçmelidir; kategori bil
   okunur (`avatars_public_read`). Yazma/güncelleme/silme ise `storage.objects` RLS ile yalnızca
   oturum açmış kullanıcının kendi klasörüne (`<auth.uid()>/...`) izin verir; istemci kontrolü
   güvenlik değildir, zorunlu kural budur.
-- Yüklemeden önce görseli tarayıcıda yeniden boyutlandırıp sıkıştırın (örn. 256×256 WebP); hem
-  5 MB sınırına takılmaz hem bant genişliği tasarruf edilir. Dönen public URL `profiles.avatar_url`
-  alanına yazılır.
+- Yüklemeden önce görsel tarayıcıda Canvas ile merkezden kırpılır ve WebP (kalite 0.86) olarak
+  kodlanır: banner **17:6 → 1360×480**, avatar **1:1 → 512×512** (Discord ölçüleri). Böylece resim
+  profilde tam sığar, 5 MB sınırına takılmaz ve bant genişliği tasarruf edilir. Dosya yolu
+  `<auth.uid()>/{avatar|banner}-{timestamp|uuid}.webp` olur; WebP zaten bucket'ın izinli
+  MIME'larındandır. Kırpma/kodlama başarısızsa orijinal dosyaya düşülmez, net hata gösterilir.
+- Dönen public URL `prefix === 'avatar'` ise `profiles.avatar_url`, `prefix === 'banner'` ise
+  `profiles.banner_url` alanına yazılır; güncelleme sonrası `refreshProfile()` çağrılır.
 - Profil değişiklikleri polling ile değil Realtime ile gelir: `public.profiles` de
   `supabase_realtime` publication'ındadır. `postgres_changes` aboneliği ile `UPDATE` olayları anında
   arayüze yansır (okuma politikası `profiles_select_public` olmadan olay gelmez).

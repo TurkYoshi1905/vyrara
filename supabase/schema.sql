@@ -1,4 +1,4 @@
--- Vyrara — Supabase şeması (Faz 0-2: auth, tester onayı, sohbet, arkadaşlık/DM ve davetler)
+-- Vyrara — Supabase şeması b0.0.6 (Faz 0-2: auth, tester onayı, sohbet, arkadaşlık/DM ve davetler)
 --
 -- Kurulum: Supabase Dashboard > SQL Editor > New query > bu dosyanın içeriğini yapıştır > Run.
 -- Tek seferde çalışır; tekrar çalıştırmak güvenlidir (if not exists / drop ... if exists).

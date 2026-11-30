@@ -466,17 +466,33 @@
   background: var(--bg-elevated);
 }
 
+/* İki satır: üst kimlik, alt dört eylem. Satırlar 1px kenarla ayrılmaz. */
 .user-panel__identity {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 4px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 2px;
+}
+
+.user-panel__avatar-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  padding: 0;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-primary);
-  text-align: left;
+  cursor: pointer;
+  transition: background 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .user-panel__avatar-button:hover {
+    background: var(--bg-surface);
+  }
 }
 
 .user-panel__avatar,
@@ -502,6 +518,23 @@
   line-height: 1.25;
 }
 
+.user-panel__names {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .user-panel__names:hover strong {
+    color: var(--accent-electric);
+  }
+}
+
 .user-panel__names strong,
 .member-row__names strong {
   overflow: hidden;
@@ -509,6 +542,10 @@
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.user-panel__names strong {
+  transition: color 160ms var(--ease);
 }
 
 .user-panel__names small,
@@ -531,17 +568,23 @@
   white-space: nowrap;
 }
 
-.user-panel__caret {
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--text-muted);
-}
-
 .user-panel__actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 6px;
+}
+
+/* Dört eylem de 44 × 44px: dokunma hedefi görsel kutuyla aynı. */
+.user-panel__actions .icon-button {
+  width: 44px;
+  height: 44px;
+  max-width: 44px;
+}
+
+.user-panel__actions .icon-button::after {
+  inset: 0;
 }
 
 .icon-button {
@@ -659,15 +702,15 @@
   border-radius: 50%;
   background: var(--status-color);
   color: var(--bg-elevated);
-  font-size: 6px;
+  font-size: 7px;
   line-height: 1;
 }
 
 .member-row__dot {
   right: -4px;
   bottom: -3px;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   border-color: var(--bg-surface);
   color: var(--bg-surface);
 }
@@ -879,14 +922,15 @@
 }
 
 .message {
+  position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-left: 1px solid var(--accent-acid);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
+  transition: background 160ms var(--ease);
 }
 
 @media (hover: hover) {
@@ -895,19 +939,19 @@
   }
 
   .message.is-own:hover {
-    background: color-mix(in srgb, var(--accent-electric) 5%, var(--bg-elevated));
+    background: color-mix(in srgb, var(--accent-electric) 6%, var(--bg-elevated));
   }
 }
 
+/* Kendi mesajında ince mavi kenar; asit yeşili yalnızca aktif kanalda. */
 .message.is-own {
   border-color: var(--border-strong);
-  border-left-color: var(--accent-electric);
   background: var(--bg-elevated);
   box-shadow: inset 2px 0 0 var(--accent-electric);
 }
 
 .message.is-grouped {
-  margin-top: -6px;
+  margin-top: -9px;
   padding-top: 2px;
   padding-bottom: 2px;
   border-top-color: transparent;
@@ -915,6 +959,34 @@
 
 .message.is-grouped .message__avatar {
   visibility: hidden;
+}
+
+/* Gruplanan satırda avatar yerine gutter'da zaman belirir. */
+.message__hover-time {
+  position: absolute;
+  top: 2px;
+  left: 12px;
+  width: 40px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  line-height: 36px;
+  text-align: center;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .message.is-grouped:hover .message__hover-time,
+  .message.is-grouped:focus-within .message__hover-time {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .message__hover-time {
+    opacity: 1;
+  }
 }
 
 .message__avatar {
@@ -971,18 +1043,22 @@
   font-family: var(--font-display);
   font-size: 10px;
   color: var(--text-muted);
+  transition:
+    opacity 160ms var(--ease),
+    color 160ms var(--ease);
 }
 
 /* Fareli cihazda zaman satır hover'da belirir; dokunmatikte daima görünür. */
 @media (hover: hover) {
   .message__meta time {
     opacity: 0;
-    transition: opacity 160ms var(--ease);
   }
 
   .message:hover .message__meta time,
   .message:focus-within .message__meta time {
     opacity: 1;
+    color: var(--text-secondary);
+    font-weight: 600;
   }
 }
 
@@ -1311,11 +1387,30 @@
 }
 
 .member-group__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
   margin: 0 6px 8px;
   font-family: var(--font-display);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.member-group__icon {
+  width: 12px;
+  flex: 0 0 auto;
+  font-size: 9px;
+  text-align: center;
+  color: var(--status-color);
+}
+
+.member-group__count {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0;
   color: var(--text-muted);
 }
 
@@ -1623,6 +1718,18 @@
   min-height: 36px;
 }
 
+[data-density='compact'] .user-panel {
+  padding: 6px 10px;
+}
+
+[data-density='compact'] .user-panel__identity {
+  min-height: 40px;
+}
+
+[data-density='compact'] .user-panel__actions {
+  margin-top: 2px;
+}
+
 [data-density='compact'] .channel-group--spaced {
   margin-top: 4px;
 }
@@ -1751,6 +1858,12 @@
 
   .message.is-grouped {
     margin-top: -6px;
+  }
+
+  .message__hover-time {
+    left: 10px;
+    width: 32px;
+    line-height: 28px;
   }
 
   .emoji-picker__head button,

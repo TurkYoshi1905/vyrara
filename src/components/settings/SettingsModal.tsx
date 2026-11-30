@@ -45,17 +45,26 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
   const [bannerUrl, setBannerUrl] = useState(profile?.banner_url ?? '')
 
+  // Form state'i yalnızca modal açıldığında doldurulur; profil her güncellendiğinde
+  // sıfırlanmaz (Realtime güncellemeleri formu bozmasın).
   useEffect(() => {
     if (!open) return
-    setDisplayName(profile?.display_name ?? '')
-    setStatus(profile?.status ?? 'online')
     setNotice(null)
     setDensity(localStorage.getItem('vyrara.density') === 'compact' ? 'compact' : 'comfortable')
     setReduceMotion(localStorage.getItem('vyrara.reduceMotion') === 'true')
     setTheme(localStorage.getItem('vyrara.theme') === 'light' ? 'light' : 'dark')
+  }, [open])
+
+  const profileId = profile?.id
+  useEffect(() => {
+    if (!open) return
+    setDisplayName(profile?.display_name ?? '')
+    setStatus(profile?.status ?? 'online')
     setAvatarUrl(profile?.avatar_url ?? '')
     setBannerUrl(profile?.banner_url ?? '')
-  }, [open, profile])
+    // Yalnızca kimlik değişiminde doldur; Realtime alan güncellemeleri formu bozmasın.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, profileId])
 
   useEffect(() => {
     document.documentElement.dataset.density = density

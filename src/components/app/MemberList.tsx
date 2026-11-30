@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useI18n } from '@/hooks/useI18n'
-import { statusLabel } from '@/lib/status'
+import { statusIcon, statusLabel } from '@/lib/status'
 import type { MemberStatus, WorkspaceMember } from '@/types/workspace'
 
 interface MemberListProps {
@@ -8,23 +8,32 @@ interface MemberListProps {
   onOpenProfile: (member: WorkspaceMember) => void
 }
 
-const GROUP_KEYS = ['active', 'away', 'offline'] as const
+const GROUP_KEYS = ['online', 'idle', 'dnd', 'invisible'] as const
 type GroupKey = (typeof GROUP_KEYS)[number]
+type GroupIcon = 'fa-circle' | 'fa-circle-half-stroke' | 'fa-circle-minus'
 
-const GROUP_LABELS: Record<GroupKey, string> = {
-  active: 'AKTİF',
-  away: 'UZAKTA',
-  offline: 'ÇEVRİMDIŞI',
+// Kai: sözlüğe status.groupOnline / groupIdle / groupDnd / groupInvisible
+// anahtarları gelince bu düz metin eşlemesi t('...') çağrılarına döner.
+const GROUP_LABELS: Record<GroupKey, { tr: string; en: string }> = {
+  online: { tr: 'ÇEVRİMİÇİ', en: 'ONLINE' },
+  idle: { tr: 'BOŞTA', en: 'IDLE' },
+  dnd: { tr: 'RAHATSIZ ETME', en: 'DO NOT DISTURB' },
+  invisible: { tr: 'GÖRÜNMEZ', en: 'INVISIBLE' },
+}
+
+const GROUP_ICONS: Record<GroupKey, GroupIcon> = {
+  online: 'fa-circle',
+  idle: 'fa-circle-half-stroke',
+  dnd: 'fa-circle-minus',
+  invisible: 'fa-circle',
 }
 
 function groupOf(status: MemberStatus): GroupKey {
-  if (status === 'online') return 'active'
-  if (status === 'idle' || status === 'dnd') return 'away'
-  return 'offline'
+  return status
 }
 
 export function MemberList({ members, onOpenProfile }: MemberListProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const [query, setQuery] = useState('')
 
   const normalized = query.trim().toLocaleLowerCase('tr')
@@ -36,7 +45,12 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
       )
     : members
 
-  const groups: Record<GroupKey, WorkspaceMember[]> = { active: [], away: [], offline: [] }
+  const groups: Record<GroupKey, WorkspaceMember[]> = {
+    online: [],
+    idle: [],
+    dnd: [],
+    invisible: [],
+  }
   for (const member of visible) groups[groupOf(member.status)]?.push(member)
 
   return (
@@ -61,9 +75,14 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
           const group = groups[key]
           if (group.length === 0) return null
           return (
-            <section key={key} className="member-group">
+            <section key={key} className={`member-group member-group--${key}`}>
               <h3 className="member-group__title">
-                {GROUP_LABELS[key]} — {group.length}
+                <i
+                  className={`fa-solid ${GROUP_ICONS[key]} member-group__icon status-${key}`}
+                  aria-hidden="true"
+                />
+                <span>{GROUP_LABELS[key][language]}</span>
+                <span className="member-group__count">{group.length}</span>
               </h3>
               {group.map((member) => (
                 <button
@@ -76,7 +95,9 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
                   <span className={`member-row__avatar status-${member.status}`}>
                     {member.display_name.slice(0, 1).toUpperCase()}
                     <i
-                      className={`fa-solid fa-circle member-row__dot status-${member.status}`}
+                      className={`fa-solid ${statusIcon(
+                        member.status,
+                      )} member-row__dot status-${member.status}`}
                       aria-hidden="true"
                     />
                   </span>

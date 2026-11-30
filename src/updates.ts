@@ -9,6 +9,23 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: 'b0.0.6',
+    date: '2026-11-30',
+    phase: 'beta',
+    title: 'Discord aşinalığı ve kalıcılık',
+    notes: [
+      'Üye listesi Discord’un dört durumuna göre gruplanıyor: ÇEVRİMİÇİ / BOŞTA / RAHATSIZ ETME / GÖRÜNMEZ.',
+      'Kullanıcı paneli iki satırlık Discord düzenine kavuştu; durum rozeti avatarın dışına taşındı.',
+      'Mesaj listesi ve arka plan yeniden düzenlendi: hover, mesaj gruplama ve kendi mesajı vurgusu.',
+      'DM sayfası arayüzü cilalandı; sohbet ve arkadaş ekleme akışı tekerde kaldı.',
+      'Banner ve avatar yüklemeleri 17:6 / 1:1 merkez kırpmayla WebP olarak kaydediliyor; profilimize doğru yansıyor.',
+      'Kritik düzeltme: sekme arka planda iken yenilenme/işaretleme sorununun kök nedeni giderildi (preferences bootstrap, kararlı i18n snapshot, hydrate guard).',
+      'Ayarlar form state’inin gereksiz sıfırlanması düzeltildi.',
+      'TR/EN ve Siyah/Beyaz tercihleri tek kaynaktan okunuyor; sayfa yenilenince korunuyor.',
+      'QA: dört durum grubu ve sekme arka plan senaryosu ölçüldü.',
+    ],
+  },
+  {
     version: 'b0.0.5',
     date: '2026-11-29',
     phase: 'beta',

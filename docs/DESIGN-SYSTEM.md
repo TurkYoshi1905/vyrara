@@ -1,14 +1,15 @@
 # Vyrara Tasarım Sistemi
 
-> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim, b0.0.5 cila paketi yayında · 29.11.2026 (`src/version.ts` → `RELEASE_DATE`)
+> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim · b0.0.6 / 30.11.2026 (`src/version.ts` → `APP_VERSION`, `RELEASE_DATE`) · görsel karar kaydı §11
 > Kısa tanım: Koyu zemin varsayılan, açık tema aynı token'larla tersinir; elektrik mavisi eylem, asit yeşili nabız. Mor yok, "AI kokusu" yok.
-> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.5**
+> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.6**
 
 Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shell.css`,
 `workspace.css`, `overlay.css` ve `src/components/BrandMark.tsx` içindeki kararları kayda geçirir;
 drawer, modaller ve mesaj akışı da aynı kurallara bağlıdır. b0.0.5 ile DM sayfası, dosya
 yükleme alanı, açık tema, dil seçimi, mesaj gruplaması ve profil modalı aynı çerçeveye oturur
-(§10). Metin sözleşmesi `src/i18n/*` ve `src/hooks/useI18n.ts` üzerinden Kai'de durur.
+(§10). b0.0.6 üye listesi durum gruplarını, kullanıcı panelini ve mesaj satırı estetiğini
+§11'de kaydeder. Metin sözleşmesi `src/i18n/*` ve `src/hooks/useI18n.ts` üzerinden Kai'de durur.
 
 ---
 
@@ -336,6 +337,57 @@ Aynı yazarın art arda gelen mesajları gruplanır: ilk satırda ad + zaman, de
 Koyu tema varsayılan, açık tema §1'deki token inversiyonu; geçişte renk/kenar 160ms içinde döner, layout zıplaması olmaz. Dil TR/EN'dir; kullanıcıya iki dil kendi adıyla görünür (`Türkçe` / `English`). Seçimler kök elemana `data-theme` ve `lang` olarak yansır, tarayıcıda saklanır. Arayüzde gömülü metin yoktur: tüm metinler `t('alan.anahtar')` ile gelir; çeviriler kısa, somut ve iki dilde eşit anahtarlara sahiptir (bkz. `src/i18n/`).
 
 Polling kaldırıldı: onay ve profil değişiklikleri Realtime ile gelir. Bekleme durumunda ilerleme çubuğu "belirsiz ilerleme" olarak kalır; sahte yüzde gösterilmez. "Durumu yenile" düğmesi `fa-rotate` ile manuel kontrol olarak durur, otomatik zamanlayıcı gizlenmez ama görsel nabız üretmez.
+
+---
+
+## 11. b0.0.6 görsel kararları — 30.11.2026
+
+> Sürüm ve tarih `src/version.ts` kaynağından gelir (b0.0.6 / 2026-11-30, Pulse). Bu bölüm o
+> sürümün çalışma alanı görsel kararlarını kaydeder.
+
+### Dört durum grubu
+
+- Discord 2026 durum modeli: **Online** (yeşil), **Idle** (sarı), **Do Not Disturb** (kırmızı),
+  **Invisible** (gri). Üye listesi `online / idle / dnd / invisible` diye dört gruba ayrılır;
+  "uzakta" ve "çevrimdışı" kovası kaldırılır. `groupOf()` doğrudan `member.status` döndürür.
+- Grup başlığı: büyük harf, Space Grotesk 10px / 600 / 0.14em, solda grup ikonu, sağda sayaç.
+  İkonlar `fa-circle`, `fa-circle-half-stroke`, `fa-circle-minus`, `fa-circle` (gri). Renk
+  `--status-*` token'larından gelir; başlığa mor veya gradyan karışmaz.
+- Başlıklar TR/EN üretimi `useI18n().language` üzerinden yapılır. Kai sözlüğe
+  `status.groupOnline / groupIdle / groupDnd / groupInvisible` anahtarlarını eklediğinde düz
+  metin eşlemesi `t()` çağrılarına döner; gömülü metin kalıcı olmaz.
+- Arama dört grubun tamamını filtreler; eşleşme olmayan grubun başlığı gizlenir, boş sonuç
+  `t('shell.noMembers')` ile söylenir.
+
+### Kullanıcı paneli
+
+- İki satır: üstte 44 × 44px avatar tetikleyicisi (durum rozeti sağ altta, 2px
+  `--bg-elevated` halka), yanında görünen ad ve `@kullanıcı`; altta dört 44px eylem —
+  arkadaşlar, DM, ayarlar, çıkış. Durum menüsü avatar tetikleyicisine bağlıdır.
+- Rozet `--status-online / idle / dnd / invisible` renklerini kullanır; hover eylem ikonları
+  `--accent-electric`, çıkış `--danger`. Caret, id-badge ikonu ve beşinci eylem kaldırıldı.
+- Profil açma kimlik satırındaki ad düğmesinden, DM `/dm` rotasından yürür; ilgili tüm ikonlar
+  `aria-label`/`title` taşır, dekoratif ikonlar `aria-hidden`.
+
+### Mesaj akışı ve kapak
+
+- Kanal akışı `--bg-base` (`#0B0E12`), mesaj satırı `--bg-surface` (`#12161C`); açık temada
+  aynı token inversiyonu geçerli, bileşene hex yazılmaz.
+- Kendi mesajında 2px iç mavi kenar (`inset 2px 0 0 var(--accent-electric)`). Asit yeşili
+  yalnızca aktif kanal çizgisi ve CANLI rozetinde kalır; mesaj kenarından çekildi.
+- Aynı yazarın art arda mesajları gruplanır: avatar gizli, ad/zaman yalnızca ilk satırda,
+  devam satırlarında zaman gutter'da hover ile belirginleşir. Hover zemin `--bg-elevated`,
+  kendi mesajında mavi tonlu; gizli düğme yığını ve gölge patlaması yok.
+- Profil kapak görseli 17:6 (680 × 240 referansı), `aspect-ratio: 17 / 6`; sabit piksel
+  yükseklik kullanılmaz. Avatar daire, kutular keskin kalır.
+- `data-density='compact'`, `data-theme='light'` ve `data-reduce-motion='true'` aynı kurallara
+  bağlıdır. 768 ve 420px kırılmalarında 44px dokunma hedefi, 1px kenar ve güvenli alan
+  (`env(safe-area-inset-*)`) korunur.
+
+### Devir notu
+
+- `SettingsModal` form state'i her `profile` değişiminde sıfırlanıyor. Dosya Kai/Nova ortak
+  olduğu için b0.0.6 paketinde dokunulmadı; Kai raporuna devredildi.
 
 ---
 

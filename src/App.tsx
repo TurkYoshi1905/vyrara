@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { initPreferences } from '@/lib/preferences'
 import { GuestOnly, RequireApproval, RequireSession } from '@/routes/guards'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
@@ -9,18 +9,13 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { DevPreviewPage } from '@/pages/DevPreviewPage'
 import { InvitePage } from '@/pages/InvitePage'
 import { DirectMessagesPage } from '@/pages/DirectMessagesPage'
-import { useI18n } from '@/hooks/useI18n'
+
+// Tercihler React ağacından önce bir kez uygulanır. useI18n aboneliği ve tema
+// effect'i buradan kalktı: visibilitychange sonrası App'in yeniden render olması
+// hydrate -> loading -> /waiting zincirini tetiklemesin.
+initPreferences()
 
 export function App() {
-  // Dil ve tema tercihleri her rotada uygulanır; yalnızca Ayarlar'a bağlı değil.
-  useI18n()
-  useEffect(() => {
-    const root = document.documentElement
-    root.dataset.theme = localStorage.getItem('vyrara.theme') ?? 'dark'
-    root.dataset.density = localStorage.getItem('vyrara.density') ?? 'comfortable'
-    root.dataset.reduceMotion = String(localStorage.getItem('vyrara.reduceMotion') === 'true')
-  }, [])
-
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/app" replace />} />

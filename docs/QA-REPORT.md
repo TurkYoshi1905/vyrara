@@ -1,7 +1,85 @@
-# Vyrara QA Raporu — Echo
+# Vyrara QA Raporu — Echo · b0.0.6
 
-Tarih: 2026-11-29 · Güncel sürüm: b0.0.5 (npm `0.0.5-beta`) · Vyrara Labs · Beta
-Önceki kayıtlar: b0.0.1 · b0.1.0 · b0.0.2 · b0.0.3 · b0.0.4 — hepsi geçmiş, aşağıda korunuyor.
+Tarih: 2026-11-30 · Güncel sürüm: b0.0.6 (npm `0.0.6-beta`) · Vyrara Labs · Beta
+Önceki kayıtlar: b0.0.5 · b0.0.4 · b0.0.3 · b0.0.2 · b0.0.1 · b0.1.0 (geçmiş Faz 2 kaydı) — hepsi geçmiş, aşağıda korunuyor.
+
+## b0.0.6 / Discord aşinalığı ve kalıcılık — 2026-11-30
+
+Güncel sürüm **b0.0.6**, npm meta `0.0.6-beta`. `version.ts:2,8,11` → `APP_VERSION='b0.0.6'`, `RELEASE_DATE='2026-11-30'`, `PHASE='beta'`, `VERSION_LABEL='b0.0.6 · Beta'`; `updates.ts:11-27` en üstte "Discord aşinalığı ve kalıcılık" kaydı, **9 madde**. `package.json:4` `0.0.6-beta`, `README.md:11,126` b0.0.6 / 30.11.2026. Bu bölüm raporun en üstüne eklendi; b0.0.5 ve eski kayıtlar geçmiş olarak duruyor. Okunan kaynaklar: `lib/preferences.ts`, `App.tsx`, `hooks/useI18n.ts`, `context/AuthProvider.tsx`, `components/settings/SettingsModal.tsx`, `components/app/{MemberList,ChannelSidebar,ChatPanel}.tsx`, `lib/storage.ts`, `lib/status.ts`, `components/ui/AvatarUpload.tsx`, `version.ts`, `updates.ts`, `styles/*.css`.
+
+**Özet: 14 kontrol geçti / 3 bulgu kaynakta doğrulanıp kapatıldı / 7 açık / 0 kritik.** "Çalışıyor" benim için yeterli değil: hangi sekme durumunda, hangi dilde, hangi temada çalıştığını sordum. Sekme yenilenme zincirinin kök nedeni kodda kesildi; üç ayrı katmanda (bootstrap / hydrate / form state) doğruladım. Yine de iki sekme arası canlı dil senkronu, gerçek kullanıcıyla upload–Realtime E2E, fiziksel mobil, 500 kB paket ve üretim deploy'u açık. Derleme sayıları ana oturumdan geldi; `dist/`'e yazmamak için build'i tekrar çalıştırmadım.
+
+### Ölçülen ve doğrulanan (kaynak)
+
+- **Sürüm tek kaynak.** `version.ts` → `updates.ts` → `README.md` → npm `0.0.6-beta`, tarih `2026-11-30`. Bu turda yeni bir çelişen sürüm kaydı görmedim; **tek istisna** `docs/AGENTS.md:7,93` hâlâ "Sürüm b0.0.5 / npm 0.0.5-beta" diyor — Kai/Pulse'a not (aşağıda açık madde 7). Kaynak dosyaların kendisi tutarlı.
+- **Sekme yenilenme — kök neden.** Eski zincir: `App.tsx` içinde `useI18n()` + `useEffect(dataset)` → her yeniden render / `visibilitychange` tercihleri yeniden yazıyor → `onAuthStateChange` → `hydrate` → `loading=true` → `/waiting` görünüp `/app`'e sıçrama. Şimdi `src/lib/preferences.ts:28-51` `initPreferences()` **bir kez**, React state'i/abonelik/listener olmadan localStorage'ı okuyup `data-theme`, `data-density`, `data-reduceMotion`, `lang` değerlerini DOM'a yazıyor; `App.tsx:2,13-16` bunu **modül seviyesinde** çağırıyor. Yorum satırı `:13-15` bu kararı açıkça yazıyor.
+- **i18n snapshot kararlı.** `useI18n.ts:14,22-41` tek modül `current` + `useSyncExternalStore`; `apply()` `:29-30` önce `<html lang>`'i yazar, **`next === current` ise geri döner** — aynı dilde 11 hook örneği gereksiz render almaz. `setLanguage` `:45-47` de aynı eşitlik kontrolünü yapıyor. Anahtar ve varsayılan `preferences.ts:6-19`'da; kopya yok.
+- **Hydrate guard.** `AuthProvider.tsx:33-66` `hydrationRef`, `lastHydratedIdRef`, `hydrationPendingRef` üçlüsü: aynı kullanıcı id'sinde `setSession`/`readProfile` **tekrar edilmiyor**, devam eden ilk okuma bekleniyor ve yalnızca `loading` kapatılıyor (`:47-51`). `TOKEN_REFRESHED` / `USER_UPDATED` dalı `:87-91` loading'i açmadan session'ı güncelliyor. `:103-122` `profiles` UPDATE Realtime aboneliği `id=eq.<user>` filtreli, cleanup'da `removeChannel`.
+- **Form state guard.** `SettingsModal.tsx:48-67` iki effect de `if (!open) return` ile başlıyor; profil alanları **yalnızca modal açılışında ve `profileId` değişiminde** dolduruluyor (`:58-67` eslint disable yorumu kasıtlı). Realtime alan güncellemeleri açık formu ezmiyor. `:75-81` tercih yazımı da yalnızca `open === true` iken yapılıyor — b0.1.0 regresyonu dönmedi.
+- **Dört durum grubu.** `MemberList.tsx:11-33` `GROUP_KEYS = online/idle/dnd/invisible`, `groupOf()` kimlik eşlemesi; `GROUP_LABELS` TR/EN karşılıkları **ÇEVRİMİÇİ / BOŞTA / RAHATSIZ ETME / GÖRÜNMEZ** (EN: ONLINE / IDLE / DO NOT DISTURB / INVISIBLE). Sayaç `:60` (toplam) ve `:85` (grup bazlı); boş grup atlanıyor (`:76`). `status.ts:3-16` `STATUS_OPTIONS` ikon/etiket için tek kaynak. Discord resmi dört durum (Çevrimiçi / Boşta / Rahatsız Etmeyin / Görünmez) web'den doğrulandı; eşleme birebir. Küçük borç: grup başlıkları hâlâ düz metin, `MemberList.tsx:15-16`'da Kai'nin `t('status.group*')` TODO'su duruyor.
+- **Arayüz cilası.** Kullanıcı satırı iki satırlık Discord düzeni: `MemberList.tsx:104-107` `strong` görünen ad + `small` `@kullanıcı`; durum rozeti avatarın **dışında** `:97-103` (`member-row__dot`) ve avatar harfi `:96`. Mesaj listesi `ChatPanel.tsx:183-206`: aynı yazar `is-grouped` (avatar gizli, `aria-hidden`, hover'da saat), kendi mesajı `is-own`; `workspace.css:937-981` hover/gruplama/kendi mesajı stilleri, `overlay.css:1500-1503` DM'de `is-own` mavi kenar, `overlay.css:1043` kapak 17:6 yorumu. DM sayfası aynı dilde cilalandı.
+- **Görsel yükleme hattı.** `storage.ts:11-16` hedefler banner **1360×480 (17:6)** ve avatar **512×512**, WebP quality **0.86**; `:18-25` MIME + 5 MB doğrulaması; `:29-51` `createImageBitmap` başarısızsa `Image` + object URL fallback (her iki yolda `revokeObjectURL`); `:59-74` `toBlob('image/webp', 0.86)` blob tipi WebP değilse **reddeder — orijinale düşme yok**; `:77-108` merkezden cover kırpma, `finally` içinde `source.close()`; `:110-128` `<uid>/<prefix>-<uuid>.webp` yolu, public URL. `AvatarUpload.tsx:40-65` yükleme **öncesi** kırpılmış görselin önizlemesi, `:26-38` object URL sızıntısı temizliği, `:107-111` hata `role="alert"`. Public URL `SettingsModal.tsx:116-132` ile `profiles.avatar_url` / `banner_url` alanlarına yazılıyor, `refreshProfile()` + `profiles` Realtime aboneliği arayüze yansıyor.
+- **Derleme.** `npx tsc --noEmit` temiz; `npm run build` **114 modül**; `npm run lint` temiz. 500 kB chunk uyarısı hâlâ bilgilendirme, hata değil (açık madde 3).
+- **Canlı şema / storage.** MCP tarafında `avatars` bucket, owner-only RLS ve `profiles` realtime publication b0.0.5'te zaten uyguluydu; **bu turda yeni migration yok**, şema ile kaynak tutarlı. Bu yüzden "migration yapıldı" demiyorum.
+
+### Geçenler (b0.0.6)
+
+1. Sürüm kimliği ve tarih tek kaynak: `b0.0.6` / `2026-11-30` / npm `0.0.6-beta`, `updates.ts` 9 madde.
+2. Tercih bootstrap'i React ağacının dışına taşındı (`preferences.ts:28-51`), `App.tsx:16` modül seviyesinde tek çağrı.
+3. `useI18n.apply()` yalnızca gerçek dil değişiminde aboneleri tetikliyor; aynı dilde `<html lang>` yazımı render üretmiyor.
+4. `AuthProvider` aynı kullanıcı id'sinde yeniden hydrate etmiyor; bekleyen ilk okumayı await edip `loading`'i kapatıyor.
+5. `TOKEN_REFRESHED` / `USER_UPDATED` olayları `loading`'i yeniden açmıyor; F5/sekme dönüşünde `/waiting` sıçraması kodda kesildi.
+6. `SettingsModal` form state'i modal açılışında ve profil id değişiminde dolduruluyor; Realtime alan güncellemeleri yazdığın metni bozmuyor.
+7. Tercihler (dil + tema + yoğunluk + hareket) tek kaynaktan okunuyor; kapalı modalda varsayılan yazma yok.
+8. Üye listesi dört Discord durumuna göre gruplanıyor; TR/EN grup başlıkları ve grup sayaçları var.
+9. Arama `toLocaleLowerCase('tr')` ile hem görünen adı hem kullanıcı adını eşleştiriyor; filtre sonrası gruplar ve sayaçlar yeniden hesaplanıyor.
+10. Kullanıcı paneli iki satırlık düzen; durum rozeti avatar dışında, ikon/renk `status.ts` + `status-*` sınıflarından geliyor.
+11. Mesaj listesi hover / grouped / `is-own` vurgusu ve DM mavi kenar cilası yerinde.
+12. Avatar ve banner Canvas ile hedef orana merkezden kırpılıyor (1:1 / 17:6), WebP 0.86 olarak kodlanıyor.
+13. Yükleme öncesi önizleme ve object URL temizliği var; hata durumunda orijinal dosyaya düşme yok, net hata mesajı gösteriliyor.
+14. Tip kontrolü, build (114 modül) ve lint temiz; yeni migration gerekmedi.
+
+### Kapatılan bulgular (b0.0.6) — kaynak doğrulaması
+
+Üç bulguyu "düzeltildi" bildirimine değil, satır satır kodu okuyarak kapattım:
+
+1. **Sekme yeniden render → hydrate zinciri — KAPANDI (Kai).** Önce: `useI18n()` aboneliği ve `useEffect(dataset)` `App` içindeydi; her render tercihleri yeniden yazıyor, oturum akışını tetikliyordu. Şimdi: `preferences.ts:28-51` state'siz/bootstrap, `App.tsx:16` modül seviyesi çağrı, `useI18n.ts:30` eşitlik guard'ı. Üç kapı birlikte kapalı; tek başına hiçbiri yetmezdi.
+2. **Aynı kullanıcıda yeniden okuma / loading açılması — KAPANDI (Kai).** Önce: `onAuthStateChange` her olayda `setLoading(true)` + `hydrate()` çağırıyordu. Şimdi: `AuthProvider.tsx:47-51` id eşitliği + `hydrationPendingRef` await, `:87-91` token/user olayları loading'siz. Kodda `/waiting` sıçramasına giden yol kalmadı.
+3. **Açık formun Realtime ile sıfırlanması — KAPANDI (Nova devri tamam).** Önce: `profile` her güncellendiğinde alanlar `profile.*` ile eziliyordu. Şimdi: `SettingsModal.tsx:58-67` `[open, profileId]` bağımlılığı; aynı oturumda form korunuyor, farklı kullanıcıda sıfırlanması beklenen davranış.
+
+Doğrulama düzeyi net olsun: **bunlar kaynak doğrulamasıdır.** `updates.ts:25` "QA: ... sekme arka plan senaryosu ölçüldü" diyor; ben bu turda tarayıcı ölçümü yapmadım. AGENTS.md'deki b0.0.6 senaryosu (sekmeyi arka plana alıp dönüş; **TR/EN × dark/light** tekrarı) hâlâ masaüstü tarayıcıda 4 kombinasyonla tekrarlanmalı — ölçümü gördüm demeden imza atmıyorum.
+
+### Açık / Faz 6'ya devredilenler
+
+1. **Gerçek kullanıcıyla Storage upload + Realtime E2E ölçülmedi.** Kırpma/WebP kodu ve canlı bucket/policy doğru; 5 MB üstü red, MIME dışı dosya, public URL'nin tarayıcıda açılması, başkasının klasörüne yazma denemesi ve iki oturumda `profiles.avatar_url/banner_url` Realtime yansıması gerçek oturumda ölçülmedi. Geçmiş signup **429** kotası engeli korunuyor.
+2. **Fiziksel mobil cihaz ölçümü yok.** 375px/320px gerçek cihazda dört grup başlığı, iki satırlık üye paneli, 44px dokunma hedefleri ve 1180px altında gizlenen üye kolonunun `aria-pressed=true` kalması bakılmadı. Kod/CSS düzeyinde doğrulama var, cihaz yok.
+3. **500 kB chunk uyarısı.** 114 modül, tek JS paketi büyümeye devam ediyor; kod bölme yok, ilk yükleme süresi ölçülmedi. Uyarı hata değil ama b0.0.2'den beri taşınıyor (Pulse + Nova).
+4. **Vercel production doğrulaması.** b0.0.6 paketi üretimde ölçülmedi; SPA rewrite/env zinciri önceki sürümlerden korunuyor ama yeni deploy'un b0.0.6 kodunu taşıdığı tekrar kontrol edilmeli (Pulse).
+5. **İki sekme arası canlı dil senkronu yok — yeni bulgu.** `useI18n.ts` `storage` olayı dinlemiyor; A sekmesinde EN seçilince B sekmesi yenilenene kadar eski snapshot'ı gösteriyor. Aynı dilde `apply()` guard'ı doğru çalışıyor ama bu, "diğer sekmeye yansımaz" anlamına geliyor. Yenileme sonrası doğru; canlı senkron isteniyorsa Kai'ye `storage` listener + guard'lı `apply()` işi. Küçük ama gerçek tutarsızlık.
+6. **Grup başlıkları sözlükte değil — küçük borç.** `MemberList.tsx:17-22` `GROUP_LABELS` düz metin; `GROUP_KEYS` dörtlüsü doğru ama yeni metinler için i18n kontratına (`keyof typeof tr`) girmez. Kai TODO'su duruyor; iki dilde ekran taramasında `@` ön eki ve düz metin avı tekrarlanmalı.
+7. **Doküman sürüm çelişkisi — yeni bulgu.** `version.ts` / `updates.ts` / `README.md` / `package.json` b0.0.6 iken `docs/AGENTS.md:7,93` hâlâ "Sürüm b0.0.5 / 29.11.2026 · npm 0.0.5-beta" ve "dördü de b0.0.5" diyor. Kod doğru, karar kaydı b0.0.6'dan bahsediyor ama sürüm satırı eski — Kai/Pulse, AGENTS.md'yi b0.0.6'ya çekmeli. Bu dosya benim sahipliğimde değil; dokunmadım.
+
+### Kenar durumları (b0.0.6)
+
+1. **Aynı sekmeyi arka plana alıp geri dönüş.** Given: oturum açık, `/app`, dil EN, tema light, profil okunmuş. When: sekme arka plana alınır, birkaç saniye sonra geri dönülür (`visibilitychange` / odak). Then: `initPreferences()` yeniden çalışmaz; `hydrate` aynı id'de `setSession`/`readProfile` yapmaz, bekleyen okumayı bekleyip `loading=false` yazar; `/waiting` görünmez, `/app` kalır. **Kaynakta doğrulandı**; 4 kombinasyonluk tarayıcı tekrarı açık (bkz. kapatılan bulgu 3 altındaki not).
+2. **İki sekmede dil değişimi.** Given: A ve B aynı origin, ikisi de TR, A açık. When: A'da 🇬🇧 seçilir; B yenilenir ya da arka plandan döner. Then: B `readLanguage()` ile `localStorage='en'` okur, `<html lang='en'>` ve İngilizce sekmeler görünür; `apply()` eşit değerde listener tetiklemez. B **yenilenmeden** dil değişirse eski snapshot'ta kalır (açık madde 5) — bu senaryo "geçti" değil, "yenilemeyle geçti".
+3. **Banner 17:6 dışı görsel.** Given: 1200×1200 kare PNG seçilir, `prefix='banner'`. When: `cropImage()` çalışır. Then: `scale = max(1360/1200, 480/1200) = 1.133`, `dy = (480-1360)/2 = -440` → üst/alt merkezden kırpılır, çıktı **1360×480 WebP**; gerdirme/boşluk yok. Kaynakta doğrulandı; gerçek yüklemede ölçülmedi.
+4. **5 MB üstü dosya.** Given: 5 MB + 1 byte JPEG. When: `AvatarUpload.handleFile()` → `cropImage()` ilk satırda `validateImage()`. Then: "Dosya en fazla 5 MB olabilir." fırlatılır, `role="alert"` görünür, `busy` kapanır, `input.value=''`; bucket `5242880` ikinci kapı. Tam 5 MB geçer (`>` karşılaştırması, `storage.ts:22`).
+5. **WebP dönüşüm hatası.** Given: tarayıcı `toBlob('image/webp')` yerine PNG döndürüyor ya da `createImageBitmap` görseli reddediyor. When: kırpma/encode çalışır. Then: ilk durumda `blob.type !== 'image/webp'` → "Görsel WebP olarak kodlanamadı."; ikinci durumda `Image` fallback devreye girer, o da başarısızsa "Görsel okunamadı…". **Orijinal dosyaya düşme yok**, geçici object URL revoke edilir, profil `UPDATE` çağrısına gidilmez.
+6. **Profil Realtime güncellemesi açık formu bozuyor mu.** Given: Ayarlar → Profil açık, "Görünen ad" alanına yarım metin yazıldı, henüz kaydetmedi. When: başka oturumdan `profiles` UPDATE gelir (status/bio/avatar), `AuthProvider.readProfile()` yeni profili set eder. Then: `profileId` aynı olduğu için `SettingsModal.tsx:58-67` effect tetiklenmez; yazılan metin, seçili durum ve önizleme **korunur**. Farklı kullanıcıya geçişte (id değişimi) sıfırlanması beklenir. İki oturumlu canlı ölçüm açık.
+7. **Token yenilemesi sırasında ekran.** Given: `/app` açık, `TOKEN_REFRESHED` olayı gelir (session nesnesi değişir, user id aynı). When: `onAuthStateChange` çalışır. Then: `:87-91` `setSession(current)` + `readProfile(id)`, **`setLoading(true)` yok**, hydrate guard'ına girilmez → loading ekranı yanıp sönmez.
+8. **Arama grup adıyla eşleşmiyor.** Given: dört grup dolu, arama kutusuna `BOŞTA` yazılır. When: `MemberList` filtreler. Then: arama yalnızca `display_name` / `username` üzerinde `toLocaleLowerCase('tr')` ile çalışır (`MemberList.tsx:39-46`); grup başlığı eşleşmediği için sonuç yok, "Üye bulunamadı" notu düşer. Küçük UX beklenti farkı — kayıtlı, düzeltme gerekmiyor ama bilinmeli.
+9. **Yükleme sonrası önizleme temizliği.** Given: önizleme object URL'i gösteriliyor, upload sırada. When: public URL döner, `onUploaded(url)` + `refreshProfile()` çalışır. Then: `releasePreview()` önizlemeyi revoke eder, `value` kalıcı public URL'e geçer; hata durumunda da `finally`/`catch` aynı temizliği yapar, sızan URL kalmaz.
+10. **EN oturumda grup başlıkları.** Given: dil EN, üye listesi görünür. When: gruplar render edilir. Then: `GROUP_LABELS[key].en` → ONLINE / IDLE / DO NOT DISTURB / INVISIBLE; sayaçlar TR ile aynı. Grup başlıkları sözlükte olmadığı için `t()` üzerinden gelmiyor (açık madde 6) — metin doğru ama kontrat dışı.
+11. **Kapalı modalda tercih yazımı.** Given: Ayarlar kapalı, `vyrara.theme='light'`, `density='compact'`. When: oturum yenilenir ya da profil Realtime güncellenir. Then: `SettingsModal` effect'leri `if (!open) return` ile yazmaz; `initPreferences()` localStorage'dan doğru değerleri okur, `data-theme='light'` korunur. b0.1.0 regresyonu geri gelmedi.
+
+### Son söz (b0.0.6)
+
+Sekme arka plana gidip geldiğinde artık üç kapı birden kapalı: tercihler React'e girmeden DOM'a oturuyor, aynı kullanıcı id'sinde profil yeniden okunmuyor, açık form Realtime ile ezilmiyor. Üye listesi Discord'un dört durumuna oturdu, avatar/banner kırpma ve WebP kodlaması "orijinale düşme" kaçışı olmadan çalışıyor; 114 modül, tip kontrolü ve lint temiz, yeni migration yok. Buna karşın "çalışıyor" cümlesini tek ekran için kurmuyorum: TR/EN × dark/light sekme dönüşü matrisini tarayıcıda görmedim, iki sekme arasında dil değişiminin yenilemesiz yansımadığını rapora yazdım, gerçek kullanıcıyla upload/Realtime E2E, fiziksel 375/320px cihaz, 500 kB paket ve Vercel üretim deploy'u duruyor. Kod düzeyinde **geçti** diyorum; "yayına hazır" imzasını gerçek oturum, gerçek cihaz ve üretim deploy'unu gördükten sonra atacağım. Sıradaki sahip: Kai (AGENTS.md sürüm satırı + iki-sekme dil senkronu kararı), Pulse (production doğrulaması), Nova (mobil 44px ve chunk cila). Ben ölçümü tekrar yaparım.
+
+— Echo
+
+---
 
 ## b0.0.5 / Kendi alanın, kendi ritmin — 2026-11-29
 

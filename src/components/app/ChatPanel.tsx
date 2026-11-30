@@ -187,9 +187,21 @@ export function ChatPanel({
                     key={message.id}
                     className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''}`}
                   >
-                    <span className={`message__avatar status-${author?.status ?? 'online'}`}>
+                    <span
+                      className={`message__avatar status-${author?.status ?? 'online'}`}
+                      aria-hidden={grouped || undefined}
+                    >
                       {(author?.display_name ?? '?').slice(0, 1).toUpperCase()}
                     </span>
+                    {grouped && (
+                      <time
+                        className="message__hover-time"
+                        dateTime={message.created_at}
+                        aria-hidden="true"
+                      >
+                        {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
+                      </time>
+                    )}
                     <div className="message__content">
                       {!grouped && (
                         <header className="message__meta">

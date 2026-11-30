@@ -1040,9 +1040,10 @@
   overflow: hidden;
 }
 
+/* Kapak 17:6 (680 × 240 referansı); sabit piksel yükseklik oranı bozar. */
 .profile-preview__banner {
   position: relative;
-  height: 104px;
+  aspect-ratio: 17 / 6;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background-color: var(--bg-elevated);
@@ -1183,7 +1184,7 @@
 
 .user-profile__banner {
   position: relative;
-  height: 96px;
+  aspect-ratio: 17 / 6;
   flex: 0 0 auto;
   border-bottom: 1px solid var(--border);
   background-color: var(--bg-elevated);
@@ -1485,9 +1486,15 @@
   max-width: min(480px, 100%);
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-left: 1px solid var(--accent-acid);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
+  transition: background 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .dm-message:hover {
+    background: var(--bg-elevated);
+  }
 }
 
 .dm-message.is-own {
@@ -1596,10 +1603,6 @@
 
 [data-density='compact'] .profile-modal__body {
   gap: 12px;
-}
-
-[data-density='compact'] .user-profile__banner {
-  height: 72px;
 }
 
 [data-density='compact'] .user-profile__actions {
@@ -1748,14 +1751,6 @@
     overflow-y: auto;
   }
 
-  .profile-preview__banner {
-    height: 88px;
-  }
-
-  .user-profile__banner {
-    height: 80px;
-  }
-
   .user-profile__avatar {
     width: 64px;
     height: 64px;
@@ -1818,14 +1813,6 @@
 
   .profile-preview {
     padding: 12px;
-  }
-
-  .profile-preview__banner {
-    height: 76px;
-  }
-
-  .user-profile__banner {
-    height: 68px;
   }
 
   .user-profile__avatar {
