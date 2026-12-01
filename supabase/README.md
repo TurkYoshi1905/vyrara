@@ -29,8 +29,9 @@ yetki verilmediği gibi `profiles_guard_tester_approved` tetikleyicisi de engell
 
 ## 4. Realtime kontrolü
 
-`Database → Publications → supabase_realtime` içinde `public.messages`, `public.dm_messages` ve
-`public.friend_requests` işaretli olmalı. Şema bunları zaten ekler (tekrar ekleme hatası vermez).
+`Database → Publications → supabase_realtime` içinde `public.messages`, `public.dm_messages`,
+`public.friend_requests`, `public.friendships`, `public.dm_channels` ve `public.profiles` işaretli
+olmalı. Şema ve migration bunları zaten ekler (tekrar ekleme hatası vermez).
 Tarayıcıda kanal aboneliği açıkken başka bir oturumdan mesaj gönderin; `postgres_changes` olayı
 `INSERT` olarak gelmelidir. RLS nedeniyle ilgili okuma politikası olmadan olay gelmez.
 
@@ -63,7 +64,10 @@ category_id, name, topic, kind, position` alanlarını seçmelidir; kategori bil
 - Kullanıcı kendi profilinde `display_name`, `avatar_url`, `status`, `bio` (en fazla 160 karakter)
   ve `banner_url` yazabilir; `username` ve `tester_approved` istemciye kapalıdır.
 - Sunucu düzenleme/silme sahibe; kanal ve kategori düzenleme/silme sahip veya admin'e ait; üye rolü değişikliği yalnızca sahip.
-- Mesaj/reaction yazma ve silme `auth.uid()` ile bağlıdır; başkasının kaydına dokunulamaz.
+- Mesaj/reaction okuma artık sunucu üyeliğine bağlıdır (`is_channel_member`); geniş
+  `messages_select_all` / `reactions_select_all` policy'leri kaldırıldı. Yazma ve silme `auth.uid()`
+  ile bağlıdır; başkasının kaydına dokunulamaz. DM mesajları yalnızca kanalın iki üyesine açıktır
+  (`is_dm_participant`). Arkadaşlık/DM kanalı açma, onaylanmış istek/arkadaşlık çifti gerektirir.
 - SQL Editor (`postgres`) ve `service_role` RLS'i baypass eder; onay ve yönetim işlemleri oradan
   yapılır. Bu yüzden `service_role` anahtarını üretimde dahi frontend'e koymayın.
 
@@ -83,3 +87,80 @@ category_id, name, topic, kind, position` alanlarını seçmelidir; kategori bil
 - Profil değişiklikleri polling ile değil Realtime ile gelir: `public.profiles` de
   `supabase_realtime` publication'ındadır. `postgres_changes` aboneliği ile `UPDATE` olayları anında
   arayüze yansır (okuma politikası `profiles_select_public` olmadan olay gelmez).
+
+## 9. b0.0.6 migration'ı: `20261130000001_dm_profile_visibility.sql`
+
+Bu dosya profil alanlarını/görünürlüğünü, `avatars` bucket politika setini, arkadaşlık/DM RLS'ini
+ve Realtime tablolarını günceller. **İdempotenttir**: tekrar çalıştırmak güvenlidir, veri silmez.
+
+### Yöntem A — Supabase SQL Editor (en hızlısı)
+
+1. Supabase Dashboard → **SQL Editor** → **New query**.
+2. `supabase/migrations/20261130000001_dm_profile_visibility.sql` dosyasının içeriğini yapıştır.
+3. **Run**. Hata yoksa aşağıdaki doğrulama sorgularını aynı editörde çalıştır.
+4. Uygulamayı yenileyip iki oturumla DM/arkadaş akışını dene (Echo senaryoları).
+
+### Yöntem B — Supabase CLI
+
+```bash
+supabase login
+supabase link --project-ref <PROJE_REF>
+supabase migration list
+supabase db push
+```
+
+`db push`, henüz uygulanmamış migration'ları sırayla çalıştırır; `_supabase_migrations` tablosu
+durumu tutar. CLI kurulu değilse veya proje için DB şifresi / access token yoksa bu yöntem
+kullanılamaz — Yöntem A'yı kullanın.
+
+### Bu makinede neden uygulanamadı
+
+`supabase` CLI ve `gh` kurulu değil. `.env.local` / `.env.production` yalnızca
+`VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` içeriyor; `service_role` anahtarı, DB şifresi ve
+access token yok. Anon key üretim şemasını değiştirme yetkisine sahip değildir (RLS kapalı kapıyı
+açmaz). Bu yüzden SQL **hazır ama canlıya uygulanmadı**; uygulamak için yukarıdaki yöntemlerden
+biri ve yetkili oturum gerekir. Gizli değerler bu dosyaya veya çıktıya yazılmaz.
+
+### Doğrulama sorguları
+
+```sql
+-- 1) Profil alanları
+select column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema = 'public' and table_name = 'profiles'
+  and column_name in ('avatar_url','banner_url','bio','status','tester_approved')
+order by column_name;
+
+-- 2) RLS policy'leri (beklenen: 5 lokasyon tablosu + storage)
+select schemaname, tablename, policyname, cmd
+from pg_policies
+where (schemaname = 'public' and tablename in
+        ('profiles','friend_requests','friendships','dm_channels','dm_messages','messages'))
+   or (schemaname = 'storage' and tablename = 'objects' and policyname like 'avatars_%')
+order by schemaname, tablename, policyname;
+
+-- 3) Realtime publication
+select tablename from pg_publication_tables
+where pubname = 'supabase_realtime' and schemaname = 'public'
+order by tablename;
+
+-- 4) Storage bucket
+select id, public, file_size_limit, allowed_mime_types
+from storage.buckets where id = 'avatars';
+
+-- 5) Yardımcı fonksiyonlar
+select proname from pg_proc
+where pronamespace = 'public'::regnamespace
+  and proname in ('is_server_member','is_channel_member','is_dm_participant')
+order by proname;
+
+-- 6) İstenmeyen geniş SELECT policy'leri kalmamalı (0 satır beklenir)
+select tablename, policyname from pg_policies
+where schemaname = 'public'
+  and policyname in ('messages_select_all','reactions_select_all');
+```
+
+Ek güvenlik kontrolü: iki farklı oturumla (A ve B) A'nın DM kanal id'sini B'den okumayı deneyin;
+`dm_messages` ve `dm_channels` için 0 satır dönmelidir. Aynı şekilde üye olunmayan bir sunucunun
+`messages` satırları görünmemelidir. service_role ile yapılan yönetim işlemleri RLS'i bypass eder;
+bunlar SQL Editor'dan yapılır ve asla frontend'e konmaz.

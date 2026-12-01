@@ -43,7 +43,7 @@ Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uy
 - Sunucu silme: sunucu adını yazarak onay
 - Discord tarzı kullanıcı paneli ve aranabilir üye listesi
 - Kanal panelindeki gereksiz üst boşluk giderildi
-- Vyrara logosundan DM sayfası: sohbet ve arkadaş ekleme bir arada
+- Vyrara logosundan DM sayfası: üç kolonlu düzen — solda her zaman görünür sunucu rayı, ortada DM/arkadaş listesi, sağda sohbet; arkadaş ekleme satır içinde, sunucuya tıklayınca sunucuya dönüş
 - Bilgisayardan avatar/banner yükleme (Supabase Storage `avatars` bucket'ı)
 - Realtime odaklı veri akışı: polling yok, istek yalnızca gerektiğinde
 - Siyah/Beyaz tema; Türkçe/İngilizce dil seçimi renkli bayraklarla, yerel kayıtlı

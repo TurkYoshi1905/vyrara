@@ -27,8 +27,8 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   const cached = cache.get(userId)
   if (!force && cached && Date.now() - cached.at < CACHE_TTL) return cached.data
 
-  const [serverResult, channelResult, memberResult, roleResult, categoryResult] = await Promise.all(
-    [
+  const [serverResult, channelResult, memberResult, roleResult, categoryResult, linkResult] =
+    await Promise.all([
       supabase
         .from('servers')
         .select('id, name, description, icon_url, owner_id')
@@ -42,20 +42,24 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
         .select('id, display_name, username, avatar_url, status')
         .order('display_name', { ascending: true })
         .limit(60),
+      // Tek doğruluk kaynağı: kullanıcının üyelikleri. RLS mesaj okumayı da
+      // kanal üyeliğine bağladığı için üye olunmayan sunucu rayda görünmemeli.
       supabase.from('server_members').select('server_id, role').eq('user_id', userId),
       supabase
         .from('channel_categories')
         .select('id, server_id, name, position')
         .order('position', { ascending: true }),
-    ],
-  )
+      // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi.
+      supabase.from('server_members').select('server_id, user_id'),
+    ])
 
   if (
     serverResult.error ||
     channelResult.error ||
     memberResult.error ||
     roleResult.error ||
-    categoryResult.error
+    categoryResult.error ||
+    linkResult.error
   ) {
     console.error('[Vyrara] Çalışma alanı okunamadı:', {
       servers: serverResult.error?.message,
@@ -63,21 +67,41 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
       members: memberResult.error?.message,
       roles: roleResult.error?.message,
       categories: categoryResult.error?.message,
+      links: linkResult.error?.message,
     })
     return emptyWorkspace()
   }
 
-  const data: Workspace = {
-    servers: (serverResult.data ?? []) as Server[],
-    channels: (channelResult.data ?? []) as Channel[],
-    members: (memberResult.data ?? []) as WorkspaceMember[],
-    categories: (categoryResult.data ?? []) as ChannelCategory[],
-    myRoles: Object.fromEntries(
-      (
-        (roleResult.data ?? []) as Array<{ server_id: string; role: 'owner' | 'admin' | 'member' }>
-      ).map((row) => [row.server_id, row.role]),
-    ),
-  }
+  const roleRows = (roleResult.data ?? []) as Array<{
+    server_id: string
+    role: 'owner' | 'admin' | 'member'
+  }>
+  const myRoles: Workspace['myRoles'] = Object.fromEntries(
+    roleRows.map((row) => [row.server_id, row.role]),
+  )
+
+  // handle_new_server() sahibi 'owner' üye olarak ekler; tetikleyici kaçarsa
+  // owner_id eşleşmesi de aynı kapıyı açar.
+  const allowed = new Set<string>(roleRows.map((row) => row.server_id))
+  const serverRows = (serverResult.data ?? []) as Server[]
+  const servers = serverRows.filter((server) => {
+    const joined = allowed.has(server.id) || server.owner_id === userId
+    if (joined) allowed.add(server.id)
+    return joined
+  })
+  const channelRows = (channelResult.data ?? []) as Channel[]
+  const channels = channelRows.filter((channel) => allowed.has(channel.server_id))
+  const categoryRows = (categoryResult.data ?? []) as ChannelCategory[]
+  const categories = categoryRows.filter((category) => allowed.has(category.server_id))
+
+  const linkRows = (linkResult.data ?? []) as Array<{ server_id: string; user_id: string }>
+  const memberIds = new Set<string>(
+    linkRows.filter((row) => allowed.has(row.server_id)).map((row) => row.user_id),
+  )
+  const profileRows = (memberResult.data ?? []) as WorkspaceMember[]
+  const members = profileRows.filter((member) => memberIds.has(member.id))
+
+  const data: Workspace = { servers, channels, members, categories, myRoles }
   cache.set(userId, { at: Date.now(), data })
   return data
 }

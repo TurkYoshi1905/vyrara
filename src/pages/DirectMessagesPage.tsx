@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
+import { Avatar } from '@/components/ui/Avatar'
+import { CreateServerModal } from '@/components/app/CreateServerModal'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
@@ -17,25 +20,28 @@ import {
   sendFriendRequest,
   subscribeDmMessages,
 } from '@/lib/social'
+import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
+import type { Server } from '@/types/workspace'
 import '@/styles/workspace.css'
-
-type Tab = 'friends' | 'requests' | 'add'
 
 function formatTime(value: string, locale: string): string {
   return new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function DirectMessagesPage() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const { t, language } = useI18n()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState<Tab>('friends')
-  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list')
+
+  const [servers, setServers] = useState<Server[]>([])
+  const [createOpen, setCreateOpen] = useState(false)
   const [friends, setFriends] = useState<FriendView[]>([])
   const [requests, setRequests] = useState<RequestView[]>([])
   const [query, setQuery] = useState('')
   const [username, setUsername] = useState('')
+  const [addOpen, setAddOpen] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -44,7 +50,20 @@ export function DirectMessagesPage() {
   const [messages, setMessages] = useState<DmMessage[]>([])
   const [draft, setDraft] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list')
   const endRef = useRef<HTMLDivElement>(null)
+
+  const loadServers = useCallback(async () => {
+    if (!user) return
+    const next = await loadWorkspace(user.id)
+    setServers(next.servers)
+  }, [user])
+
+  useEffect(() => {
+    void loadServers().catch((cause) =>
+      setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorServers')) }),
+    )
+  }, [loadServers, t])
 
   const refresh = useCallback(async () => {
     if (!user) return
@@ -68,14 +87,15 @@ export function DirectMessagesPage() {
   useEffect(() => {
     if (!user) return
     void refresh().catch((cause) =>
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Arkadaşlar yüklenemedi.') }),
+      setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorFriends')) }),
     )
-  }, [user, refresh])
+  }, [user, refresh, t])
 
   useEffect(() => {
     if (!active || !user) return
     let alive = true
     let unsubscribe: (() => void) | undefined
+    setDmId(null)
     setMessages([])
     void ensureDmChannel(user.id, active.id)
       .then(async (id) => {
@@ -94,12 +114,12 @@ export function DirectMessagesPage() {
           unsubscribe = undefined
         }
       })
-      .catch((cause) => setNotice({ kind: 'error', text: errorMessage(cause, 'DM açılamadı.') }))
+      .catch((cause) => setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorOpen')) }))
     return () => {
       alive = false
       unsubscribe?.()
     }
-  }, [active, user])
+  }, [active, user, t])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
@@ -114,7 +134,7 @@ export function DirectMessagesPage() {
       await refresh()
       setNotice({ kind: 'ok', text: success })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'İşlem tamamlanamadı.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('errors.generic')) })
     } finally {
       setBusy(false)
     }
@@ -131,7 +151,7 @@ export function DirectMessagesPage() {
       setDraft('')
       setPickerOpen(false)
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Mesaj gönderilemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorSend')) })
     } finally {
       setBusy(false)
     }
@@ -144,51 +164,97 @@ export function DirectMessagesPage() {
     }
   }
 
+  function selectServer(serverId: string) {
+    if (user) localStorage.setItem(`vyrara.server.${user.id}`, serverId)
+    navigate('/app', { replace: true })
+  }
+
+  function closeChat() {
+    setActive(null)
+    setDmId(null)
+    setMessages([])
+    setMobileView('list')
+  }
+
+  async function handleCreateServer(name: string) {
+    await createServer(name, user?.id ?? null)
+    invalidateWorkspace(user?.id ?? null)
+    await loadServers()
+  }
+
   const filtered = friends.filter(
     (friend) =>
       friend.display_name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')) ||
       friend.username.includes(query.toLowerCase()),
   )
 
+  const railProps = {
+    servers,
+    activeServerId: null,
+    onSelect: selectServer,
+    onAdd: () => setCreateOpen(true),
+    onHome: closeChat,
+    homeActive: true,
+  }
+
   return (
     <div className="dm-page" data-view={mobileView}>
-      <aside className="dm-page__sidebar">
-        <header className="dm-page__head">
-          <BrandMark size={26} />
-          <strong>{t('dm.title')}</strong>
-          <Link
-            to="/app"
-            className="icon-button"
-            title="Sunuculara dön"
-            aria-label="Sunuculara dön"
-          >
-            <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-          </Link>
-        </header>
+      <ServerRail {...railProps} showDmLabel />
 
-        <nav className="dm-tabs" aria-label="Direkt mesaj sekmeleri">
+      <div className="dm-mobile-rail">
+        <ServerRail {...railProps} layout="horizontal" />
+      </div>
+
+      <aside className="dm-list-panel">
+        <header className="dm-list-panel__head">
+          <div className="dm-list-panel__title">
+            <BrandMark size={22} />
+            <strong>{t('dm.title')}</strong>
+          </div>
           <button
-            className={tab === 'friends' ? 'is-active' : ''}
+            className={`dm-add-friend ${addOpen ? 'is-active' : ''}`}
             type="button"
-            onClick={() => setTab('friends')}
+            aria-expanded={addOpen}
+            onClick={() => setAddOpen((open) => !open)}
           >
-            {t('friends.title')}
-          </button>
-          <button
-            className={tab === 'requests' ? 'is-active' : ''}
-            type="button"
-            onClick={() => setTab('requests')}
-          >
-            {t('friends.requests')} {requests.length > 0 && <span>{requests.length}</span>}
-          </button>
-          <button
-            className={tab === 'add' ? 'is-active' : ''}
-            type="button"
-            onClick={() => setTab('add')}
-          >
+            <i className="fa-solid fa-user-plus" aria-hidden="true" />
             {t('friends.add')}
           </button>
-        </nav>
+        </header>
+
+        {addOpen && (
+          <form
+            className="dm-inline-form auth-form"
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault()
+              void run(async () => {
+                if (!user) return
+                await sendFriendRequest(user.id, username)
+                setUsername('')
+                setAddOpen(false)
+              }, t('friends.sendRequest'))
+            }}
+          >
+            <label className="field">
+              <span className="field__label">{t('auth.username')}</span>
+              <span className="field__control field__control--prefix">
+                <span className="field__prefix">@</span>
+                <input
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value.toLowerCase())}
+                  placeholder={t('dm.usernamePlaceholder')}
+                  maxLength={20}
+                  autoFocus
+                  required
+                />
+              </span>
+            </label>
+            <button className="btn btn--primary" type="submit" disabled={busy || !username.trim()}>
+              <i className="fa-solid fa-paper-plane" aria-hidden="true" />{' '}
+              {t('friends.sendRequest')}
+            </button>
+          </form>
+        )}
 
         {notice && (
           <div className={`settings-notice settings-notice--${notice.kind}`} role="status">
@@ -196,51 +262,62 @@ export function DirectMessagesPage() {
           </div>
         )}
 
-        <div className="dm-page__list">
-          {tab === 'friends' && (
-            <>
-              <label className="dm-search">
-                <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={`${t('shell.memberSearch')}...`}
-                  aria-label={t('shell.memberSearch')}
-                />
-              </label>
-              {filtered.map((friend) => (
-                <button
-                  key={friend.id}
-                  className={`dm-list__item ${active?.id === friend.id ? 'is-active' : ''}`}
-                  type="button"
-                  onClick={() => {
-                    setActive(friend)
-                    setMobileView('chat')
-                  }}
-                >
-                  <span className={`dm-list__avatar status-${friend.status}`}>
-                    {friend.display_name.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="dm-list__names">
-                    <strong>{friend.display_name}</strong>
-                    <small>@{friend.username}</small>
-                  </span>
-                  <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-                </button>
-              ))}
-              {filtered.length === 0 && (
-                <p className="settings-footnote">{t('friends.noFriends')}</p>
-              )}
-            </>
-          )}
+        <label className="dm-search">
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={`${t('shell.memberSearch')}...`}
+            aria-label={t('shell.memberSearch')}
+          />
+        </label>
 
-          {tab === 'requests' && (
+        <div className="dm-page__list">
+          <h3 className="dm-list__section-title">
+            {t('friends.title')} <span className="dm-list__count">{filtered.length}</span>
+          </h3>
+          {filtered.map((friend) => (
+            <button
+              key={friend.id}
+              className={`dm-list__item ${active?.id === friend.id ? 'is-active' : ''}`}
+              type="button"
+              onClick={() => {
+                setActive(friend)
+                setDmId(null)
+                setMobileView('chat')
+              }}
+            >
+              <Avatar
+                className={`dm-list__avatar status-${friend.status}`}
+                src={friend.avatar_url}
+                name={friend.display_name}
+                status={friend.status}
+                showStatus
+                size={36}
+              />
+              <span className="dm-list__names">
+                <strong>{friend.display_name}</strong>
+                <small>@{friend.username}</small>
+              </span>
+            </button>
+          ))}
+          {filtered.length === 0 && <p className="settings-footnote">{t('friends.noFriends')}</p>}
+
+          {requests.length > 0 && (
             <>
+              <h3 className="dm-list__section-title dm-list__section-title--spaced">
+                {t('friends.requests')} <span className="dm-list__count">{requests.length}</span>
+              </h3>
               {requests.map((request) => (
                 <div key={request.id} className="dm-list__item dm-list__item--static">
-                  <span className="dm-list__avatar status-online">
-                    {request.display_name.slice(0, 1).toUpperCase()}
-                  </span>
+                  <Avatar
+                    className={`dm-list__avatar status-${request.memberStatus}`}
+                    src={request.avatar_url}
+                    name={request.display_name}
+                    status={request.memberStatus}
+                    showStatus
+                    size={36}
+                  />
                   <span className="dm-list__names">
                     <strong>{request.display_name}</strong>
                     <small>@{request.username}</small>
@@ -248,13 +325,13 @@ export function DirectMessagesPage() {
                   <button
                     className="icon-button"
                     type="button"
-                    title="Kabul et"
-                    aria-label={`${request.display_name} isteğini kabul et`}
+                    title={t('friends.accept')}
+                    aria-label={`${request.display_name} ${t('friends.accept')}`}
                     disabled={busy}
                     onClick={() =>
                       void run(
                         () => respondFriendRequest(request.id, user!.id, request.user_id, true),
-                        'İstek kabul edildi.',
+                        t('friends.accept'),
                       )
                     }
                   >
@@ -263,13 +340,13 @@ export function DirectMessagesPage() {
                   <button
                     className="icon-button icon-button--danger"
                     type="button"
-                    title="Reddet"
-                    aria-label={`${request.display_name} isteğini reddet`}
+                    title={t('friends.reject')}
+                    aria-label={`${request.display_name} ${t('friends.reject')}`}
                     disabled={busy}
                     onClick={() =>
                       void run(
                         () => respondFriendRequest(request.id, user!.id, request.user_id, false),
-                        'İstek reddedildi.',
+                        t('friends.reject'),
                       )
                     }
                   >
@@ -277,62 +354,34 @@ export function DirectMessagesPage() {
                   </button>
                 </div>
               ))}
-              {requests.length === 0 && (
-                <p className="settings-footnote">{t('friends.noRequests')}</p>
-              )}
             </>
-          )}
-
-          {tab === 'add' && (
-            <form
-              className="auth-form"
-              onSubmit={(event: FormEvent<HTMLFormElement>) => {
-                event.preventDefault()
-                void run(async () => {
-                  if (!user) return
-                  await sendFriendRequest(user.id, username)
-                  setUsername('')
-                }, 'Arkadaş isteği gönderildi.')
-              }}
-            >
-              <label className="field">
-                <span className="field__label">Kullanıcı adı</span>
-                <span className="field__control field__control--prefix">
-                  <span className="field__prefix">@</span>
-                  <input
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value.toLowerCase())}
-                    placeholder="kullanici_adi"
-                    maxLength={20}
-                    required
-                  />
-                </span>
-              </label>
-              <button
-                className="btn btn--primary"
-                type="submit"
-                disabled={busy || !username.trim()}
-              >
-                <i className="fa-solid fa-user-plus" aria-hidden="true" />{' '}
-                {t('friends.sendRequest')}
-              </button>
-            </form>
           )}
         </div>
       </aside>
 
-      <section className="dm-page__chat">
+      <section className="dm-chat">
         <header className="chat-pane__head">
           <button
             className="icon-button chat-pane__mobile-trigger"
             type="button"
-            aria-label="Arkadaş listesine dön"
+            aria-label={t('dm.backToFriends')}
             onClick={() => setMobileView('list')}
           >
             <i className="fa-solid fa-arrow-left" aria-hidden="true" />
           </button>
-          <i className="fa-regular fa-message" aria-hidden="true" />
-          <strong>{active ? `@${active.username}` : 'Direkt mesaj'}</strong>
+          {active ? (
+            <Avatar
+              className={`dm-chat__avatar status-${active.status}`}
+              src={active.avatar_url}
+              name={active.display_name}
+              status={active.status}
+              showStatus
+              size={28}
+            />
+          ) : (
+            <i className="fa-regular fa-message" aria-hidden="true" />
+          )}
+          <strong>{active ? `@${active.username}` : t('dm.title')}</strong>
           {active && (
             <button
               className="icon-button icon-button--danger chat-pane__head-right"
@@ -341,8 +390,8 @@ export function DirectMessagesPage() {
               aria-label={t('friends.remove')}
               disabled={busy}
               onClick={() =>
-                void run(() => removeFriend(user!.id, active.id), 'Arkadaşlık kaldırıldı.').then(
-                  () => setActive(null),
+                void run(() => removeFriend(user!.id, active.id), t('friends.remove')).then(() =>
+                  setActive(null),
                 )
               }
             >
@@ -351,34 +400,39 @@ export function DirectMessagesPage() {
           )}
         </header>
 
-        <div className="chat-pane__body dm-page__messages">
+        <div className="chat-pane__body dm-chat__messages">
           {!active ? (
-            <div className="dm-page__empty">
+            <div className="dm-chat__empty">
               <BrandMark size={56} />
               <h2>{t('dm.title')}</h2>
               <p>{t('dm.empty')}</p>
             </div>
           ) : (
             <>
-              {messages.length === 0 && (
-                <div className="dm-page__empty dm-page__empty--small">
+              {messages.length === 0 && !dmId && (
+                <div className="dm-chat__empty dm-chat__empty--small">
                   <i className="fa-regular fa-comments" aria-hidden="true" />
-                  <span>Henüz mesaj yok. İlk sen yaz.</span>
+                  <span>{t('dm.empty')}</span>
                 </div>
               )}
               {messages.map((message) => {
                 const own = message.author_id === user?.id
+                const authorStatus = own ? (profile?.status ?? 'online') : active.status
                 return (
                   <article key={message.id} className={`message ${own ? 'is-own' : ''}`}>
-                    <span className={`message__avatar status-${own ? 'online' : active.status}`}>
-                      {(own
-                        ? (user?.email?.slice(0, 1) ?? 'S')
-                        : active.display_name
-                      ).toUpperCase()}
-                    </span>
+                    <Avatar
+                      className={`message__avatar status-${authorStatus}`}
+                      src={own ? profile?.avatar_url : active.avatar_url}
+                      name={
+                        own ? (profile?.display_name ?? user?.email ?? 'S') : active.display_name
+                      }
+                      status={authorStatus}
+                      showStatus
+                      size={40}
+                    />
                     <div className="message__content">
                       <header className="message__meta">
-                        <strong>{own ? 'Sen' : active.display_name}</strong>
+                        <strong>{own ? t('dm.you') : active.display_name}</strong>
                         <time dateTime={message.created_at}>
                           {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
                         </time>
@@ -397,8 +451,8 @@ export function DirectMessagesPage() {
           <button
             className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
             type="button"
-            title="Emoji seç"
-            aria-label="Emoji seç"
+            title={t('dm.emoji')}
+            aria-label={t('dm.emoji')}
             aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((open) => !open)}
           >
@@ -410,16 +464,16 @@ export function DirectMessagesPage() {
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={active ? `${t('dm.placeholder')}...` : t('dm.title')}
-            aria-label="Mesaj"
-            disabled={!active}
+            aria-label={t('dm.messageLabel')}
+            disabled={!dmId}
             maxLength={4000}
           />
           <button
             className="composer__send"
             type="button"
-            title="Gönder"
-            aria-label="Gönder"
-            disabled={!active || !draft.trim() || busy}
+            title={t('chat.send')}
+            aria-label={t('chat.send')}
+            disabled={!dmId || !draft.trim() || busy}
             onClick={() => void handleSend()}
           >
             <i className="fa-solid fa-paper-plane" aria-hidden="true" />
@@ -435,6 +489,12 @@ export function DirectMessagesPage() {
           )}
         </div>
       </section>
+
+      <CreateServerModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreate={handleCreateServer}
+      />
     </div>
   )
 }

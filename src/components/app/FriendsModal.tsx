@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import {
   loadFriends,
@@ -21,6 +23,7 @@ interface FriendsModalProps {
 
 export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
   const { user } = useAuth()
+  const { t } = useI18n()
   const [tab, setTab] = useState<Tab>('friends')
   const [friends, setFriends] = useState<FriendView[]>([])
   const [requests, setRequests] = useState<RequestView[]>([])
@@ -42,9 +45,9 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
     if (!open || !user) return
     setNotice(null)
     void refresh().catch((cause) =>
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Arkadaşlar yüklenemedi.') }),
+      setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorFriends')) }),
     )
-  }, [open, user, refresh])
+  }, [open, user, refresh, t])
 
   async function run(action: () => Promise<void>, success: string) {
     if (!user) return
@@ -122,9 +125,14 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
             <div className="settings-member-list">
               {friends.map((friend) => (
                 <div key={friend.id} className="settings-member-row">
-                  <span className={`settings-member__avatar status-${friend.status}`}>
-                    {friend.display_name.slice(0, 1).toUpperCase()}
-                  </span>
+                  <Avatar
+                    className={`settings-member__avatar status-${friend.status}`}
+                    src={friend.avatar_url}
+                    name={friend.display_name}
+                    status={friend.status}
+                    showStatus
+                    size={32}
+                  />
                   <span className="settings-member__names">
                     <strong>{friend.display_name}</strong>
                     <small>@{friend.username}</small>
@@ -167,9 +175,14 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
             <div className="settings-member-list">
               {requests.map((request) => (
                 <div key={request.id} className="settings-member-row">
-                  <span className="settings-member__avatar status-online">
-                    {request.display_name.slice(0, 1).toUpperCase()}
-                  </span>
+                  <Avatar
+                    className={`settings-member__avatar status-${request.memberStatus}`}
+                    src={request.avatar_url}
+                    name={request.display_name}
+                    status={request.memberStatus}
+                    showStatus
+                    size={32}
+                  />
                   <span className="settings-member__names">
                     <strong>{request.display_name}</strong>
                     <small>@{request.username}</small>

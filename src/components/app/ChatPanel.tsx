@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { BrandMark } from '@/components/BrandMark'
+import { Avatar } from '@/components/ui/Avatar'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { errorMessage } from '@/lib/error-message'
 import { useI18n } from '@/hooks/useI18n'
@@ -187,12 +188,14 @@ export function ChatPanel({
                     key={message.id}
                     className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''}`}
                   >
-                    <span
+                    <Avatar
                       className={`message__avatar status-${author?.status ?? 'online'}`}
-                      aria-hidden={grouped || undefined}
-                    >
-                      {(author?.display_name ?? '?').slice(0, 1).toUpperCase()}
-                    </span>
+                      src={author?.avatar_url}
+                      name={author?.display_name ?? '?'}
+                      status={author?.status ?? 'online'}
+                      showStatus
+                      size={40}
+                    />
                     {grouped && (
                       <time
                         className="message__hover-time"

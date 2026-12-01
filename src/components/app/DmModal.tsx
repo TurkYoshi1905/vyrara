@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
@@ -25,7 +26,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const { language } = useI18n()
+  const { t, language } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -49,13 +50,13 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
         })
       })
       .catch((cause) => {
-        if (active) setNotice(errorMessage(cause, 'DM açılamadı.'))
+        if (active) setNotice(errorMessage(cause, t('dm.errorOpen')))
       })
 
     return () => {
       active = false
     }
-  }, [open, friend, currentUserId])
+  }, [open, friend, currentUserId, t])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
@@ -73,7 +74,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
       setDraft('')
       setPickerOpen(false)
     } catch (cause) {
-      setNotice(errorMessage(cause, 'Mesaj gönderilemedi.'))
+      setNotice(errorMessage(cause, t('dm.errorSend')))
     } finally {
       setBusy(false)
     }
@@ -95,8 +96,18 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// DİREKT MESAJ</span>
-          <h2 id="dm-title">{friend ? `@${friend.username}` : 'Sohbet'}</h2>
+          <span className="auth-eyebrow">// {t('dm.title').toUpperCase()}</span>
+          {friend && (
+            <Avatar
+              className={`dm-modal__avatar status-${friend.status}`}
+              src={friend.avatar_url}
+              name={friend.display_name}
+              status={friend.status}
+              showStatus
+              size={36}
+            />
+          )}
+          <h2 id="dm-title">{friend ? `@${friend.username}` : t('dm.title')}</h2>
         </div>
         <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
           <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -114,7 +125,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
         {messages.length === 0 ? (
           <div className="dm-empty">
             <i className="fa-regular fa-comments" aria-hidden="true" />
-            <span>Burada henüz sessizlik var. İlk mesajı sen yaz.</span>
+            <span>{t('dm.empty')}</span>
           </div>
         ) : (
           messages.map((message) => {
@@ -122,7 +133,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
             return (
               <article key={message.id} className={`dm-message ${own ? 'is-own' : ''}`}>
                 <header className="dm-message__meta">
-                  <strong>{own ? 'Sen' : (friend?.display_name ?? 'Arkadaş')}</strong>
+                  <strong>{own ? t('dm.you') : (friend?.display_name ?? 'Arkadaş')}</strong>
                   <time dateTime={message.created_at}>
                     {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
                   </time>
@@ -139,8 +150,8 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
         <button
           className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
           type="button"
-          title="Emoji seç"
-          aria-label="Emoji seç"
+          title={t('dm.emoji')}
+          aria-label={t('dm.emoji')}
           aria-expanded={pickerOpen}
           onClick={() => setPickerOpen((value) => !value)}
         >
@@ -151,15 +162,15 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Mesaj yaz..."
-          aria-label="Mesaj"
+          placeholder={`${t('dm.placeholder')}...`}
+          aria-label={t('dm.messageLabel')}
           maxLength={4000}
         />
         <button
           className="composer__send"
           type="button"
-          title="Gönder"
-          aria-label="Gönder"
+          title={t('chat.send')}
+          aria-label={t('chat.send')}
           disabled={!dmId || !draft.trim() || busy}
           onClick={() => void handleSend()}
         >

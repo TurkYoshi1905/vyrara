@@ -15,6 +15,105 @@
   --status-color: var(--status-invisible);
 }
 
+/* ---------- Avatar · Kai sözleşmesi ---------- */
+/* Kök span'ın boyutu inline gelir. Daire = kişi, squircle = sunucu. */
+.avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent-electric-soft);
+  color: var(--accent-acid);
+  vertical-align: middle;
+}
+
+.avatar--circle {
+  border-radius: 50%;
+}
+
+.avatar--squircle {
+  border-radius: var(--radius-lg);
+}
+
+.avatar__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.avatar__initial {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.avatar__status {
+  --avatar-ring: var(--bg-surface);
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--avatar-ring);
+  border-radius: 50%;
+  background: var(--status-color, var(--status-invisible));
+}
+
+.user-panel .avatar__status {
+  --avatar-ring: var(--bg-elevated);
+}
+
+.member-row .avatar__status,
+.dm-list__item .avatar__status,
+.message .avatar__status {
+  --avatar-ring: var(--bg-surface);
+}
+
+/* Eski sarmalayıcı avatarı barındırıyorsa sabit kutusunu bırakır; çift rozet olmaz. */
+.user-panel__avatar:has(.avatar),
+.member-row__avatar:has(.avatar),
+.message__avatar:has(.avatar),
+.dm-list__avatar:has(.avatar) {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.user-panel__avatar:has(.avatar)::after,
+.member-row__avatar:has(.avatar)::after,
+.message__avatar:has(.avatar)::after,
+.dm-list__avatar:has(.avatar)::after {
+  content: none;
+}
+
+/* Kai sınıfları doğrudan Avatar köküne veriyor: eski ::after rozetini kapat. */
+.avatar.user-panel__avatar::after,
+.avatar.member-row__avatar::after,
+.avatar.message__avatar::after,
+.avatar.dm-list__avatar::after,
+.avatar.dm-chat__avatar::after {
+  content: none;
+}
+
+/* Kai Avatar'a geçene kadar eski alanlardaki img de aynı kutuya oturur. */
+.user-panel__avatar img,
+.member-row__avatar img,
+.message__avatar img,
+.dm-list__avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;
@@ -94,9 +193,9 @@
   border-color: var(--border-strong);
 }
 
-/* Sunucu kimlii daire, marka kutusu köşeli kalır. */
+/* Sunucu kimlii squircle, marka kutusu keskin kalır; daire yalnızca kişilere. */
 .server-rail__item {
-  border-radius: 50%;
+  border-radius: var(--radius-lg);
 }
 
 .server-rail__list {
@@ -116,10 +215,11 @@
 }
 
 .server-rail__item img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 50%;
+  border-radius: inherit;
 }
 
 .server-rail__add {
@@ -180,6 +280,53 @@
   border-radius: 50%;
   pointer-events: none;
   animation: rail-pulse 2.6s var(--ease) infinite;
+}
+
+/* DM modunda marka aktif: mavi zemin, asit yeşili nabız çizgisi ve daire rozet. */
+.server-rail__brand.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric);
+  color: #fff;
+  box-shadow: 0 0 12px var(--accent-electric-soft);
+}
+
+.server-rail__brand.is-active::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--accent-acid);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+  animation: rail-pulse 2.6s var(--ease) infinite;
+}
+
+.server-rail__brand.is-active::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--bg-base);
+  border-radius: 50%;
+  background: var(--accent-acid);
+}
+
+/* Rayın altındaki dikey DM imzası; 9px, muted, çokokunur ama sessiz. */
+.server-rail__dm-label {
+  display: block;
+  margin-top: auto;
+  padding: 0 0 6px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ---------- Kanal paneli ---------- */
@@ -957,7 +1104,8 @@
   border-top-color: transparent;
 }
 
-.message.is-grouped .message__avatar {
+.message.is-grouped .message__avatar,
+.message.is-grouped .avatar {
   visibility: hidden;
 }
 
@@ -1435,14 +1583,52 @@
 
 .dm-page {
   display: grid;
-  grid-template-columns: 288px minmax(0, 1fr);
+  grid-template-columns: var(--rail-w) 320px minmax(0, 1fr);
   height: 100dvh;
   min-height: 100dvh;
   overflow: hidden;
   background: var(--bg-base);
 }
 
-.dm-page__sidebar {
+/* Yatay ray sarmalayıcısı yalnızca mobilde görünür. */
+.dm-mobile-rail {
+  display: none;
+}
+
+/* Kolonlar: ray · liste · sohbet. */
+.dm-page > .server-rail {
+  grid-column: 1;
+  grid-row: 1;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dm-page > .dm-list-panel {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dm-page > .dm-chat {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Rayda sunucu ikonları squircle (12px), aktif DM rozeti daire kalır. */
+.dm-page .server-rail__item,
+.dm-page .server-rail__item img {
+  border-radius: var(--radius-lg);
+}
+
+.dm-page .server-rail__item.is-active::after {
+  border-radius: 50%;
+}
+
+.dm-list-panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -1451,73 +1637,179 @@
   background: var(--bg-surface);
 }
 
-.dm-page__chat {
+/* Orta panel: başlıkta marka + ad, yanında arkadaş ekleme; arama panelin gövdesinde. */
+.dm-list-panel__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dm-list-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dm-list-panel__title > strong {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+/* Asit yeşili outline: dolgu değil sinyal. */
+.dm-add-friend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--accent-acid);
+  border-radius: var(--radius-sm);
+  background: var(--accent-acid-soft);
+  color: var(--accent-acid);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .dm-add-friend:hover {
+    background: color-mix(in srgb, var(--accent-acid) 18%, var(--bg-surface));
+    color: var(--accent-acid);
+  }
+}
+
+/* Açık form: aynı asit çizgisi korunur, zemin bir tık yükselir. */
+.dm-add-friend.is-active {
+  background: color-mix(in srgb, var(--accent-acid) 18%, var(--bg-surface));
+  box-shadow: inset 2px 0 0 var(--accent-acid);
+}
+
+/* "Arkadaş Ekle" açılınca liste yerine satır içi form. */
+.dm-inline-form {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin: 8px 10px 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.dm-inline-form input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: 0;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  transition:
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.dm-inline-form input:focus {
+  border-color: var(--accent-electric);
+  box-shadow: 0 0 0 3px var(--accent-electric-soft);
+}
+
+.dm-inline-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.dm-inline-form .btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+.dm-list__section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 4px;
+  padding-top: 12px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.dm-list__section-title--spaced {
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Sayaç rozeti: sayısal meta, display font, 1px çizgi — dolgu yok. */
+.dm-list__count,
+.dm-list__section-title > span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.dm-chat {
   display: grid;
   grid-template-rows: 56px minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
 }
 
-.dm-page__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--border);
-}
-
-.dm-page__head strong {
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dm-page__head .icon-button {
-  margin-left: auto;
-}
-
-.dm-tabs {
-  display: flex;
-  gap: 4px;
+/* Sohbet başlığı kanal başlığıyla aynı satırı kullanır; durum rozeti Avatar'da. */
+.dm-chat__avatar {
   flex: 0 0 auto;
-  padding: 8px 10px 0;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.dm-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.dm-tabs button {
+.dm-chat__status {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   flex: 0 0 auto;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    border-color 160ms var(--ease),
-    color 160ms var(--ease);
-}
-
-.dm-tabs button.is-active {
-  border-bottom-color: var(--accent-electric);
-  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--status-color);
+  font-size: 8px;
 }
 
 .dm-search {
@@ -1559,8 +1851,12 @@
   color: var(--text-muted);
 }
 
-.dm-list {
+.dm-list,
+.dm-page__list {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   padding: 8px;
   overflow-y: auto;
@@ -1585,6 +1881,42 @@
     color 160ms var(--ease);
 }
 
+/* Daire avatar + durum rozeti; durum rengi status-* sınıfından gelir. */
+.dm-list__avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent-electric-soft);
+  color: var(--accent-acid);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dm-list__avatar::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--status-color, var(--status-invisible));
+}
+
+.dm-list__names {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: left;
+}
+
 .dm-list__item strong {
   min-width: 0;
   overflow: hidden;
@@ -1599,13 +1931,29 @@
   font-size: 10px;
 }
 
+.dm-list__item > i:last-child {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.dm-list__item--static {
+  cursor: default;
+}
+
 @media (hover: hover) {
   .dm-list__item:hover {
     background: var(--bg-elevated);
     color: var(--text-primary);
   }
+
+  .dm-list__item--static:hover {
+    background: transparent;
+  }
 }
 
+/* Aktif sohbet: mavi sol çizgi + mavi zemin. */
 .dm-list__item.is-active {
   border-color: var(--border);
   background: var(--accent-electric-soft);
@@ -1613,7 +1961,7 @@
   box-shadow: inset 2px 0 0 var(--accent-electric);
 }
 
-.dm-page__empty {
+.dm-chat__empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1629,9 +1977,55 @@
   text-align: center;
 }
 
-.dm-page__empty i {
+.dm-chat__empty i {
   color: var(--accent-electric);
   font-size: 20px;
+}
+
+.dm-chat__empty h2 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dm-chat__empty p {
+  max-width: 36ch;
+  line-height: 1.5;
+}
+
+.dm-chat__empty--small {
+  min-height: 96px;
+  margin: 12px;
+  padding: 16px;
+}
+
+/* Mesaj akışı: az mesaj alta, çok mesaj kaydırmada üstü kırpılmaz. */
+.dm-chat__messages {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe flex-end;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dm-chat__messages > :first-child {
+  margin-top: auto;
+}
+
+.dm-chat__messages > div:last-child {
+  height: 0;
+  flex: 0 0 0;
+}
+
+/* Besteci: sohbet kolonundaki gerçek sınıf .composer. */
+.dm-chat .composer {
+  min-width: 0;
+  margin: 0 20px calc(20px + env(safe-area-inset-bottom));
 }
 
 /* ---------- Mobil gezinme ---------- */
@@ -1704,7 +2098,7 @@
 [data-density='compact'] .channel-sidebar__head,
 [data-density='compact'] .chat-pane__head,
 [data-density='compact'] .member-list__head,
-[data-density='compact'] .dm-page__head {
+[data-density='compact'] .dm-chat .chat-pane__head {
   height: 48px;
 }
 
@@ -1738,11 +2132,16 @@
   margin-top: 12px;
 }
 
-[data-density='compact'] .dm-tabs {
-  padding-top: 4px;
+[data-density='compact'] .dm-list-panel__head {
+  padding-block: 6px;
 }
 
-[data-density='compact'] .dm-list {
+[data-density='compact'] .dm-list__section-title {
+  padding-top: 8px;
+}
+
+[data-density='compact'] .dm-list,
+[data-density='compact'] .dm-page__list {
   padding: 4px;
 }
 
@@ -1967,34 +2366,86 @@
     height: 44px;
   }
 
-  /* DM: tek kolon. data-view / .is-list-open hangisi gelirse listeyi açar. */
+  /* DM: tek kolon. Ray üstte, liste ve sohbet aynı yuva; data-view iki yönlü. */
   .dm-page {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .dm-page__sidebar {
+  .dm-page > .server-rail {
     display: none;
+  }
+
+  .dm-page > .dm-mobile-rail {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    max-width: 100%;
+    padding-top: env(safe-area-inset-top);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-base);
+    overflow: hidden;
+  }
+
+  .dm-mobile-rail .server-rail--horizontal {
+    border-bottom: 0;
+  }
+
+  /* Aynı özgüllük: masaüstü kolon atamaları mobilde geçersiz. */
+  .dm-page > .dm-list-panel,
+  .dm-page > .dm-chat {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
     border-right: 0;
   }
 
-  .dm-page__chat {
-    display: grid;
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .dm-page[data-view='list'] .dm-page__sidebar,
-  .dm-page.is-list-open .dm-page__sidebar {
-    display: flex;
-  }
-
-  .dm-page[data-view='list'] .dm-page__chat,
-  .dm-page.is-list-open .dm-page__chat {
+  /* Varsayılan sohbet; veri gelmeden önce iki panel üst üste binmez. */
+  .dm-list-panel {
     display: none;
   }
 
-  .dm-page__head {
+  .dm-chat {
+    display: grid;
+  }
+
+  .dm-page[data-view='list'] .dm-list-panel,
+  .dm-page.is-list-open .dm-list-panel {
+    display: flex;
+  }
+
+  .dm-page[data-view='list'] .dm-chat,
+  .dm-page.is-list-open .dm-chat {
+    display: none;
+  }
+
+  .dm-page[data-view='chat'] .dm-list-panel {
+    display: none;
+  }
+
+  .dm-page[data-view='chat'] .dm-chat {
+    display: grid;
+  }
+
+  .dm-chat .chat-pane__head {
     padding: 0 12px;
+  }
+
+  .dm-chat .composer {
+    margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .dm-chat__messages {
+    padding: 12px;
+  }
+
+  /* Satır içi kabul/ret düğmeleri görsel 44px, dokunma alanı da 44px. */
+  .dm-list__item > .icon-button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
   }
 
   .overlay--side .server-rail--horizontal {
@@ -2047,21 +2498,35 @@
     font-size: 9px;
   }
 
-  .dm-page__head {
+  .dm-chat .chat-pane__head {
     padding-inline: 8px;
   }
 
-  .dm-tabs {
-    padding-inline: 8px;
+  .dm-chat .composer {
+    margin-inline: 8px;
   }
 
   .dm-search {
     margin-inline: 8px;
   }
 
-  .dm-page__empty {
+  .dm-chat__empty {
     margin: 12px;
     padding: 16px;
+  }
+
+  .dm-list-panel__head {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+
+  .dm-add-friend {
+    width: 100%;
+  }
+
+  .dm-list__item {
+    gap: 8px;
+    padding-inline: 6px;
   }
 }
 

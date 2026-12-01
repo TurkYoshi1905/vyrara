@@ -1,11 +1,11 @@
 # Vyrara Mimari Notu
 
 > Kai — Baş Mimari. Önce temel, sonra hız.
-> Durum: Faz 0–4 teslim, b0.0.5 cila paketi yayında. Beta b0.0.5 (29.11.2026). Vyrara Labs. Slogan: _Where the energy gathers._
-> Karar kaydı: b0.0.6 (30.11.2026) — arka plan sekmesi sıçramasının kök nedeni ve çözümü §8'de. Yayın sürümü b0.0.5; sürüm dosyaları Pulse'da, dokunulmadı.
+> Durum: Faz 0–4 teslim, b0.0.6 cila paketi yayında. Beta b0.0.6 (30.11.2026). Vyrara Labs. Slogan: _Where the energy gathers._
+> Karar kaydı: b0.0.6 (30.11.2026) — arka plan sekmesi sıçramasının kök nedeni ve çözümü §8'de; DM düzeninin üç kolon kontratı §5'te. Yayın sürümü b0.0.6; sürüm dosyaları Pulse'da, dokunulmadı.
 > `b0.1.0` diye bir sürüm yok. Kaynak `src/version.ts`, değişiklik kaydı `src/updates.ts`, duyuru `README.md`.
-> Sürüm tek kaynak: `src/version.ts` → `src/updates.ts` → `README.md` → `package.json` / `package-lock.json`, hepsi b0.0.5 (npm meta `0.0.5-beta`).
-> Yayın tarihi `src/version.ts` içindeki `RELEASE_DATE = '2026-11-29'` değerinden okunur; dokümanlarda takvim tarihi tahmin edilmez.
+> Sürüm tek kaynak: `src/version.ts` → `src/updates.ts` → `README.md` → `package.json` / `package-lock.json`, hepsi b0.0.6 (npm meta `0.0.6-beta`).
+> Yayın tarihi `src/version.ts` içindeki `RELEASE_DATE = '2026-11-30'` değerinden okunur; dokümanlarda takvim tarihi tahmin edilmez.
 
 Bu dosya kararları ve sınırları kaydeder. Kütüphane tanıtımı değil; neden böyle olduğunu ve nerede kırılacağını yazar.
 
@@ -59,7 +59,7 @@ Vyrara Sohbet Topluluk Web Uygulaması/
     ├── routes/guards.tsx      # LoadingGate, RequireSession, RequireApproval, GuestOnly
     ├── components/
     │   ├── BrandMark.tsx
-    │   ├── app/               # ServerRail · ChannelSidebar · ChatPanel · EmojiPicker · MemberList · MobileNav · CreateServerModal · CreateChannelModal · DeleteServerModal · ServerSettingsModal · ProfileModal · FriendsModal · DmModal · DM sayfası
+    │   ├── app/               # ServerRail · ChannelSidebar · ChatPanel · EmojiPicker · MemberList · MobileNav · CreateServerModal · CreateChannelModal · DeleteServerModal · ServerSettingsModal · ProfileModal · FriendsModal · DmModal · DM sayfası (3 kolon: ray / liste / sohbet)
     │   ├── settings/          # SettingsModal.tsx (tema, dil, yükleme)
     │   └── ui/                # Overlay.tsx (portal, blur, focus trap) · AvatarUpload.tsx
     ├── pages/                 # LoginPage · RegisterPage · WaitingPage · AppShell · InvitePage · NotFoundPage · DevPreviewPage · DM ekranı
@@ -173,6 +173,12 @@ auth.signIn / signUp / onAuthStateChange
 
 **DM sayfası (b0.0.5).** Vyrara logosuna tıklamak artık DM ekranını açar: arkadaş listesi, bekleyen istekler ve sohbet aynı yüzeyde durur. Arka planda yine `dm_channels` / `dm_messages` ve `dm_messages` INSERT aboneliği çalışır; yeni sayfa yeni bir veri katmanı getirmez. Kanal sohbeti ile aynı gönderim/okuma sınırları geçerlidir; mobil alt gezinmede "Arkadaşlar" sekmesi bu yüzeye açılır.
 
+**DM düzeni — üç kolon (b0.0.6 cilası).** DM ekranı üç kolona oturur: sol sunucu rayı **her zaman görünür**, orta DM/liste paneli, sağ sohbet. Ray kanal görünümündeki bileşendir; bir sunucu seçmek `/app`'e yönlendirir ve seçim `vyrara.server.<uid>` localStorage anahtarına yazılır — `AppShell` bu kaydı ilk sunucu olarak okur. Profil modalından DM'ye gidiş `/dm?user=<kullanıcı>` ile kurulur; `?user=` hedef kullanıcıyı seçer ve sohbeti açar, akış korunur. Veri katmanı değişmez: `dm_channels`, `dm_messages` ve INSERT aboneliği aynıdır; 4000 karakter / 200 satır sınırları kanal sohbetiyle eşittir. Sürüm b0.0.6 sabit; bu bir cila kaydıdır.
+
+**Arkadaş ekleme (b0.0.6 cilası).** "Arkadaş Ekle" ayrı sekmeler yerine liste panelinde açılan **inline** panel ile çalışır: kullanıcı adı yazılır, istek `src/lib/social.ts` üzerinden gönderilir. Gelen istekler aynı listede satır içinde durur; kabul/ret düğmeleri satırın kendisindedir, modal veya ek sekme yoktur. Kabul `friendships` + `dm_channels` upsert'ini tetikler, ret isteği kaldırır. İstemci kontrolü UX içindir; güvenlik Rex'in RLS policy'lerindedir.
+
+**Görsel ayrım ve `data-view` (b0.0.6 cilası).** Kişiler daire avatar, sunucular squircle rozet olarak gösterilir; ayrım tipografiye ihtiyaç bırakmaz. Kök elemana `data-view="dm" | "server"` yazılır: `dm` üç kolonlu DM düzenini, `server` kanal görünümünü seçer. Mobilde tek panel görünür, ray alt gezinme/drawer'a düşer; sunucu seçimi `/app`'e döndüğünde görünüm `server`'a geçer. Kontrat Kai'de, stiller Nova'da; sahiplik zinciri `docs/AGENTS.md`'de.
+
 **Dosya yükleme / Storage (b0.0.5).** `src/lib/storage.ts` imajı doğrular (JPG/PNG/WEBP/GIF, en fazla 5 MB = `MAX_IMAGE_BYTES`) ve `avatars` bucket'ına `<userId>/<prefix>-<timestamp>.<ext>` yoluna yazar; `getPublicUrl()` ile dönen URL `profiles.avatar_url` ya da `profiles.banner_url` alanına kaydedilir. Bucket public okunur; `storage.objects` RLS insert/update/delete'i yalnızca klasörü `auth.uid()` olan kullanıcıya açar. `AvatarUpload` bileşeni önizleme, hata ve yükleniyor durumunu gösterir; yükleme hatası `errorMessage()` ile kullanıcıya düşer. İstemci doğrulaması UX içindir, güvenlik RLS'tedir.
 
 **Tema (b0.0.5).** Varsayılan koyu tema `:root` token'larıdır; açık tema `:root[data-theme='light']` bloğuyla aynı token isimlerini tersine çevirir (beyaz zemin, koyu mürekkep, koyulaştırılmış asit yeşili). Bileşenler hex görmez; yalnızca token kullanır. Tercih tarayıcıda tutulur ve b0.0.6'dan beri `initPreferences()` ile React'ten önce bir kez kök elemana `data-theme` olarak uygulanır. Mor ve çok renkli gradyan yasak kuralı iki temada da geçerlidir.
@@ -203,7 +209,7 @@ auth.signIn / signUp / onAuthStateChange
 
 **b0.0.5 ne teslim etti.** Logo kısayoluyla açılan DM sayfası, avatar/banner Storage yüklemesi, koyu/açık tema, TR/EN dil desteği, polling yerine `profiles` Realtime'ı, gruplanmış mesaj listesi ve üye listesinden açılan profil modalı. Üye listesi kullanıcı adına göre aranıyor; kanal panelindeki üst boşluk kaldırıldı. Sürüm `src/version.ts` üzerinden b0.0.5, tarih 29.11.2026.
 
-**b0.0.6 ne düzeltti (30.11.2026).** Arka plan sekmesinden dönünce sayfanın yenilenip `/waiting`'e atılması. Tercihler artık React dışında, tek seferlik bootstrap ile DOM'a yazılıyor; `useI18n` gereksiz listener tetiklemiyor; `AuthProvider` aynı kullanıcı id'sinde profili yeniden okumuyor. Kök neden, çözüm ve sahiplik §8'de.
+**b0.0.6 ne düzeltti (30.11.2026).** Arka plan sekmesinden dönünce sayfanın yenilenip `/waiting`'e atılması. Tercihler artık React dışında, tek seferlik bootstrap ile DOM'a yazılıyor; `useI18n` gereksiz listener tetiklemiyor; `AuthProvider` aynı kullanıcı id'sinde profili yeniden okumuyor. Kök neden, çözüm ve sahiplik §8'de. DM sayfası da üç kolonlu düzene geçti; `data-view` sözleşmesi §5'te, token/kırılma kuralları `docs/DESIGN-SYSTEM.md` §11'de. Sürüm b0.0.6 değişmedi.
 
 **Faz 5 — Performans ve cila.** Build 500 kB chunk uyarısı bölünmeli; `.channels__item` 36px, `.chat__attach/.chat__send` 4px, `.field__toggle` 6px gibi ikincil hedefler 44px'e çıkmalı. Yönlendirme zinciri tek karar noktasına indirgenir, RLS policy'leri gözden geçirilir.
 
@@ -254,3 +260,24 @@ Faz 6 yayın öncesi 1, 2, 8, 9, 11 ve 14 mutlaka kapanır. 3, 12, 13 ve 15 izle
 **Sahiplik.** Kai: preferences bootstrap, `App.tsx`, `useI18n`, `AuthProvider`, bu iki doc. Nova: SettingsModal form state. Echo: arka plan sekmesi senaryosunu TR/EN ve dark/light için ölçer. Rex ve Pulse: dokunmadı.
 
 **Doğrulama.** `npx.cmd tsc --noEmit` — hata yok. Görsel/oturum doğrulaması Echo'da.
+
+---
+
+## 9. Paylaşımlı katman ve teknik borç notları (b0.0.6 DM cilası)
+
+Bu bölüm Faz 5 cila paketinin sözleşme kaydıdır. Sürüm b0.0.6 / 30.11.2026; kaynak `src/version.ts` (Pulse), dokunulmadı.
+
+**Gömülü select sözleşmesi (`src/lib/social.ts`).** `createClient<Database>` henüz bağlanmadığı için PostgREST gömülü ilişkiler `any` sınırından çıkıyor. Kai bu sınırı yerel projeksiyonlarla kapattı: `firstOf<T>(value: T | T[] | null | undefined)` nesne/tek elemanlı dizi farkını daraltıyor, `ProfileProjection` alan alan eşleme yapıyor. `loadFriends` artık `profile as FriendView` cast'i yerine `toFriendView()` üretiyor; `loadRequests` gömülü `requester` seçimine `avatar_url` ve `status` ekliyor, üye durumunu `memberStatus` olarak taşıyor. FK adları Rex'in `database.ts`'iyle birebir: `friendships_user_a_fkey`, `friendships_user_b_fkey`, `friend_requests_requester_id_fkey`. `respondFriendRequest` içindeki `ignoreDuplicates` yorumu ve idempotent upsert sırası korundu.
+
+**Üyelik filtresi (`src/lib/workspace.ts`).** Rex'in `messages_select_channel_member` ve `dm_messages` / `is_dm_participant` RLS policy'leriyle aynı kapıyı istemci tarafında da kurduk: `loadWorkspace()` artık `server_members` (current user) satırlarını tek doğruluk kaynağı yapıyor. `servers`, `channels`, `categories` yalnızca üye olunan sunuculardan geliyor; `handle_new_server()` owner'ı zaten üye ekliyor, tetikleyici kaçarsa `owner_id === userId` eşleşmesi de kabul ediliyor. `members`, aynı sunuculardaki üyelik eşlemesiyle sınırlanıyor. Cache TTL (30 sn), `invalidateWorkspace()` ve hata/boş veri davranışı değişmedi. `createServer()` sonrası `loadWorkspace(ownerId, true)` owner üyeliğini görür; DM sayfası da aynı filtreli rayı kullanır.
+
+**i18n kontratı.** `tr.ts` / `en.ts` 124 anahtarda birebir; `TranslationKey = keyof typeof tr`, `en.ts` `satisfies Record<keyof typeof tr, string>` korundu. Yeni `dm.*` ve `status.group*` anahtarları sözlüğe girmeden arayüze metin girmez; `any` yok.
+
+**Teknik borçlar (sıralı).**
+
+1. **Gerçek tip bağlantısı hâlâ yok.** `supabase.ts` `createClient<Database>` generic'ini kullanmıyor; gömülü select sonuçları yerel projeksiyonlarla daraltılıyor. Kalıcı çözüm paylaşımlı istemci katmanında generic client ile bağlanmak; Kai + Rex ortak kararı, Faz 5 borcu.
+2. **Eski durum noktaları.** Avatar bileşeni rozeti tek kaynak yaptı; eski `::after` / `member-row__dot` / `user-panel__status` noktaları CSS'te duruyor. Nova bunları kaldırana kadar çift nokta riski var (`docs/DESIGN-SYSTEM.md` §12 devir notu).
+3. **Üye listesi kapsamı.** `profiles` sorgusu hâlâ 60 satır limitli; üyelik filtresi sonrası büyük topluluklarda üyeler listeden düşebilir. Pagination Faz 5/6 işi.
+4. **Sunucu üyeliği okuması.** `server_members_select_all` authenticated için tüm satırları okuyor; üyelik filtresi istemci UX'dir, güvenlik Rex'in RLS policy'lerindedir. Echo zinciri iki dilde/iki temada ölçer.
+
+**Sahiplik.** Kai: `social.ts`, `workspace.ts`, i18n, DM/modül bileşenleri, üç doc. Nova: `.avatar*`, `.dm-mobile-rail`, `.server-rail__dm-label`, `.dm-list__count` stilleri ve eski noktaların kaldırılması. Rex: `database.ts` FK adları doğrulandı, RLS tarafı onda. Pulse: sürüm dosyaları dokunulmadı.

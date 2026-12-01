@@ -1,4 +1,5 @@
 import { BrandMark } from '@/components/BrandMark'
+import { useI18n } from '@/hooks/useI18n'
 import type { Server } from '@/types/workspace'
 
 interface ServerRailProps {
@@ -8,6 +9,8 @@ interface ServerRailProps {
   onAdd: () => void
   onHome: () => void
   layout?: 'vertical' | 'horizontal'
+  homeActive?: boolean
+  showDmLabel?: boolean
 }
 
 export function ServerRail({
@@ -17,18 +20,30 @@ export function ServerRail({
   onAdd,
   onHome,
   layout = 'vertical',
+  homeActive = false,
+  showDmLabel = false,
 }: ServerRailProps) {
+  const { t } = useI18n()
+  const homeLabel = homeActive ? t('dm.title') : t('dm.serverHome')
+
   return (
-    <nav className={`server-rail server-rail--${layout}`} aria-label="Sunucular">
+    <nav className={`server-rail server-rail--${layout}`} aria-label={t('dm.servers')}>
       <button
-        className="server-rail__brand"
+        className={`server-rail__brand${homeActive ? ' is-active' : ''}`}
         type="button"
-        title="Vyrara · Direkt Mesajlar"
-        aria-label="Direkt mesajları aç"
+        title={`Vyrara · ${homeLabel}`}
+        aria-label={homeLabel}
+        aria-current={homeActive ? 'true' : undefined}
         onClick={onHome}
       >
         <BrandMark size={26} />
       </button>
+
+      {showDmLabel && (
+        <span className="server-rail__dm-label" aria-hidden="true">
+          DM
+        </span>
+      )}
 
       <span className="server-rail__divider" aria-hidden="true" />
 
@@ -55,8 +70,8 @@ export function ServerRail({
       <button
         className="server-rail__add"
         type="button"
-        title="Sunucu oluştur"
-        aria-label="Sunucu oluştur"
+        title={t('dm.createServer')}
+        aria-label={t('dm.createServer')}
         onClick={onAdd}
       >
         <i className="fa-solid fa-plus" aria-hidden="true" />

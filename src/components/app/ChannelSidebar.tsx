@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Avatar } from '@/components/ui/Avatar'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
-import { STATUS_OPTIONS, statusIcon } from '@/lib/status'
+import { STATUS_OPTIONS } from '@/lib/status'
 import type { ChannelCategory, MemberStatus } from '@/types/workspace'
 import type { Channel, Server } from '@/types/workspace'
 
@@ -188,13 +189,14 @@ export function ChannelSidebar({
             aria-expanded={statusOpen}
             onClick={() => setStatusOpen((open) => !open)}
           >
-            <span className={`user-panel__avatar status-${currentStatus}`}>
-              {(profile?.display_name ?? 'V').slice(0, 1).toUpperCase()}
-              <i
-                className={`fa-solid ${statusIcon(currentStatus)} user-panel__status`}
-                aria-hidden="true"
-              />
-            </span>
+            <Avatar
+              className={`user-panel__avatar status-${currentStatus}`}
+              src={profile?.avatar_url}
+              name={profile?.display_name ?? 'V'}
+              status={currentStatus}
+              showStatus
+              size={32}
+            />
           </button>
           <button
             className="user-panel__names"

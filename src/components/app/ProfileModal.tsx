@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
 import type { MemberStatus } from '@/types/workspace'
+import { VERSION_LABEL } from '@/version'
 
 interface ProfileModalProps {
   open: boolean
@@ -62,8 +64,6 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
     }
   }
 
-  const initial = (displayName.trim() || profile?.display_name || 'V').slice(0, 1).toUpperCase()
-
   return (
     <Overlay
       open={open}
@@ -90,9 +90,13 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
             <span className="profile-preview__pulse" aria-hidden="true" />
           </div>
           <div className="profile-preview__identity">
-            <div className={`profile-preview__avatar status-${status}`}>
-              {avatarUrl.trim() ? <img src={avatarUrl.trim()} alt="" /> : initial}
-            </div>
+            <Avatar
+              className={`profile-preview__avatar status-${status}`}
+              src={avatarUrl.trim() || null}
+              name={displayName.trim() || profile?.display_name || 'V'}
+              status={status}
+              size={64}
+            />
             <h3>{displayName.trim() || 'Görünen ad'}</h3>
             <span className="profile-preview__handle">@{profile?.username ?? 'kullanici'}</span>
             <span className={`profile-preview__status status-${status}`}>
@@ -102,7 +106,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
           <p className="profile-preview__bio">
             {bio.trim() || 'Kendini anlatan birkaç kelime burada görünecek.'}
           </p>
-          <span className="profile-preview__foot">Vyrara Labs · b0.0.3</span>
+          <span className="profile-preview__foot">Vyrara Labs · {VERSION_LABEL}</span>
         </aside>
 
         <div className="settings-content profile-form">

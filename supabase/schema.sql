@@ -21,9 +21,13 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
--- Mevcut projelerde tablo zaten varsa yeni profil alanları eklenir.
-alter table public.profiles add column if not exists bio text check (char_length(bio) <= 160);
+-- Mevcut projelerde tablo zaten varsa profil alanları eklenir (görünür profil okuması bunlara bağlı).
+alter table public.profiles add column if not exists avatar_url text;
 alter table public.profiles add column if not exists banner_url text;
+alter table public.profiles add column if not exists bio text check (char_length(bio) <= 160);
+alter table public.profiles add column if not exists status text not null default 'online'
+  check (status in ('online', 'idle', 'dnd', 'invisible'));
+alter table public.profiles add column if not exists tester_approved boolean not null default false;
 
 create table if not exists public.servers (
   id uuid primary key default gen_random_uuid(),
@@ -230,6 +234,58 @@ begin
 end;
 $$;
 
+-- RLS yardımcıları: SECURITY INVOKER ile çağıran kullanıcının izinleriyle
+-- üyelik/katılım kontrolü yapar. channels/server_members SELECT herkese açık
+-- olduğu için recursion gerekmez; SECURITY DEFINER linter uyarısı da doğmaz.
+-- auth.uid() fonksiyon içinde okunur; keyfi kullanıcı id'si parametre alınmaz.
+create or replace function public.is_server_member(p_server_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.server_members sm
+    where sm.server_id = p_server_id and sm.user_id = auth.uid()
+  );
+$$;
+
+create or replace function public.is_channel_member(p_channel_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.channels c
+    join public.server_members sm on sm.server_id = c.server_id
+    where c.id = p_channel_id and sm.user_id = auth.uid()
+  );
+$$;
+
+create or replace function public.is_dm_participant(p_dm_channel_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.dm_channels dc
+    where dc.id = p_dm_channel_id
+      and (dc.user_a = auth.uid() or dc.user_b = auth.uid())
+  );
+$$;
+
+revoke all on function public.is_server_member(uuid) from public;
+revoke all on function public.is_channel_member(uuid) from public;
+revoke all on function public.is_dm_participant(uuid) from public;
+grant execute on function public.is_server_member(uuid) to authenticated;
+grant execute on function public.is_channel_member(uuid) to authenticated;
+grant execute on function public.is_dm_participant(uuid) to authenticated;
+
 -- İstemci kendi profilini güncelleyebilir ama onay bayrağına dokunamaz.
 -- SECURITY DEFINER kullanmıyoruz: current_user, PostgREST'te 'authenticated' olur;
 -- SQL Editor / service_role ('postgres', 'service_role') onaylayabilir.
@@ -426,31 +482,48 @@ create policy channel_categories_delete_manager on public.channel_categories
       and sm.role in ('owner', 'admin')
   ));
 
+-- Geniş authenticated SELECT kaldırıldı: kanal mesajı yalnızca o sunucunun üyesine görünür.
 drop policy if exists messages_select_all on public.messages;
-create policy messages_select_all on public.messages
-  for select to authenticated using (true);
+drop policy if exists messages_select_channel_member on public.messages;
+create policy messages_select_channel_member on public.messages
+  for select to authenticated using (public.is_channel_member(channel_id));
 
 drop policy if exists messages_insert_own on public.messages;
 create policy messages_insert_own on public.messages
-  for insert to authenticated with check (author_id = auth.uid());
+  for insert to authenticated
+  with check (author_id = auth.uid() and public.is_channel_member(channel_id));
 
 drop policy if exists messages_update_own on public.messages;
 create policy messages_update_own on public.messages
   for update to authenticated
-  using (author_id = auth.uid())
-  with check (author_id = auth.uid());
+  using (author_id = auth.uid() and public.is_channel_member(channel_id))
+  with check (author_id = auth.uid() and public.is_channel_member(channel_id));
 
 drop policy if exists messages_delete_own on public.messages;
 create policy messages_delete_own on public.messages
-  for delete to authenticated using (author_id = auth.uid());
+  for delete to authenticated
+  using (author_id = auth.uid() and public.is_channel_member(channel_id));
 
+-- Tepkiler de görünür mesajın dışında sızdırılmamalı.
 drop policy if exists reactions_select_all on public.reactions;
-create policy reactions_select_all on public.reactions
-  for select to authenticated using (true);
+drop policy if exists reactions_select_visible_message on public.reactions;
+create policy reactions_select_visible_message on public.reactions
+  for select to authenticated
+  using (exists (
+    select 1 from public.messages m
+    where m.id = reactions.message_id and public.is_channel_member(m.channel_id)
+  ));
 
 drop policy if exists reactions_insert_own on public.reactions;
 create policy reactions_insert_own on public.reactions
-  for insert to authenticated with check (user_id = auth.uid());
+  for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and exists (
+      select 1 from public.messages m
+      where m.id = reactions.message_id and public.is_channel_member(m.channel_id)
+    )
+  );
 
 drop policy if exists reactions_delete_own on public.reactions;
 create policy reactions_delete_own on public.reactions
@@ -462,15 +535,18 @@ create policy friend_requests_select_own on public.friend_requests
   for select to authenticated
   using (requester_id = auth.uid() or addressee_id = auth.uid());
 
+-- Yeni istek daima 'pending' açılır; istemci 'accepted' yazarak onayı atlayamaz.
 drop policy if exists friend_requests_insert_requester on public.friend_requests;
 create policy friend_requests_insert_requester on public.friend_requests
-  for insert to authenticated with check (requester_id = auth.uid());
+  for insert to authenticated
+  with check (requester_id = auth.uid() and status = 'pending');
 
+-- Kararı yalnızca alıcı verir ve durum 'accepted'/'rejected' dışına çıkamaz.
 drop policy if exists friend_requests_update_addressee on public.friend_requests;
 create policy friend_requests_update_addressee on public.friend_requests
   for update to authenticated
   using (addressee_id = auth.uid())
-  with check (addressee_id = auth.uid());
+  with check (addressee_id = auth.uid() and status in ('accepted', 'rejected'));
 
 drop policy if exists friend_requests_delete_requester on public.friend_requests;
 create policy friend_requests_delete_requester on public.friend_requests
@@ -481,10 +557,19 @@ create policy friendships_select_own on public.friendships
   for select to authenticated
   using (user_a = auth.uid() or user_b = auth.uid());
 
+-- Kendi çiftimiz bile olsa onaylanmış bir istek olmadan arkadaşlık kurulamaz.
 drop policy if exists friendships_insert_own on public.friendships;
 create policy friendships_insert_own on public.friendships
   for insert to authenticated
-  with check (user_a = auth.uid() or user_b = auth.uid());
+  with check (
+    (user_a = auth.uid() or user_b = auth.uid())
+    and exists (
+      select 1 from public.friend_requests fr
+      where fr.status = 'accepted'
+        and ((fr.requester_id = user_a and fr.addressee_id = user_b)
+          or (fr.requester_id = user_b and fr.addressee_id = user_a))
+    )
+  );
 
 drop policy if exists friendships_delete_own on public.friendships;
 create policy friendships_delete_own on public.friendships
@@ -496,32 +581,39 @@ create policy dm_channels_select_own on public.dm_channels
   for select to authenticated
   using (user_a = auth.uid() or user_b = auth.uid());
 
+-- DM kanalı yalnızca arkadaş çifti için açılabilir; yabancıya kanal açma yok.
 drop policy if exists dm_channels_insert_own on public.dm_channels;
 create policy dm_channels_insert_own on public.dm_channels
   for insert to authenticated
-  with check (user_a = auth.uid() or user_b = auth.uid());
+  with check (
+    (user_a = auth.uid() or user_b = auth.uid())
+    and exists (
+      select 1 from public.friendships f
+      where f.user_a = dm_channels.user_a and f.user_b = dm_channels.user_b
+    )
+  );
 
 -- DM mesajları yalnızca kanalın iki üyesi tarafından okunur ve yazılır.
 drop policy if exists dm_messages_select_member on public.dm_messages;
 create policy dm_messages_select_member on public.dm_messages
   for select to authenticated
-  using (exists (
-    select 1 from public.dm_channels dc
-    where dc.id = dm_channel_id
-      and (dc.user_a = auth.uid() or dc.user_b = auth.uid())
-  ));
+  using (public.is_dm_participant(dm_channel_id));
 
 drop policy if exists dm_messages_insert_member on public.dm_messages;
 create policy dm_messages_insert_member on public.dm_messages
   for insert to authenticated
-  with check (
-    author_id = auth.uid()
-    and exists (
-      select 1 from public.dm_channels dc
-      where dc.id = dm_channel_id
-        and (dc.user_a = auth.uid() or dc.user_b = auth.uid())
-    )
-  );
+  with check (author_id = auth.uid() and public.is_dm_participant(dm_channel_id));
+
+drop policy if exists dm_messages_update_own on public.dm_messages;
+create policy dm_messages_update_own on public.dm_messages
+  for update to authenticated
+  using (author_id = auth.uid() and public.is_dm_participant(dm_channel_id))
+  with check (author_id = auth.uid() and public.is_dm_participant(dm_channel_id));
+
+drop policy if exists dm_messages_delete_own on public.dm_messages;
+create policy dm_messages_delete_own on public.dm_messages
+  for delete to authenticated
+  using (author_id = auth.uid() and public.is_dm_participant(dm_channel_id));
 
 -- Davet kodu herkesçe okunabilir; üretme ve silme sunucu sahibi/admin işidir.
 drop policy if exists server_invites_select_public on public.server_invites;
@@ -550,7 +642,7 @@ create policy server_invites_delete_owner on public.server_invites
 
 -- Storage RLS: bucket public olsa bile yazma/silme yalnızca sahibin kendi klasöründedir.
 -- Klasör adı auth.uid() olduğundan istemci kontrolü değil, sunucu tarafı zorunluluktur.
-alter table storage.objects enable row level security;
+-- Not: storage.objects zaten Supabase tarafından RLS'e alınmıştır; ALTER yetkisi yok.
 
 drop policy if exists avatars_public_read on storage.objects;
 create policy avatars_public_read on storage.objects
@@ -595,6 +687,9 @@ revoke all on public.friend_requests, public.friendships, public.dm_channels,
   public.dm_messages, public.server_invites from anon;
 grant select, insert, update, delete on public.friend_requests, public.friendships,
   public.dm_channels, public.dm_messages, public.server_invites to authenticated;
+-- İstek satırında istemci yalnızca status alanını değiştirebilir; kimlik alanları sabit.
+revoke update on public.friend_requests from authenticated;
+grant update (status) on public.friend_requests to authenticated;
 grant select on public.server_invites to anon;
 
 -- ---------------------------------------------------------------------------
@@ -609,7 +704,9 @@ begin
     return;
   end if;
 
-  foreach table_name in array array['messages', 'dm_messages', 'friend_requests', 'profiles'] loop
+  foreach table_name in array array[
+    'messages', 'dm_messages', 'friend_requests', 'friendships', 'dm_channels', 'profiles'
+  ] loop
     if not exists (
       select 1 from pg_publication_tables
       where pubname = 'supabase_realtime'

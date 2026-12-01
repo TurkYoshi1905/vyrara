@@ -1053,6 +1053,15 @@
   overflow: hidden;
 }
 
+/* Kapak img olarak da gelebilir; kırpma oranı aynı kutuya bağlı kalır. */
+.profile-preview__banner img,
+.user-profile__banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .profile-preview__pulse {
   position: absolute;
   right: 0;
@@ -1088,9 +1097,11 @@
 }
 
 .profile-preview__avatar img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: inherit;
 }
 
 .profile-preview__identity h3 {
@@ -1186,11 +1197,13 @@
   position: relative;
   aspect-ratio: 17 / 6;
   flex: 0 0 auto;
+  min-width: 0;
   border-bottom: 1px solid var(--border);
   background-color: var(--bg-elevated);
   background-image: linear-gradient(120deg, var(--accent-electric-soft), transparent 70%);
   background-position: center;
   background-size: cover;
+  overflow: hidden;
 }
 
 .user-profile__avatar {
@@ -1212,9 +1225,17 @@
 }
 
 .user-profile__avatar img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: inherit;
+}
+
+/* Avatar kökündeki durum rozeti kutunun dışına taşar; kırpma görselde kalır. */
+.avatar.profile-preview__avatar,
+.avatar.user-profile__avatar {
+  overflow: visible;
 }
 
 .user-profile__bio {
@@ -1371,6 +1392,70 @@
   border-color: var(--accent-electric);
   background: var(--accent-electric-soft);
   color: var(--text-primary);
+}
+
+/* Önizleme kutuya hapsolur: avatar daire, banner 17:6. data-prefix kökten gelir. */
+.upload-drop__preview {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--accent-electric);
+  overflow: hidden;
+}
+
+.upload-drop__preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upload-drop__preview > i {
+  font-size: 18px;
+}
+
+[data-prefix='banner'] .upload-drop__preview {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 17 / 6;
+  border-radius: var(--radius-sm);
+}
+
+.upload-drop__body {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+
+.upload-drop__body strong {
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.upload-drop__body small {
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.upload-drop__body .btn {
+  max-width: 100%;
+}
+
+.upload-drop__error {
+  color: var(--danger);
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 
 .upload-preview {
@@ -1815,6 +1900,19 @@
     padding: 12px;
   }
 
+  /* Dar kapakta kimlik satırı kapakla çakışmaz. */
+  .profile-preview__identity {
+    margin-top: -32px;
+  }
+
+  .upload-drop {
+    padding: 12px;
+  }
+
+  .upload-drop__body small {
+    font-size: 10px;
+  }
+
   .user-profile__avatar {
     width: 56px;
     height: 56px;
@@ -1865,6 +1963,10 @@
 
 [data-theme='light'] .settings-notice--error {
   border-color: var(--danger-ink);
+  color: var(--danger-ink);
+}
+
+[data-theme='light'] .upload-drop__error {
   color: var(--danger-ink);
 }
 

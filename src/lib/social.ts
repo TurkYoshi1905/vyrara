@@ -14,6 +14,9 @@ export interface RequestView {
   user_id: string
   display_name: string
   username: string
+  avatar_url: string | null
+  /** İstek sahibinin profil durumu; rozet bu alanı kullanır, istek durumuyla karışmaz. */
+  memberStatus: MemberStatus
   status: 'pending' | 'accepted' | 'rejected'
   created_at: string
 }
@@ -27,6 +30,50 @@ export interface DmMessage {
   edited_at: string | null
 }
 
+/** Gömülü select'in alan alan karşılığı. `any` sınırı burada kapanır. */
+interface ProfileProjection {
+  id: string
+  display_name: string
+  username: string
+  avatar_url: string | null
+  status: MemberStatus
+}
+
+interface FriendLinkRow {
+  user_a: string
+  user_b: string
+  profile_a: ProfileProjection | ProfileProjection[] | null
+  profile_b: ProfileProjection | ProfileProjection[] | null
+}
+
+interface FriendRequestRow {
+  id: string
+  requester_id: string
+  status: RequestView['status']
+  created_at: string
+  requester: ProfileProjection | ProfileProjection[] | null
+}
+
+/**
+ * PostgREST gömülü ilişkiyi nesne ya da tek elemanlı dizi döndürebilir.
+ * İlk kaydı any'siz daraltır; yoksa null.
+ */
+function firstOf<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null
+  return value ?? null
+}
+
+function toFriendView(profile: ProfileProjection | null): FriendView | null {
+  if (!profile) return null
+  return {
+    id: profile.id,
+    display_name: profile.display_name,
+    username: profile.username,
+    avatar_url: profile.avatar_url,
+    status: profile.status,
+  }
+}
+
 function requireConfigured() {
   if (!isSupabaseConfigured) throw new Error('Bu işlem için Supabase bağlantısı gerekli.')
 }
@@ -37,52 +84,59 @@ function orderedPair(a: string, b: string): [string, string] {
 
 const PROFILE_FIELDS = 'id, display_name, username, avatar_url, status'
 
+/**
+ * Bağlantı profilleri gömülü select ile tek istekte gelir; RLS zaten yalnızca
+ * oturum açmış kullanıcının kendi çiftlerini döndürür. İki profil FK'sı
+ * belirsiz olduğu için ilişki adı açıkça yazılır.
+ */
 export async function loadFriends(userId: string): Promise<FriendView[]> {
   requireConfigured()
-  const { data: links, error } = await supabase
+  const { data, error } = await supabase
     .from('friendships')
-    .select('user_a, user_b')
+    .select(
+      `user_a, user_b,
+       profile_a:profiles!friendships_user_a_fkey(${PROFILE_FIELDS}),
+       profile_b:profiles!friendships_user_b_fkey(${PROFILE_FIELDS})`,
+    )
     .or(`user_a.eq.${userId},user_b.eq.${userId}`)
+    .order('created_at', { ascending: false })
+    .limit(200)
   if (error) throw error
 
-  const otherIds = (links ?? []).map((link) => (link.user_a === userId ? link.user_b : link.user_a))
-  if (otherIds.length === 0) return []
-
-  const { data: profiles, error: profileError } = await supabase
-    .from('profiles')
-    .select(PROFILE_FIELDS)
-    .in('id', otherIds)
-  if (profileError) throw profileError
-  return (profiles ?? []) as FriendView[]
+  const rows = (data ?? []) as FriendLinkRow[]
+  return rows.flatMap((link) => {
+    const profile = firstOf(link.user_a === userId ? link.profile_b : link.profile_a)
+    const friend = toFriendView(profile)
+    return friend ? [friend] : []
+  })
 }
 
+/** İstek sahibi profili de aynı istekte gelir; DM paneli için gereken alanlarla sınırlı. */
 export async function loadRequests(userId: string): Promise<RequestView[]> {
   requireConfigured()
-  const { data: rows, error } = await supabase
+  const { data, error } = await supabase
     .from('friend_requests')
-    .select('id, requester_id, status, created_at')
+    .select(
+      `id, requester_id, status, created_at,
+       requester:profiles!friend_requests_requester_id_fkey(id, display_name, username, avatar_url, status)`,
+    )
     .eq('addressee_id', userId)
     .eq('status', 'pending')
     .order('created_at', { ascending: false })
+    .limit(100)
   if (error) throw error
-  if (!rows?.length) return []
 
-  const ids = rows.map((row) => row.requester_id)
-  const { data: profiles, error: profileError } = await supabase
-    .from('profiles')
-    .select(PROFILE_FIELDS)
-    .in('id', ids)
-  if (profileError) throw profileError
-
-  const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]))
+  const rows = (data ?? []) as FriendRequestRow[]
   return rows.map((row) => {
-    const profile = byId.get(row.requester_id)
+    const requester = firstOf(row.requester)
     return {
       id: row.id,
       user_id: row.requester_id,
-      display_name: profile?.display_name ?? 'Üye',
-      username: profile?.username ?? 'uye',
-      status: row.status as RequestView['status'],
+      display_name: requester?.display_name ?? 'Üye',
+      username: requester?.username ?? 'uye',
+      avatar_url: requester?.avatar_url ?? null,
+      memberStatus: requester?.status ?? 'online',
+      status: row.status,
       created_at: row.created_at,
     }
   })
@@ -120,22 +174,37 @@ export async function respondFriendRequest(
   accept: boolean,
 ): Promise<void> {
   requireConfigured()
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from('friend_requests')
     .update({ status: accept ? 'accepted' : 'rejected' })
     .eq('id', requestId)
+    .eq('requester_id', otherId)
+    .eq('addressee_id', fromId)
+    .select('id')
   if (updateError) throw updateError
+  if (!updated?.length) throw new Error('Bu istek bulunamadı veya zaten yanıtlandı.')
   if (!accept) return
 
   const [userA, userB] = orderedPair(fromId, otherId)
+  // Sıralı yazım bilinçli: şemada atomik bir rpc yok, mevcut RLS yalnızca INSERT
+  // politikası veriyor. ignoreDuplicates ile ON CONFLICT DO NOTHING kullanılır;
+  // böylece tekrar kabulde UPDATE yetkisi aranmaz ve yazımlar idempotent kalır.
+  // Bir adım başarısız olursa istek 'accepted' kalabilir; arayüz refresh() ile
+  // tekrar denediğinde bu iki upsert güvenle tamamlanır.
   const { error: friendError } = await supabase
     .from('friendships')
-    .upsert({ user_a: userA, user_b: userB }, { onConflict: 'user_a,user_b' })
+    .upsert(
+      { user_a: userA, user_b: userB },
+      { onConflict: 'user_a,user_b', ignoreDuplicates: true },
+    )
   if (friendError) throw friendError
 
   const { error: dmError } = await supabase
     .from('dm_channels')
-    .upsert({ user_a: userA, user_b: userB }, { onConflict: 'user_a,user_b' })
+    .upsert(
+      { user_a: userA, user_b: userB },
+      { onConflict: 'user_a,user_b', ignoreDuplicates: true },
+    )
   if (dmError) throw dmError
 }
 
@@ -201,6 +270,11 @@ export async function sendDmMessage(
   return data as DmMessage
 }
 
+/**
+ * INSERT olaylarını abone eder ve senkron bir `() => void` temizleyici döndürür.
+ * Arayüz kanal değiştirirken/komponent sökülürken bu fonksiyonu çağırmalıdır;
+ * Supabase yapılandırılmamışsa no-op döner.
+ */
 export function subscribeDmMessages(
   dmId: string,
   onMessage: (message: DmMessage) => void,

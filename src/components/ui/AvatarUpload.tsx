@@ -65,7 +65,7 @@ export function AvatarUpload({ userId, value, prefix, label, onUploaded }: Avata
   const previewSrc = pendingPreview ?? value
 
   return (
-    <div className="upload-drop">
+    <div className="upload-drop" data-prefix={prefix}>
       <div className="upload-drop__preview">
         {previewSrc ? (
           <img src={previewSrc} alt={`${label} önizleme`} />

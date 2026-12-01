@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Avatar } from '@/components/ui/Avatar'
 import { useI18n } from '@/hooks/useI18n'
-import { statusIcon, statusLabel } from '@/lib/status'
+import { statusLabel } from '@/lib/status'
+import type { TranslationKey } from '@/i18n'
 import type { MemberStatus, WorkspaceMember } from '@/types/workspace'
 
 interface MemberListProps {
@@ -12,13 +14,11 @@ const GROUP_KEYS = ['online', 'idle', 'dnd', 'invisible'] as const
 type GroupKey = (typeof GROUP_KEYS)[number]
 type GroupIcon = 'fa-circle' | 'fa-circle-half-stroke' | 'fa-circle-minus'
 
-// Kai: sözlüğe status.groupOnline / groupIdle / groupDnd / groupInvisible
-// anahtarları gelince bu düz metin eşlemesi t('...') çağrılarına döner.
-const GROUP_LABELS: Record<GroupKey, { tr: string; en: string }> = {
-  online: { tr: 'ÇEVRİMİÇİ', en: 'ONLINE' },
-  idle: { tr: 'BOŞTA', en: 'IDLE' },
-  dnd: { tr: 'RAHATSIZ ETME', en: 'DO NOT DISTURB' },
-  invisible: { tr: 'GÖRÜNMEZ', en: 'INVISIBLE' },
+const GROUP_LABEL_KEYS: Record<GroupKey, TranslationKey> = {
+  online: 'status.groupOnline',
+  idle: 'status.groupIdle',
+  dnd: 'status.groupDnd',
+  invisible: 'status.groupInvisible',
 }
 
 const GROUP_ICONS: Record<GroupKey, GroupIcon> = {
@@ -33,7 +33,7 @@ function groupOf(status: MemberStatus): GroupKey {
 }
 
 export function MemberList({ members, onOpenProfile }: MemberListProps) {
-  const { t, language } = useI18n()
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
 
   const normalized = query.trim().toLocaleLowerCase('tr')
@@ -81,7 +81,7 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
                   className={`fa-solid ${GROUP_ICONS[key]} member-group__icon status-${key}`}
                   aria-hidden="true"
                 />
-                <span>{GROUP_LABELS[key][language]}</span>
+                <span>{t(GROUP_LABEL_KEYS[key])}</span>
                 <span className="member-group__count">{group.length}</span>
               </h3>
               {group.map((member) => (
@@ -92,15 +92,14 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
                   title={statusLabel(member.status)}
                   onClick={() => onOpenProfile(member)}
                 >
-                  <span className={`member-row__avatar status-${member.status}`}>
-                    {member.display_name.slice(0, 1).toUpperCase()}
-                    <i
-                      className={`fa-solid ${statusIcon(
-                        member.status,
-                      )} member-row__dot status-${member.status}`}
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <Avatar
+                    className={`member-row__avatar status-${member.status}`}
+                    src={member.avatar_url}
+                    name={member.display_name}
+                    status={member.status}
+                    showStatus
+                    size={32}
+                  />
                   <span className="member-row__names">
                     <strong>{member.display_name}</strong>
                     <small>@{member.username}</small>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
@@ -67,9 +68,14 @@ export function UserProfileModal({
       </div>
 
       <div className="user-profile__body">
-        <div className={`user-profile__avatar status-${member.status}`}>
-          {member.display_name.slice(0, 1).toUpperCase()}
-        </div>
+        <Avatar
+          className={`user-profile__avatar status-${member.status}`}
+          src={member.avatar_url}
+          name={member.display_name}
+          status={member.status}
+          showStatus
+          size={72}
+        />
         <h3>{member.display_name}</h3>
         <span className="user-profile__handle">@{member.username}</span>
         <span className={`user-profile__status status-${member.status}`}>

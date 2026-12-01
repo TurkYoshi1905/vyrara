@@ -112,10 +112,43 @@ export interface Database {
           },
         ]
       }
+      channel_categories: {
+        Row: {
+          id: string
+          server_id: string
+          name: string
+          position: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          server_id: string
+          name: string
+          position?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          server_id?: string
+          name?: string
+          position?: number
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'channel_categories_server_id_fkey'
+            columns: ['server_id']
+            isOneToOne: false
+            referencedRelation: 'servers'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       channels: {
         Row: {
           id: string
           server_id: string
+          category_id: string | null
           name: string
           topic: string | null
           kind: 'text' | 'voice'
@@ -125,6 +158,7 @@ export interface Database {
         Insert: {
           id?: string
           server_id: string
+          category_id?: string | null
           name: string
           topic?: string | null
           kind?: 'text' | 'voice'
@@ -134,6 +168,7 @@ export interface Database {
         Update: {
           id?: string
           server_id?: string
+          category_id?: string | null
           name?: string
           topic?: string | null
           kind?: 'text' | 'voice'
@@ -146,6 +181,13 @@ export interface Database {
             columns: ['server_id']
             isOneToOne: false
             referencedRelation: 'servers'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'channels_category_id_fkey'
+            columns: ['category_id']
+            isOneToOne: false
+            referencedRelation: 'channel_categories'
             referencedColumns: ['id']
           },
         ]
@@ -228,6 +270,195 @@ export interface Database {
           },
         ]
       }
+      friend_requests: {
+        Row: {
+          id: string
+          requester_id: string
+          addressee_id: string
+          status: 'pending' | 'accepted' | 'rejected'
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          requester_id: string
+          addressee_id: string
+          status?: 'pending' | 'accepted' | 'rejected'
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          requester_id?: string
+          addressee_id?: string
+          status?: 'pending' | 'accepted' | 'rejected'
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'friend_requests_requester_id_fkey'
+            columns: ['requester_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'friend_requests_addressee_id_fkey'
+            columns: ['addressee_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      friendships: {
+        Row: {
+          user_a: string
+          user_b: string
+          created_at: string
+        }
+        Insert: {
+          user_a: string
+          user_b: string
+          created_at?: string
+        }
+        Update: {
+          user_a?: string
+          user_b?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'friendships_user_a_fkey'
+            columns: ['user_a']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'friendships_user_b_fkey'
+            columns: ['user_b']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      dm_channels: {
+        Row: {
+          id: string
+          user_a: string
+          user_b: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_a: string
+          user_b: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_a?: string
+          user_b?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'dm_channels_user_a_fkey'
+            columns: ['user_a']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'dm_channels_user_b_fkey'
+            columns: ['user_b']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      dm_messages: {
+        Row: {
+          id: string
+          dm_channel_id: string
+          author_id: string
+          content: string
+          created_at: string
+          edited_at: string | null
+        }
+        Insert: {
+          id?: string
+          dm_channel_id: string
+          author_id: string
+          content: string
+          created_at?: string
+          edited_at?: string | null
+        }
+        Update: {
+          id?: string
+          dm_channel_id?: string
+          author_id?: string
+          content?: string
+          created_at?: string
+          edited_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'dm_messages_dm_channel_id_fkey'
+            columns: ['dm_channel_id']
+            isOneToOne: false
+            referencedRelation: 'dm_channels'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'dm_messages_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      server_invites: {
+        Row: {
+          code: string
+          server_id: string
+          created_by: string
+          created_at: string
+          uses: number
+        }
+        Insert: {
+          code: string
+          server_id: string
+          created_by: string
+          created_at?: string
+          uses?: number
+        }
+        Update: {
+          code?: string
+          server_id?: string
+          created_by?: string
+          created_at?: string
+          uses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'server_invites_server_id_fkey'
+            columns: ['server_id']
+            isOneToOne: false
+            referencedRelation: 'servers'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'server_invites_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -244,6 +475,18 @@ export interface Database {
       guard_profile_self_update: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      is_server_member: {
+        Args: { p_server_id: string }
+        Returns: boolean
+      }
+      is_channel_member: {
+        Args: { p_channel_id: string }
+        Returns: boolean
+      }
+      is_dm_participant: {
+        Args: { p_dm_channel_id: string }
+        Returns: boolean
       }
     }
     Enums: {

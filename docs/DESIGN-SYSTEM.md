@@ -9,7 +9,8 @@ Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shel
 drawer, modaller ve mesaj akışı da aynı kurallara bağlıdır. b0.0.5 ile DM sayfası, dosya
 yükleme alanı, açık tema, dil seçimi, mesaj gruplaması ve profil modalı aynı çerçeveye oturur
 (§10). b0.0.6 üye listesi durum gruplarını, kullanıcı panelini ve mesaj satırı estetiğini
-§11'de kaydeder. Metin sözleşmesi `src/i18n/*` ve `src/hooks/useI18n.ts` üzerinden Kai'de durur.
+§11'de kaydeder; DM düzeninin üç kolon ve `data-view` kuralları da aynı bölümdedir. Metin
+sözleşmesi `src/i18n/*` ve `src/hooks/useI18n.ts` üzerinden Kai'de durur.
 
 ---
 
@@ -388,6 +389,51 @@ Polling kaldırıldı: onay ve profil değişiklikleri Realtime ile gelir. Bekle
 
 - `SettingsModal` form state'i her `profile` değişiminde sıfırlanıyor. Dosya Kai/Nova ortak
   olduğu için b0.0.6 paketinde dokunulmadı; Kai raporuna devredildi.
+
+---
+
+## 12. b0.0.6 · DM üç kolon, sunucu rayı ve profil görünürlüğü
+
+> Karar kaydı Kai; görsel uygulama Nova; doğrulama Echo. Sürüm b0.0.6 / 30.11.2026
+> (`src/version.ts`). Bu bölüm yeni sürüm bildirmez, §11'in devamıdır.
+
+### Avatar tek kaynak
+
+- `src/components/ui/Avatar.tsx` sözleşmesi sabit: `{ src?, name, status?, size?, shape?,
+showStatus?, className? }`. Kök `avatar avatar--circle|squircle` (+ `avatar--status`),
+  içerik `avatar__image` ya da `avatar__initial`, rozet `avatar__status status-*`.
+  Sınıf adları sözleşmedir; Nova başka isim türetmez.
+- Kişiler daire, sunucular squircle ayrımı korunur. Görsel yoksa harf fallback'i çalışır;
+  `src` varsa `<img>` dekoratiftir (`alt=""`, `aria-hidden="true"`).
+- **Durum rozetini yalnızca Avatar üretir.** Eski `.dm-list__avatar::after`,
+  `.message__avatar::after`, `.settings-member__avatar::after`, `.member-row__dot` ve
+  `.user-panel__status` noktaları Nova tarafından kaldırılır; aksi halde çift nokta görünür.
+  `status-*` sınıfları kökte ve rozette kalır; renk `--status-*` token'larından gelir.
+- Görünürlük alanları: kullanıcı paneli, üye listesi, kanal mesajları, DM arkadaş/istek
+  satırları, sohbet başlığı ve kendi mesajı, `DmModal`, `FriendsModal`, `ProfileModal`
+  (kapak/banner varsa) ve `UserProfileModal`. Profil kapayı 17:6 oranında kalır.
+
+### Ray ve DM düzeni
+
+- `ServerRail` opsiyonel `homeActive` / `showDmLabel` alır, ikisi de varsayılan `false`;
+  AppShell görünümü değişmez. `homeActive` markaya `is-active`, `aria-current="true"` ve
+  çevrilmiş `title` verir. `showDmLabel` dikey `DM` imzasını (`server-rail__dm-label`,
+  dekoratif) üretir.
+- DM üç kolon: ray / liste / sohbet. Mobilde `<div className="dm-mobile-rail">` içindeki
+  yatay ray ≤768px'de görünür, masaüstünde gizlidir. `data-view="list" | "chat"` korunur.
+- Sayaçlar `dm-list__count`; istek satırında sabit `status-online` kalkar, gerçek üye
+  durumu kullanılır. Composer yalnızca `dmId` hazırken aktif. `onHome` aktif sohbeti
+  kapatır, mobil görünümü list'e döner.
+
+### Metin ve veri sözleşmesi
+
+- `dm.*` ve `status.group*` anahtarları tr/en'de birebir; sözlük 124 anahtara çıktı.
+  `TranslationKey = keyof typeof tr` ve `any` yasağı korundu.
+- DM ekranındaki gömülü metinler — geri dönüş, kullanıcı adı placeholder'ı, emoji,
+  mesaj etiketi, sunucu etiketleri, hatalar ve "Sen" — `t()` üzerinden gelir.
+- Arkadaş isteği satırındaki avatar, `requester` gömülü select'inden gelen `avatar_url`
+  ve gerçek `memberStatus` alanlarını kullanır; istek durumu (`pending`) ile üye durumu
+  ayrı tutulur.
 
 ---
 
