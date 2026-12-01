@@ -1,11 +1,11 @@
 # Vyrara Mimari Notu
 
-> Kai — Baş Mimari. Önce temel, sonra hız.
-> Durum: Faz 0–4 teslim, b0.0.6 cila paketi yayında. Beta b0.0.6 (30.11.2026). Vyrara Labs. Slogan: _Where the energy gathers._
-> Karar kaydı: b0.0.6 (30.11.2026) — arka plan sekmesi sıçramasının kök nedeni ve çözümü §8'de; DM düzeninin üç kolon kontratı §5'te. Yayın sürümü b0.0.6; sürüm dosyaları Pulse'da, dokunulmadı.
+> Kai — Baş Mimari. Önce kontratı sabitle, gerisi kolaylaşır.
+> Durum: Faz 0–4 teslim, b0.0.6 cila paketi yayında. **Karar kaydı: b0.0.7 / 01.12.2026** — auth akışı e-posta doğrulamasına geçti, tester kapısı kaldırıldı (§3, §10). Vyrara Labs. Slogan: _Where the energy gathers._
+> b0.0.7 kararları: `/waiting` ve `WaitingPage` yok; yeni rotalar `/verify-email`, `/auth/callback`, `/forgot-password`, `/reset-password`. Kapı `isVerified` (`user.email_confirmed_at != null`); `tester_approved` DB'de bilgi alanı olarak kalır. Mesaj/link/üye kuralları §5 ve `docs/DESIGN-SYSTEM.md` §13'te.
+> Önceki karar kaydı: b0.0.6 (30.11.2026) — arka plan sekmesi sıçraması §8'de, DM üç kolon kontratı §5'te; geçmiş olarak durur.
 > `b0.1.0` diye bir sürüm yok. Kaynak `src/version.ts`, değişiklik kaydı `src/updates.ts`, duyuru `README.md`.
-> Sürüm tek kaynak: `src/version.ts` → `src/updates.ts` → `README.md` → `package.json` / `package-lock.json`, hepsi b0.0.6 (npm meta `0.0.6-beta`).
-> Yayın tarihi `src/version.ts` içindeki `RELEASE_DATE = '2026-11-30'` değerinden okunur; dokümanlarda takvim tarihi tahmin edilmez.
+> **Sürüm devri (b0.0.7):** sürüm meta'sı Pulse'ın dosyalarıdır; Kai bu turda dokunmadı. Pulse `src/version.ts` → `APP_VERSION = 'b0.0.7'`, `RELEASE_DATE = '2026-12-01'` ve `src/updates.ts` → `README.md` → `package.json` / `package-lock.json` (npm `0.0.7-beta`) zincirini eşitleyene kadar arayüz b0.0.6 gösterir. Bu belge b0.0.7 kararını kaydeder; sürüm meta'sını değiştirmez.
 
 Bu dosya kararları ve sınırları kaydeder. Kütüphane tanıtımı değil; neden böyle olduğunu ve nerede kırılacağını yazar.
 
@@ -49,24 +49,24 @@ Vyrara Sohbet Topluluk Web Uygulaması/
 │   └── QA-REPORT.md           # test raporu (Echo)
 └── src/
     ├── main.tsx · App.tsx (tercih bootstrap'i modül seviyesinde) · vite-env.d.ts
-    ├── version.ts             # APP_VERSION = b0.0.5, PHASE, RELEASE_DATE = 2026-11-29
-    ├── updates.ts             # b0.0.5 kaydı üstte, ardından b0.0.4 / b0.0.3 / b0.0.2 / b0.0.1
+    ├── version.ts             # Pulse: b0.0.6 / 2026-11-30 → b0.0.7 / 2026-12-01'e eşitlenecek
+    ├── updates.ts             # Pulse: b0.0.7 kaydı üstte, ardından b0.0.6 / b0.0.5 / ...
     ├── types/                 # profile.ts · database.ts · workspace.ts · message.ts · server-settings.ts (paylaşımlı)
-    ├── context/               # auth-context.ts · AuthProvider.tsx (hydrate + profiles Realtime)
+    ├── context/               # auth-context.ts (isVerified) · AuthProvider.tsx (hydrate + profiles Realtime)
     ├── i18n/                  # tr.ts · en.ts · index.ts — düz anahtarlı çift dilli sözlük sözleşmesi (Kai)
     ├── hooks/                 # useI18n.ts — dil state'i, <html lang>; dil okuma/anahtar preferences'tan (Kai)
-    ├── lib/                   # preferences.ts (Kai: tek seferlik bootstrap) · supabase.ts · error-message.ts · workspace.ts · messages.ts · status.ts · social.ts · server-settings.ts · storage.ts (paylaşımlı)
-    ├── routes/guards.tsx      # LoadingGate, RequireSession, RequireApproval, GuestOnly
+    ├── lib/                   # auth-flow.ts (Kai: AUTH_ROUTES + emailRedirectUrl — tek rota kaynağı) · preferences.ts (Kai: tek seferlik bootstrap) · supabase.ts · error-message.ts · workspace.ts · messages.ts · status.ts · social.ts · server-settings.ts · storage.ts (paylaşımlı)
+    ├── routes/guards.tsx      # LoadingGate, GuestOnly, RequireVerified (eski RequireApproval); RequireSession /waiting ile kalktı
     ├── components/
     │   ├── BrandMark.tsx
     │   ├── app/               # ServerRail · ChannelSidebar · ChatPanel · EmojiPicker · MemberList · MobileNav · CreateServerModal · CreateChannelModal · DeleteServerModal · ServerSettingsModal · ProfileModal · FriendsModal · DmModal · DM sayfası (3 kolon: ray / liste / sohbet)
     │   ├── settings/          # SettingsModal.tsx (tema, dil, yükleme)
     │   └── ui/                # Overlay.tsx (portal, blur, focus trap) · AvatarUpload.tsx
-    ├── pages/                 # LoginPage · RegisterPage · WaitingPage · AppShell · InvitePage · NotFoundPage · DevPreviewPage · DM ekranı
-    └── styles/                # tokens (dark + light) · global · auth · waiting · shell · workspace · overlay
+    ├── pages/                 # LoginPage · RegisterPage · VerifyEmailPage · AuthCallbackPage · ForgotPasswordPage · ResetPasswordPage · AppShell · InvitePage · NotFoundPage · DevPreviewPage · DM ekranı  (WaitingPage kaldırıldı)
+    └── styles/                # tokens (dark + light) · global · auth · shell · workspace · overlay  (waiting.css Nova'da kaldırılacak)
 ```
 
-`supabase/seed.sql` kaldırıldı. `loadWorkspace()` yalnızca Supabase'den okur; veri yoksa boş ekran ve açıklayıcı metin gelir, "ÖRNEK VERİ" rozeti yok. `Workspace.isDemo` alanı tipten ve üretim kodundan tamamen kaldırıldı. `package.json` ve `package-lock.json` artık `0.0.5-beta`; `src/version.ts` ile eşit.
+`supabase/seed.sql` kaldırıldı. `loadWorkspace()` yalnızca Supabase'den okur; veri yoksa boş ekran ve açıklayıcı metin gelir, "ÖRNEK VERİ" rozeti yok. `Workspace.isDemo` alanı tipten ve üretim kodundan tamamen kaldırıldı. Sürüm meta'sı Pulse'da: son eşitlik b0.0.6 / `0.0.6-beta`; b0.0.7 / `0.0.7-beta` eşitlemesi Pulse'ın bu turdaki işi (Kai dokunmadı).
 
 ### Supabase MCP kurulumu
 
@@ -74,11 +74,15 @@ Supabase MCP OAuth ile bağlandı. `supabase/schema.sql` içeriği `apply_migrat
 
 b0.0.3 şeması `server_invites`, `friend_requests`, `friendships`, `dm_channels`, `dm_messages` tablolarını ve sunucu/kanal/üyeliğe yeni RLS policy'lerini ekledi; `profiles` artık `bio` ve `banner_url` kolonlarını taşıyor. b0.0.4'te `channel_categories` tablosu ve `channels.category_id` kolonu yine MCP `apply_migration` ile eklendi; RLS okumayı `authenticated`'a açıyor, yazmayı owner/admin ile sınırlıyor. b0.0.5'te `avatars` storage bucket'ı ve `storage.objects` RLS policy'leri eklendi; `profiles` tablosu realtime publication'a alındı.
 
-Canlı tarayıcı kontrolünde `/login` açıldığında "Supabase bağlantısı henüz yok" bandı çıkmıyor, submit aktif. Yanlış kimlikle girişte gerçek Supabase 400 yanıtı dönüyor ve `errorMessage()` bunu kullanıcıya "E-posta veya şifre yanlış." olarak gösteriyor. Geçici QA kullanıcısı GOTrue ile uyumlu olmadığı için SQL ile silindi; `auth.users` şu an 0 satır. Kayıt akışı henüz son kullanıcı tarafından denenmedi.
+Canlı tarayıcı kontrolünde `/login` açıldığında "Supabase bağlantısı henüz yok" bandı çıkmıyor, submit aktif. Yanlış kimlikle girişte gerçek Supabase 400 yanıtı dönüyor ve `errorMessage()` bunu kullanıcıya "E-posta veya şifre yanlış." olarak gösteriyor. Geçici QA kullanıcısı GOTrue ile uyumlu olmadığı için SQL ile silindi; `auth.users` şu an 0 satır. b0.0.7'de kayıt akışı e-posta doğrulamasına geçti: kayıt → doğrulama → callback → `/app` ve şifre sıfırlama zinciri henüz son kullanıcıyla ölçülmedi (Echo, Faz 6).
 
 ---
 
-## 3. Auth akışı (metin diyagramı)
+## 3. Auth akışı (metin diyagramı) — b0.0.7
+
+Tek rota kaynağı `src/lib/auth-flow.ts`: `AUTH_ROUTES` (`login`, `register`, `verify`, `callback`, `forgot`, `reset`, `app`) ve `emailRedirectUrl(path)` = `window.location.origin + path`. Rota yolu başka dosyaya kopyalanmaz; doğrulama/sıfırlama e-postalarının dönüş adresi bu fonksiyondan üretilir — tarayıcıda, submit anında çağrılır (modül seviyesinde `window` yoktur).
+
+**Kapı değişimi.** `isVerified = user.email_confirmed_at != null`. Eski `isApproved` kaldırıldı. `tester_approved` DB'de ve `profiles` seçiminde durur; artık **kapı değil**, bilgi alanıdır. Şema değişmedi (Rex dokunmadı); karar yalnızca istemci tarafındaki geçiş koşulunda.
 
 ```
 KAYIT  /register
@@ -87,55 +91,68 @@ KAYIT  /register
                    kullanıcı adı /^[a-z0-9_]{3,20}$/
                    şifre >= 8 karakter
        -> profiles SELECT id WHERE username = handle (maybeSingle)
-       -> auth.signUp({email, password, options.data:{display_name, username}})
-       -> DB trigger: auth.users -> profiles satırı (tester_approved = false)
-       -> dönüş: { emailConfirmationRequired: !data.session }
-          ├─ e-posta onayı AÇIK: oturum yok -> "E-postanı doğrula." ekranı
-          └─ e-posta onayı KAPALI: oturum var -> readProfile -> /waiting
+       -> auth.signUp({ email, password,
+                        options: { data: {display_name, username},
+                                   emailRedirectTo: emailRedirectUrl(AUTH_ROUTES.callback) } })
+       -> DB trigger: auth.users -> profiles satırı (tester_approved=false — bilgi, kapı değil)
+       -> navigate(AUTH_ROUTES.verify, {replace:true, state:{email}})
+       -> Supabase doğrulama e-postası -> /auth/callback?code=...&type=signup
 
 GİRİŞ  /login
-  form -> signIn(email, password) -> auth.signInWithPassword
-       -> onAuthStateChange -> session set -> readProfile
-       -> navigate('/app', {replace:true})
-       -> RequireApproval karar verir: onaylı -> /app, değil -> /waiting
+  form -> signInWithPassword
+       -> email_confirmed_at == null        -> /verify-email (state:{email})
+       -> "Email not confirmed" hatası      -> aynı yönlendirme; ham hata gösterilmez
+       -> doğrulanmış oturum                -> hydrate -> /app (replace)
 
-BAŞLANGIÇ  main.tsx
-  AuthProvider mount
-       -> .env.local dolu (MCP ile yazıldı): getSession() -> hydrate(session)
-       -> hydrate(): session + profil birlikte çözülünce loading=false
-       -> b0.0.6: lastHydratedIdRef aynı kullanıcıda profili yeniden okumaz; devam eden ilk okuma beklenir, loading kapanır
+DOĞRULAMA  /verify-email  (eski /waiting KALDIRILDI)
+  e-posta adresi + "E-postanı doğrula" durumu; "yeniden gönder" = resend
+  oturum varsa ve isVerified ise tek karar: /app
+  onay bekleme/polling/Realtime kapı yok; sayfa bir talimat ekranıdır
+
+DOĞRULAMA LİNKİ  /auth/callback?code=...&type=signup
+  exchangeCodeForSession(code) -> onAuthStateChange -> hydrate(session + profil)
+  -> loading=false -> /app (replace)
+  code yoksa /verify-email; exchange hatası -> /verify-email + kullanıcı mesajı
+
+ŞİFREMİ UNUTTUM  /forgot-password
+  form -> resetPasswordForEmail(email, { redirectTo: emailRedirectUrl(AUTH_ROUTES.callback) })
+  -> e-posta linki: /auth/callback?type=recovery
+  -> /reset-password (recovery oturumu) -> updateUser({password}) -> /app (replace)
+
+BAŞLANGIÇ  main.tsx / AuthProvider  (b0.0.6 kazanımları korunur)
+  initPreferences() modül seviyesinde tek kez
+       -> getSession() -> hydrate(session): session + profil çözülünce loading=false
+       -> lastHydratedIdRef aynı kullanıcıda profili yeniden okumaz; uçuştaki ilk okuma beklenir
        -> hydrationRef ile yarış kontrolü; eski çözüm yeni state'i bastırmaz
        -> TOKEN_REFRESHED / USER_UPDATED loading'i açmaz, profili sessizce yeniler
-       -> fallback: env eksikse loading=false, uyarı bandı, formlar devre dışı
-       -> loading=false -> guard'lar karar verir; F5 / arka plan sekmesinde /waiting sıçraması yok
-
-ONAY GEÇİŞİ  /waiting  (b0.0.5: polling kaldırıldı)
-  AuthProvider: supabase.channel('vyrara-profile:<uid>')
-       .on('postgres_changes', UPDATE, profiles, id=eq.<uid>) -> readProfile(uid)
-       -> tester_approved true ise /app (replace)
-       -> profil bio/durum/avatar değişiklikleri de aynı abonelikle düşer
-  "Durumu yenile" düğmesi hâlâ manuel refreshProfile() çağırır; zamanlayıcı yok.
-  RequireApproval: profil state'i Realtime ile güncellenir; bayrak false olursa /waiting
-  -> oturum açık kalır, kapı kapanır; unmount'ta removeChannel()
+       -> env eksikse loading=false, uyarı bandı, formlar devre dışı
+       -> loading=false -> tek karar noktası; F5 / sekme dönüşünde yanlış rota sıçraması yok
+       -> profiles UPDATE aboneliği artık kapı değil; durum/bio/avatar güncellemelerini taşır
 ```
 
-Kritik nokta: oturum varlığı ile onay ayrı şeyler. `session` kapıyı açar, `tester_approved` içeri girmeyi belirler.
+Kritik nokta: oturum varlığı ile doğrulama ayrı şeyler. `session` oturumu verir, `email_confirmed_at` içeri girmeyi belirler. `/waiting` zinciri ve `tester_approved` kapısı yok; `/auth/callback` bir yönlendirme ekranıdır, karar üretmez.
 
 ---
 
 ## 4. Route koruma mantığı
 
-`src/App.tsx` tek yönlendirme tablosu. `/` doğrudan `/app`'e gider; son kararı guard verir. `/__preview` yalnızca `import.meta.env.DEV` altında açılır, üretim derlemesinde yok.
+`src/App.tsx` tek yönlendirme tablosu; yollar `AUTH_ROUTES`'ten okunur. `/` doğrudan `/app`'e gider; son kararı guard verir. `/__preview` yalnızca `import.meta.env.DEV` altında açılır, üretim derlemesinde yok. Rota adları artık dört yere kopyalanmaz.
 
-| Guard             | `loading === true` | Reddetme koşulu                               | Korunan yollar        |
-| ----------------- | ------------------ | --------------------------------------------- | --------------------- |
-| `GuestOnly`       | `LoadingGate`      | `session` varsa → `/app`                      | `/login`, `/register` |
-| `RequireSession`  | `LoadingGate`      | `session` yoksa → `/login`                    | `/waiting`            |
-| `RequireApproval` | `LoadingGate`      | yoksa → `/login`, onaylı değilse → `/waiting` | `/app`, `/app/*`      |
+| Guard             | `loading === true` | Reddetme koşulu                                                     | Korunan yollar        |
+| ----------------- | ------------------ | ------------------------------------------------------------------- | --------------------- |
+| `GuestOnly`       | `LoadingGate`      | `session` + `isVerified` → `/app`; `session` + `!isVerified` → `/verify-email` | `/login`, `/register` |
+| `RequireVerified` | `LoadingGate`      | `session` yoksa → `/login`; `!isVerified` → `/verify-email`          | `/app`, `/app/*`, `/dm` |
 
-Üç guard da aynı `LoadingGate`'i gösterir. Karar hep `loading` bittikten sonra verilir; aksi halde ilk render'da oturum `null` görünüp gereksiz `/login` sıçraması olur.
+`RequireSession` yalnızca `/waiting`'i koruyordu; `/waiting` kaldırıldığı için rota tablosundan çıkar. `RequireApproval` → `RequireVerified` olur: aynı `LoadingGate`, aynı `loading` disiplini, yeni koşul `isVerified`. Karar hep `loading` bittikten sonra verilir; aksi halde ilk render'da oturum `null` görünüp gereksiz sıçrama olur.
 
-Onay bekleyen kullanıcı `/login`'e giderse `GuestOnly` → `/app`, `RequireApproval` → `/waiting` zinciri oluşur. Sonuç stabil, iki sıçrama kirli; Faz 5'te tek karar noktasına indirilecek. Aktif kanal bugün `AppShell` state'inde tutuluyor; `/app/*` alt route'u için nested `<Outlet />` Faz 5'te ele alınacak.
+| Rota              | Sınıf      | Karar                                                                                            |
+| ----------------- | ---------- | ------------------------------------------------------------------------------------------------ |
+| `/verify-email`   | public     | Doğrulanmış oturum varsa → `/app`; aksi halde talimat ekranı (eposta state'den/query'den)         |
+| `/auth/callback`  | public     | `code` varsa `exchangeCodeForSession`; `type=recovery` ise `/reset-password`, aksi halde `/app`; hata → `/verify-email` |
+| `/forgot-password`| public     | Form + `resetPasswordForEmail`; oturum aramaz                                                    |
+| `/reset-password` | oturumlu   | Recovery oturumu yoksa → `/login`; şifre güncellemesi sonrası → `/app`                            |
+
+Doğrulanmamış kullanıcı `/login`'e giderse tek karar: `GuestOnly` → `/verify-email`. Eski `GuestOnly` → `/app` → `RequireApproval` → `/waiting` zinciri kalktı. Aktif kanal hâlâ `AppShell` state'inde; `/app/*` nested `<Outlet />` Faz 5 borcu olarak duruyor.
 
 ---
 
@@ -153,7 +170,7 @@ auth.signIn / signUp / onAuthStateChange
                           useAuth() → guards · pages · AppShell
 ```
 
-`AuthContextValue`: `session`, `user`, `profile`, `loading`, `isApproved`, `configured`, `signIn`, `signUp`, `signOut`, `refreshProfile`. `signUp` `{ emailConfirmationRequired }` döndürür. `useAuth()` context yoksa hata fırlatır.
+`AuthContextValue`: `session`, `user`, `profile`, `loading`, **`isVerified`**, `configured`, `signIn`, `signUp`, `signOut`, `refreshProfile`. `isVerified = user?.email_confirmed_at != null` — `profile` alanından okunmaz, DB trigger'ına bakılmaz. `isApproved` ve `{ emailConfirmationRequired }` dönüşü kaldırıldı: kayıt her zaman doğrulama ekranına yönlendirir. `signUp` artık `emailRedirectTo: emailRedirectUrl(AUTH_ROUTES.callback)` geçirir; `signIn` doğrulanmamış kullanıcıyı `/verify-email`'e yollar. `useAuth()` context yoksa hata fırlatır.
 
 **Çalışma alanı.** `loadWorkspace(userId)` beş sorguyu `Promise.all` ile atar: `servers`, `channels` (`category_id` dahil), `profiles` (ilk 60 üye), `server_members` (roller) ve `channel_categories`. Sonuç `Workspace` state'ine girer; `AppShell` kanalları ve kategorileri aktif sunucuya göre filtreler, `ServerRail`, `ChannelSidebar`, `MemberList`, `ChatPanel`'e dağılır. Son seçilen sunucu/kanal `vyrara.server.<uid>` ve `vyrara.channel.<uid>.<sid>` anahtarlarıyla `localStorage`'da tutulur; geçersiz kayıt ilk sunucuya/ilk metin kanalına düşer. Bağlantı var, tablolar boşsa kanalsız ekranda "Kanal seçilmedi.", kanallı ama mesajsız ekranda "Bu kanal henüz sessiz. İlk mesajı sen at." görünür. Sorgu hatası ya da env yoksa boş workspace döner, hata loglanır. Sahte veri yok, suskunluk yok.
 
@@ -163,7 +180,9 @@ auth.signIn / signUp / onAuthStateChange
 
 **Sunucu silme.** Sunucu Ayarları → Genel → "Tehlikeli Bölge": `DeleteServerModal` sunucu adının birebir yazılmasını ister, `deleteServer(id)` Supabase'e gider. DB cascade ile kanallar, mesajlar, üyelikler ve davetler silinir. Kategori silme `channels.category_id`'yi `null`'a çeker; kanallar kategorisiz kalır, silinmez.
 
-**Mesajlar.** `loadMessages(channelId)` son 200 satırı okur. `sendMessage()` boşluğu temizler, 4000 karakter sınırını korur, `messages` tablosuna yazar. `subscribeToMessages()` `postgres_changes` INSERT olayını `channel_id` filtresiyle dinler; `ChatPanel` gelen mesajı `id` ile dedupe eder, Enter ile gönderir, yeni mesajda alta kaydırır, hata bandında `errorMessage()` çıktısını gösterir. Ses kanalında composer kapalıdır. `CANLI` rozeti yalnızca yapılandırılmış bağlantı ve aktif abonelikte görünür. b0.0.5'te mesaj listesi Discord hissine kavuştu: aynı yazarın art arda gelen mesajları gruplanır, hover davranışı sadeleşir, kanal panelindeki üst boşluk kalkar ve mesajlar panelin tepesine oturur. Estetik kurallar `docs/DESIGN-SYSTEM.md` §10'da.
+**Mesajlar.** `loadMessages(channelId)` son 200 satırı okur. `sendMessage()` boşluğu temizler, 4000 karakter sınırını korur, `messages` tablosuna yazar. `subscribeToMessages()` `postgres_changes` INSERT olayını `channel_id` filtresiyle dinler; `ChatPanel` gelen mesajı `id` ile dedupe eder, Enter ile gönderir, yeni mesajda alta kaydırır, hata bandında `errorMessage()` çıktısını gösterir. Ses kanalında composer kapalıdır. `CANLI` rozeti yalnızca yapılandırılmış bağlantı ve aktif abonelikte görünür. Aynı yazarın art arda mesajları gruplanır, hover sadeleşir, kanal panelindeki üst boşluk kalkar; estetik kurallar `docs/DESIGN-SYSTEM.md` §10'da.
+
+**b0.0.7 mesaj/link/üye kontratı.** Zaman damgası `GG.AA.YYYY HH:mm:ss` biçiminde, dil bağımsız sayısal üretilir: `Date` alanlarından sıfır dolgulu metin; `toLocaleTimeString`, `Intl.DateTimeFormat`, AM/PM ve TR/EN ayrımı yoktur — aynı mesaj iki dilde aynı görünür. Metin içindeki URL'ler tıklanabilir bağlantıya çevrilir: mavi `--accent-electric`, `target="_blank" rel="noopener noreferrer"`, yanında/altında 1px kenarlı önizleme kartı (alan adı + başlık/açıklama, varsa küçük görsel). İçerik `dangerouslySetInnerHTML` ile basılmaz; metin parçalanıp güvenli düğüm olarak render edilir. Sunucu rayı okuma/DOM sırasının başındadır: masaüstünde ilk kolon, mobilde üst şerit; DM ekranında da aynı ray korunur (§5 DM üç kolon sözleşmesi geçerli). Üye listesi satırları şeffaftır: satır kartı/dolgu yok, yalnızca hover'da `--bg-elevated`, yapı 1px ayırıcı ve grup başlıklarından gelir. Görsel uygulama Nova'da, karar kaydı `docs/DESIGN-SYSTEM.md` §13'te.
 
 **Ayarlar.** `SettingsModal` tam ekran değil; `Overlay` arka planı blur'lar, portal + `role="dialog"` + `aria-modal` + focus trap + Escape + scroll lock. Beş sekme: Hesap, Profil, Görünüm, Güvenlik, Hakkında. Hakkında'da GitHub bağlantısı yok; sürüm bilgisi `VERSION_LABEL`'den gelir. Görünen ad/durum Supabase'e, yoğunluk/hareket tercihi `localStorage`'a yazılır. b0.0.5 ile Görünüm sekmesi Koyu/Açık tema seçimini, Hesap sekmesi TR/EN dil seçimini, Profil sekmesi dosya yüklemeyi taşır. Tema ve dil tercihleri tarayıcıda kalır; hiçbiri sunucu profiline yazılmaz.
 
@@ -187,7 +206,7 @@ auth.signIn / signUp / onAuthStateChange
 
 **Profil.** `ProfileModal` bio (160 karakter), `banner_url`, `avatar_url` ve durum alanlarını yazar, solda canlı önizleme gösterir. `username` salt-okunur; değişikliği kayıt akışı belirler. b0.0.5'te üye listesinden bir üyeye tıklamak bu modalı açar; avatar/banner alanları Storage yüklemesiyle beslenir.
 
-**RLS.** `schema.sql`: mesajlar select `authenticated`, insert/update/delete yalnızca `author_id = auth.uid()`. b0.0.3 ile `servers` update/delete, `server_members` update, `channels` write, arkadaş/DM ve davet policy'leri eklendi; davet select anon'a açık. b0.0.4'te `channel_categories_select_all` okumayı authenticated'a açıyor; insert/update/delete yalnızca ilgili sunucunun owner/admin üyeliğiyle geçiyor. Tepki policy'leri hazır ama UI yok. Anon key sır değildir; kapıyı RLS kapatır. `messages`, `dm_messages`, `friend_requests` ve b0.0.5 ile `profiles` realtime publication'da; `profiles` UPDATE olayı onay/durum/profil değişikliklerini anında taşır. Storage tarafında `avatars_public_read` okumayı açar, `avatars_owner_insert/update/delete` yazmayı `<uid>/` klasörüyle sınırlar.
+**RLS.** `schema.sql`: mesajlar select `authenticated`, insert/update/delete yalnızca `author_id = auth.uid()`. b0.0.3 ile `servers` update/delete, `server_members` update, `channels` write, arkadaş/DM ve davet policy'leri eklendi; davet select anon'a açık. b0.0.4'te `channel_categories_select_all` okumayı authenticated'a açıyor; insert/update/delete yalnızca ilgili sunucunun owner/admin üyeliğiyle geçiyor. Tepki policy'leri hazır ama UI yok. Anon key sır değildir; kapıyı RLS kapatır. `messages`, `dm_messages`, `friend_requests` ve b0.0.5 ile `profiles` realtime publication'da; `profiles` UPDATE olayı b0.0.7'de doğrulama kapısı taşımaz, yalnızca durum/bio/avatar değişikliklerini anında taşır — doğrulama `auth.users.email_confirmed_at` üzerinden okunur. E-posta dönüş URL'lerinin Supabase Auth allowlist'inde tanımlı olması gerekir (Rex/Pulse ortak ayarı); şema tarafında değişiklik yok. Storage tarafında `avatars_public_read` okumayı açar, `avatars_owner_insert/update/delete` yazmayı `<uid>/` klasörüyle sınırlar.
 
 ---
 
@@ -196,7 +215,7 @@ auth.signIn / signUp / onAuthStateChange
 | Faz | Durum  | Odak                                                                                       |
 | --- | ------ | ------------------------------------------------------------------------------------------ |
 | 0   | Tamam  | İskelet, marka, tasarım token'ları                                                         |
-| 1   | Tamam  | Auth, tester kapısı, SPA yönlendirmesi                                                     |
+| 1   | Tamam  | Auth, e-posta doğrulaması kapısı (b0.0.7; tester kapısı kaldırıldı), SPA yönlendirmesi     |
 | 2   | Tamam  | App Shell, kanal navigasyonu, mobil gezinme, SettingsModal                                 |
 | 3   | Tamam  | Canlı sohbet, mesaj gönderme, emoji, Realtime                                              |
 | 4   | Tamam  | Arkadaşlar/DM, davet, sunucu ayarları, kategori sistemi                                    |
@@ -211,9 +230,11 @@ auth.signIn / signUp / onAuthStateChange
 
 **b0.0.6 ne düzeltti (30.11.2026).** Arka plan sekmesinden dönünce sayfanın yenilenip `/waiting`'e atılması. Tercihler artık React dışında, tek seferlik bootstrap ile DOM'a yazılıyor; `useI18n` gereksiz listener tetiklemiyor; `AuthProvider` aynı kullanıcı id'sinde profili yeniden okumuyor. Kök neden, çözüm ve sahiplik §8'de. DM sayfası da üç kolonlu düzene geçti; `data-view` sözleşmesi §5'te, token/kırılma kuralları `docs/DESIGN-SYSTEM.md` §11'de. Sürüm b0.0.6 değişmedi.
 
-**Faz 5 — Performans ve cila.** Build 500 kB chunk uyarısı bölünmeli; `.channels__item` 36px, `.chat__attach/.chat__send` 4px, `.field__toggle` 6px gibi ikincil hedefler 44px'e çıkmalı. Yönlendirme zinciri tek karar noktasına indirgenir, RLS policy'leri gözden geçirilir.
+**b0.0.7 ne değiştirdi (01.12.2026).** Tester kapısı kapandı: kapı artık Supabase e-posta doğrulaması (`user.email_confirmed_at != null`). `/waiting` ve `WaitingPage` kaldırıldı; `/verify-email`, `/auth/callback`, `/forgot-password`, `/reset-password` eklendi. Rota yolu ve e-posta dönüş adresi `src/lib/auth-flow.ts` üzerinden tek kaynak. Kayıt → doğrulama e-postası → callback → oturum → `/app`; girişte doğrulanmamış kullanıcı → `/verify-email`; şifremi unuttum → recovery linki → `/reset-password`. Mesaj zamanı `GG.AA.YYYY HH:mm:ss` (dil bağımsız), linkler mavi + önizleme kartı, sunucu rayı üstte, üye satırları şeffaf. Kod ana oturumda yazıldı; karar kaydı bu dosyada ve `docs/DESIGN-SYSTEM.md` §13'te. Sürüm meta'sı Pulse devrinde (`b0.0.7` / `2026-12-01`).
 
-**Faz 6 — Ölçüm ve yayın.** MCP ile gerçek Supabase şeması uygulandı, URL ve anon key `.env.local`'de; şimdi sıra kullanıcı hesabında. Gerçek tester kaydı/onayı, kanal ve DM mesaj gönderimi son kullanıcı kendi hesabıyla ölçülecek. Gerçek cihaz testi, arka plan sekmesinde DM/arkadaş/profil Realtime aboneliklerinin sağlığı ve Vercel zinciri bu fazda. Polling gecikmesi b0.0.5 ile kalktı; ölçülecek olan artık aboneliğin yeniden bağlanma davranışı. Build metadata ve sürüm bildirimi aynı fazda. Pulse yönetir.
+**Faz 5 — Performans ve cila.** Build 500 kB chunk uyarısı bölünmeli; `.channels__item` 36px, `.chat__attach/.chat__send` 4px, `.field__toggle` 6px gibi ikincil hedefler 44px'e çıkmalı. Yönlendirme zinciri tek karar noktasına indirgenir (b0.0.7'de `/waiting` zinciri kalktı), RLS policy'leri gözden geçirilir.
+
+**Faz 6 — Ölçüm ve yayın.** MCP ile gerçek Supabase şeması uygulandı, URL ve anon key `.env.local`'de; şimdi sıra kullanıcı hesabında. Gerçek kayıt → e-posta doğrulama → callback → `/app` zinciri, doğrulanmamış giriş ve şifre sıfırlama son kullanıcıyla ölçülecek; "tester onayı" senaryosu geçmişe gitti. Kanal ve DM mesaj gönderimi, gerçek cihaz testi, arka plan sekmesinde Realtime aboneliklerinin sağlığı ve Vercel zinciri bu fazda. Polling gecikmesi b0.0.5 ile kalktı; ölçülecek olan artık aboneliğin yeniden bağlanma davranışı. Build metadata ve sürüm bildirimi aynı fazda. Pulse yönetir.
 
 ---
 
@@ -223,19 +244,22 @@ auth.signIn / signUp / onAuthStateChange
 2. **RLS olmadan veri açık.** Anon key herkese açık. `messages_select_all` authenticated için tüm mesajları okuyor; kanal üyeliği policy'de yok. Yazma `author_id = auth.uid()` ile sınırlı. Faz 5'te sertleştirme.
 3. **Tip cast'leri.** `Profile`, `ChatMessage`, `Server`, `Channel` dönüşleri elle cast ediliyor; `createClient<Database>` henüz bağlanmadı. Şema kayarsa sessizce yanlış tip görürüz.
 4. **Kullanıcı adı yarışı.** İstemci ön kontrolü TOCTOU'ya açık; `handle_new_user()` çakışmada sekiz haneli sonek ekliyor, kullanıcı hata almadan `@ali_48291035` görüyor.
-5. **Realtime bağımlılığı (polling kapandı).** Onay ve profil değişiklikleri artık `profiles` UPDATE olayıyla anında düşer; 8/15 sn interval yok. Abonelik koparsa otomatik yeniden bağlanma veya yedek okuma yok; manuel "Durumu yenile" tek kurtarıcı. b0.0.6 ile sekme dönüşünde yeniden yükleme/sıçrama kaynağı kesildi; Realtime yeniden bağlanma ölçümü hâlâ Faz 6'da.
+5. **Realtime bağımlılığı (polling kapandı, kapı da kalktı).** `profiles` UPDATE olayı artık yalnızca durum/bio/avatar günceller; b0.0.7'de e-posta doğrulaması `auth.users` üzerinden okunduğu için Realtime kapı değildir. 8/15 sn interval yok; abonelik koparsa otomatik yeniden bağlanma veya yedek okuma yok. b0.0.6 ile sekme dönüşünde yeniden yükleme/sıçrama kaynağı kesildi; Realtime yeniden bağlanma ölçümü hâlâ Faz 6'da.
 6. **Tepki arayüzü yok.** `reactions` şemada ve policy'lerde var, UI yok. DM/arkadaş katmanı geldi; Realtime davranışı son kullanıcıyla ölçülmedi, presence de bekliyor.
 7. **Mesaj geçmişi sınırlı.** `loadMessages` 200 satır, pagination yok; 201. mesaj ilk açılışta görünmez.
 8. **Realtime dayanıklılığı.** Mesajlarda yalnızca INSERT dinleniyor; `edited_at` güncellemeleri canlı yansımaz. b0.0.5'te `profiles` UPDATE aboneliği eklendi; kopma sonrası yeniden abonelik/üstel geri çekilme hâlâ yok.
 9. **Paket boyutu.** Vite 500 kB chunk uyarısı duruyor; Faz 5'te bölme gerekli.
 10. **İkincil dokunma hedefleri.** b0.0.5'te `.btn--quiet` gibi ikincil hedefler `::after` ile 44px'e çıkarıldı; `.channels__item` gibi bazı satırlar hâlâ ölçüm bekliyor.
-11. **Uçtan uca test eksik.** Canlı Supabase bağlantısı ve şema doğrulandı; kayıt/onay akışı, DM/arkadaş Realtime'ı, gerçek cihaz (320px), arka plan sekmesi ve Vercel zinciri ölçülmedi. b0.0.6 düzeltmesi Echo'nun arka plan sekmesi senaryosuna girdi; ölçüm hâlâ bekliyor. `auth.users` 0 satır. Faz 6 kapısı.
+11. **Uçtan uca test eksik.** Canlı Supabase bağlantısı ve şema doğrulandı; b0.0.7 kayıt → doğrulama → callback → `/app`, doğrulanmamış giriş ve şifre sıfırlama zinciri, DM/arkadaş Realtime'ı, gerçek cihaz (320px), arka plan sekmesi ve Vercel zinciri ölçülmedi. b0.0.6 düzeltmesi Echo'nun arka plan sekmesi senaryosuna girdi; ölçüm hâlâ bekliyor. `auth.users` 0 satır. Faz 6 kapısı.
 12. **Test altyapısı yok.** Vitest/RTL kurulmadı; QA manuel senaryolarla yürüyor. Sürüm eşitliği ve `isDemo` temizliği bu maddeden çıktı.
 13. **Kategori silme.** `channels.category_id` `on delete set null`; kategori gidince kanallar kategorisiz listeye düşer. Kullanıcıya taşındığına dair geri bildirim yok.
 14. **Çeviri kapsamı.** Sözlük kontratı sabit (108 anahtar, iki dil), ama bileşenlerde gömülü metin kaldığı sürece dil değişince o alanlar Türkçe/İngilizce kalır. Yeni UI metni önce `tr.ts`'ye, sonra `en.ts`'ye girer; `any` ile kaçılmaz.
 15. **Storage temizliği.** Public URL profil alanından kaldırılsa da eski dosya bucket'ta kalır; kullanıcı kendi klasörünü manuel silebilir ama otomatik yaşam döngüsü yok.
+16. **E-posta dönüş adresi (b0.0.7).** `emailRedirectUrl()` üretim, preview ve localhost origin'lerini doğru üretir; Supabase Auth allowlist'i bu adresleri kapsamazsa doğrulama/sıfırlama linki başka yere gider. Rex + Pulse ortak kontrolü, Echo zinciri ölçer. `AUTH_ROUTES` dışına kopyalanan rota yolu sessiz sapma yaratır.
+17. **Callback güveni (b0.0.7).** `code` değişimi başarısız olduğunda kullanıcı `/verify-email`'e döner; `code` doğrulanmadan oturum varsayılmaz. Recovery oturumu olmadan `/reset-password` açılmaz; aksi halde şifre değişimi yetkisiz olur.
+18. **Link önizleme kartı (b0.0.7).** Önizleme metni/görseli güvenilmeyen kaynaktan gelebilir; HTML enjeksiyonu olmaması için `dangerouslySetInnerHTML` kullanılmaz, alan adı ve başlık düz metin olarak render edilir. Nova görsel sınırı, Rex/Echo güvenlik kontrolü.
 
-Faz 6 yayın öncesi 1, 2, 8, 9, 11 ve 14 mutlaka kapanır. 3, 12, 13 ve 15 izlenebilir borç; acil değil.
+Faz 6 yayın öncesi 1, 2, 8, 9, 11, 14, 16 ve 17 mutlaka kapanır. 3, 12, 13, 15 ve 18 izlenebilir borç; acil değil.
 
 ---
 
@@ -281,3 +305,23 @@ Bu bölüm Faz 5 cila paketinin sözleşme kaydıdır. Sürüm b0.0.6 / 30.11.20
 4. **Sunucu üyeliği okuması.** `server_members_select_all` authenticated için tüm satırları okuyor; üyelik filtresi istemci UX'dir, güvenlik Rex'in RLS policy'lerindedir. Echo zinciri iki dilde/iki temada ölçer.
 
 **Sahiplik.** Kai: `social.ts`, `workspace.ts`, i18n, DM/modül bileşenleri, üç doc. Nova: `.avatar*`, `.dm-mobile-rail`, `.server-rail__dm-label`, `.dm-list__count` stilleri ve eski noktaların kaldırılması. Rex: `database.ts` FK adları doğrulandı, RLS tarafı onda. Pulse: sürüm dosyaları dokunulmadı.
+
+---
+
+## 10. b0.0.7 — E-posta doğrulaması ve kapı değişimi (01.12.2026)
+
+> Karar kaydı Kai; auth sayfaları/guard/context kodu ana oturumda yazıldı (Kai dokunmadı); görsel uygulama Nova; doğrulama Echo; şema/allowlist Rex; sürüm meta'sı Pulse. Sürüm kaynağı `src/version.ts` — Pulse bu turda `b0.0.7` / `2026-12-01`'e eşitlemeli; Kai yalnızca bu kararı yazar.
+
+**Sözleşme maddeleri.**
+
+1. `src/lib/auth-flow.ts` tek rota kaynağıdır: `AUTH_ROUTES` ve `emailRedirectUrl(path)`. Strict TS, `any` yok. Rota yolu hiçbir bileşene/guarda kopyalanmaz.
+2. Kapı `isVerified = user.email_confirmed_at != null`'dur. `isApproved` kaldırıldı; `tester_approved` DB'de kalır, artık karar vermez. `profiles` Realtime'ı status/bio/avatar içindir.
+3. `/waiting` ve `WaitingPage` yok. Yeni rotalar: `/verify-email`, `/auth/callback`, `/forgot-password`, `/reset-password`. `RequireSession` rota tablosundan çıkar; `RequireApproval` yerini `RequireVerified`'a bırakır.
+4. Kayıt her zaman doğrulama e-postası üretir (`emailRedirectTo` → `/auth/callback`). Callback `code`'u değiştirir, oturumu hydrate eder, `/app`'e geçer. Hata → `/verify-email`.
+5. Girişte `email_confirmed_at == null` (veya "Email not confirmed" yanıtı) → `/verify-email`; ham Supabase hatası kullanıcıya gösterilmez.
+6. Şifremi unuttum → `resetPasswordForEmail(..., { redirectTo })` → `/auth/callback?type=recovery` → `/reset-password` → `updateUser({ password })` → `/app`. Recovery oturumu olmadan reset açılmaz.
+7. Mesaj zamanı `GG.AA.YYYY HH:mm:ss`; dil bağımsız, sayısal, sıfır dolgulu. Linkler `--accent-electric` mavi + önizleme kartı; HTML enjeksiyonu yok. Sunucu rayı okuma sırasının başında; üye satırları şeffaf.
+
+**Devir zinciri.** Kai kontratı bu dosyaya ve `docs/DESIGN-SYSTEM.md` §13'e geçirdi → Nova yeni auth ekranlarını, önizleme kartını, şeffaf üye satırını stillendirir ve `waiting.css`'i kaldırır → Rex doğrulama/recovery e-posta şablonlarını ve redirect allowlist'ini kontrol eder (şema değişmez) → Pulse sürüm zincirini eşitler ve SPA rewrite'ının yeni rotaları kapsadığını doğrular → Echo dört rotayı iki dilde/iki temada ölçer. "Discord" bir ilham kaydıdır; pazarlama dili olarak kullanılmaz, ürün adı gibi sunulmaz.
+
+**Doğrulama.** `npx.cmd tsc --noEmit` — bu turun Kai dosyası (`src/lib/auth-flow.ts`) için tip kontrolü; uygulama kodu ve görsel doğrulama sahiplerinde.

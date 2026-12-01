@@ -14,7 +14,7 @@ export interface AuthContextValue {
   user: User | null
   profile: Profile | null
   loading: boolean
-  isApproved: boolean
+  isVerified: boolean
   configured: boolean
   signIn: (email: string, password: string) => Promise<void>
   signUp: (input: SignUpInput) => Promise<{ emailConfirmationRequired: boolean }>

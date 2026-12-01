@@ -1,16 +1,19 @@
 # Vyrara Tasarım Sistemi
 
-> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim · b0.0.6 / 30.11.2026 (`src/version.ts` → `APP_VERSION`, `RELEASE_DATE`) · görsel karar kaydı §11
+> Yer: `docs/DESIGN-SYSTEM.md` · Durum: Faz 0–4 teslim · **karar kaydı: b0.0.7 / 01.12.2026** (§13) · son yayın b0.0.6 / 30.11.2026
 > Kısa tanım: Koyu zemin varsayılan, açık tema aynı token'larla tersinir; elektrik mavisi eylem, asit yeşili nabız. Mor yok, "AI kokusu" yok.
-> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm: **Beta b0.0.6**
+> Tagline: **Where the energy gathers.** · Şirket: **Vyrara Labs** · Sürüm kaynağı `src/version.ts` (Pulse); b0.0.7 / `2026-12-01` eşitlemesi Pulse devrinde, Kai sürüm dosyasına dokunmadı.
 
 Bu belge `src/styles/tokens.css`, `global.css`, `auth.css`, `waiting.css`, `shell.css`,
 `workspace.css`, `overlay.css` ve `src/components/BrandMark.tsx` içindeki kararları kayda geçirir;
 drawer, modaller ve mesaj akışı da aynı kurallara bağlıdır. b0.0.5 ile DM sayfası, dosya
 yükleme alanı, açık tema, dil seçimi, mesaj gruplaması ve profil modalı aynı çerçeveye oturur
 (§10). b0.0.6 üye listesi durum gruplarını, kullanıcı panelini ve mesaj satırı estetiğini
-§11'de kaydeder; DM düzeninin üç kolon ve `data-view` kuralları da aynı bölümdedir. Metin
-sözleşmesi `src/i18n/*` ve `src/hooks/useI18n.ts` üzerinden Kai'de durur.
+§11'de kaydeder; DM düzeninin üç kolon ve `data-view` kuralları da aynı bölümdedir. b0.0.7
+doğrulama ekranlarını, mesaj zamanını, link önizleme kartını ve şeffaf üye satırlarını §13'te
+kaydeder; eski `/waiting` görsel kararları geçmiş kayıt olarak kalır. Metin sözleşmesi
+`src/i18n/*` ve `src/hooks/useI18n.ts` üzerinden Kai'de durur. "Discord" bir ilham kaydıdır,
+pazarlama dili değil (§8).
 
 ---
 
@@ -21,19 +24,19 @@ sabitleri yazılmaz; gerekirse token eklenir.
 
 | Token                    | Değer                  | Nerede kullanılır                                                                | Neden                                                                                                   |
 | ------------------------ | ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `--bg-base`              | `#0B0E12`              | `body`, `.shell`, `.auth-panel`, `.waiting-layout`                               | En derin zemin. Hafif mavi-siyah; saf siyah değil ki katmanlar nefes alsın.                             |
-| `--bg-surface`           | `#12161C`              | `.auth-card`, `.waiting-card`, `.shell__channels`, `.rail__server`               | Bir üst katman. Panel ve kartların "masa" yüzeyi.                                                       |
+| `--bg-base`              | `#0B0E12`              | `body`, `.shell`, `.auth-panel`, doğrulama ekranları                             | En derin zemin. Hafif mavi-siyah; saf siyah değil ki katmanlar nefes alsın.                             |
+| `--bg-surface`           | `#12161C`              | `.auth-card`, önizleme kartı, `.shell__channels`, `.rail__server`                | Bir üst katman. Panel ve kartların "masa" yüzeyi.                                                       |
 | `--bg-elevated`          | `#171D25`              | `.btn--ghost`, `.channels__item:hover/.is-active`                                | Etkileşim yükseltisi.Hover/aktif durumda yüzeyi ayırmak için.                                           |
 | `--bg-input`             | `#0E1319`              | `.field__control`, `.chat__composer`                                             | Giriş alanı. Zeminden biraz farklı, ama karttan daha koyu: odak çekmez.                                 |
-| `--border`               | `#232B36`              | Tüm 1px ayırıcılar: `.auth-card`, `.chat__head`, `.waiting-row`                  | Yapısal çizgi. Görsel gürültü değil, hizalama aracı.                                                    |
+| `--border`               | `#232B36`              | Tüm 1px ayırıcılar: `.auth-card`, `.chat__head`, önizleme kartı, üye satırı       | Yapısal çizgi. Görsel gürültü değil, hizalama aracı.                                                    |
 | `--border-strong`        | `#303B49`              | `.btn--ghost` kenarı, `.rail__divider`, scrollbar thumb                          | Vurgulanması gereken ama renk taşımayan kenar.                                                          |
 | `--accent-electric`      | `#3B82F6`              | `.btn--primary`, link, `.chat__send`, aktif rail, `.field__control:focus-within` | **Eylem ve yön rengi.** Tıklanabilir ve odakta olan her şey buraya gider.                               |
 | `--accent-electric-soft` | `rgba(59,130,246,.14)` | Odak halkası (`box-shadow`), seçim, aktif rail zeminleri                         | Eylemin varlığını bağırarak değil fısıldayarak belli eder.                                              |
-| `--accent-acid`          | `#B6FF3D`              | `.auth-eyebrow`, `.waiting-status`, nabız çizgisi, `.chat__beta`                 | **Sinyal ve enerji rengi.** Durum, beta etiketi, "şu an oldu" işaretleri. Asla büyük alanlara yayılmaz. |
+| `--accent-acid`          | `#B6FF3D`              | `.auth-eyebrow`, nabız çizgisi, `.chat__beta`                                    | **Sinyal ve enerji rengi.** Durum, beta etiketi, "şu an oldu" işaretleri. Asla büyük alanlara yayılmaz. |
 | `--accent-acid-soft`     | `rgba(182,255,61,.10)` | Status chip zeminleri, primary hover ince halka                                  | Asit yeşilinin yumuşatılmış hali; metin okunurluğunu korur.                                             |
 | `--text-primary`         | `#E8EEF5`              | Gövde metni, başlıklar, aktif kanal adı                                          | Ana okuma katmanı. Saf beyaz kullanılmaz (parlaklık yorgunluğu).                                        |
 | `--text-secondary`       | `#B4C0CF`              | `.field__label`, ikincil açıklamalar                                             | Bir alt okuma katmanı.                                                                                  |
-| `--text-muted`           | `#8B98A9`              | `.auth-card__head p`, `.waiting-row__key`, placeholder'lar                       | Meta veri. 4.5:1 kontrast sınırını korur; daha açık griye düşürülmez.                                   |
+| `--text-muted`           | `#8B98A9`              | `.auth-card__head p`, meta satırlar, placeholder'lar                             | Meta veri. 4.5:1 kontrast sınırını korur; daha açık griye düşürülmez.                                   |
 | `--danger`               | `#FF4D5E`              | `.auth-error`, `.channels__logout:hover`                                         | Hata ve çıkış. Kırmızı yalnızca gerçek hata/tehlikede.                                                  |
 | `--success`              | `#3DDC84`              | Onay/başarı durumları (Faz 2)                                                    | OnayLANDI mesajları için; asit yeşili ile karıştırılmaz.                                                |
 
@@ -269,14 +272,16 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 | "Intuitive / Dynamic / Robust arayüz"              | Mühendis sıfatı, kullanıcıya değmez    | "3-20 karakter · küçük harf, sayı, _"                                     |
 | "Sınırsız olanaklar / Bir dünyayı keşfet"          | Sonsuzluk iddiası, sahte               | "Supabase bağlantısı henüz yok. `.env.local` dosyasını doldur."           |
 | "Başarıyla tamamlandı! 🎉"                         | Emoji + ünlem + tek kullanımlık sevinç | "Başvuru gönderildi."                                                     |
-| "Lütfen bekleyin..." (belirsiz)                    | Ne kadar, ne olduğu belli değil        | "BAŞVURU BEKLEMEDE" + "Durumu yenile"                                     |
+| "Lütfen bekleyin..." (belirsiz)                    | Ne kadar, ne olduğu belli değil        | b0.0.7: "E-postanı doğrula." + "Yeniden gönder"                            |
 | Mor gradyan / glow / aurora arka plan              | Görsel AI kokusu                       | Düz `--bg-base` + 1px `--border` + tek renkli düşük opaklık               |
 | Simetrik 3 kartlı "feature grid"                   | Şablon düzen                           | Tek kart, sol hizalı, `max-width: 34ch` açıklama                          |
-| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY · BETA b0.0.5`             |
+| İkon + büyük sayı + "Akıllı X" etiketi             | Dashboard klişesi                      | Etiket yerine düz metin: `REALTIME · COMMUNITY`                           |
+| "Discord gibi / Discord tarzı" (pazarlama dili)    | Başka ürünün adıyla kimlik ödünç alma  | "Vyrara düzeni." İlham kaydıdır, taklit değil; ürün adı gibi sunulmaz.     |
 
 ### Geçer mikro-metin örnekleri (mevcut kod)
 
-- `// GERİ DÖNÜŞ`, `// KAYIT · TESTER BAŞVURUSU`, `// TESTER KAPISI`, `// 404 · SİNYAL YOK` — teknik, kısa, bağlamlı.
+- Eski kayıt (b0.0.5–b0.0.6): `// KAYIT · TESTER BAŞVURUSU`, `// TESTER KAPISI`, "BAŞVURU BEKLEMEDE" — teknikti ama kapı kalktı; yeni metinde kullanılmaz.
+- `// GERİ DÖNÜŞ`, `// 404 · SİNYAL YOK`, "E-postanı doğrula.", "Yeniden gönder" — teknik, kısa, bağlamlı.
 - "Yerini al." / "Sıra sende." / "Burası boş bir kanal." — fiilimsi, iki kelime, net.
 - "Kaldığın yerden devam et." — samimi ama vaat değil.
 - "Kanallar Faz 2'de açılıyor" — ürünün eksikliğini saklamaz.
@@ -295,6 +300,7 @@ Kural: kullanıcıya bir şey anlatıyorsak **somut, doğrulanabilir ve şu anki
 - [ ] Metin sözlükten mi geliyor (`t('alan.anahtar')`), yoksa bileşene mi gömüldü?
 - [ ] Çeviri insan yazdığı gibi mi? ("Hesap ayarlarınızı yönetin" gibi makine kokulu cümle yok mu?)
 - [ ] Açık temada da aynı hiyerarşi, aynı 1px çizgi ve aynı kontrast var mı?
+- [ ] "Discord" pazarlama dili olarak mı geçiyor? → "Vyrara düzeni." de, ürün adı ödünç alınmaz.
 
 ---
 
@@ -337,7 +343,7 @@ Aynı yazarın art arda gelen mesajları gruplanır: ilk satırda ad + zaman, de
 
 Koyu tema varsayılan, açık tema §1'deki token inversiyonu; geçişte renk/kenar 160ms içinde döner, layout zıplaması olmaz. Dil TR/EN'dir; kullanıcıya iki dil kendi adıyla görünür (`Türkçe` / `English`). Seçimler kök elemana `data-theme` ve `lang` olarak yansır, tarayıcıda saklanır. Arayüzde gömülü metin yoktur: tüm metinler `t('alan.anahtar')` ile gelir; çeviriler kısa, somut ve iki dilde eşit anahtarlara sahiptir (bkz. `src/i18n/`).
 
-Polling kaldırıldı: onay ve profil değişiklikleri Realtime ile gelir. Bekleme durumunda ilerleme çubuğu "belirsiz ilerleme" olarak kalır; sahte yüzde gösterilmez. "Durumu yenile" düğmesi `fa-rotate` ile manuel kontrol olarak durur, otomatik zamanlayıcı gizlenmez ama görsel nabız üretmez.
+Polling kaldırıldı: profil değişiklikleri Realtime ile gelir. Bekleme durumunda ilerleme çubuğu "belirsiz ilerleme" olarak kalır; sahte yüzde gösterilmez. "Durumu yenile" düğmesi `fa-rotate` ile manuel kontrol olarak durur, otomatik zamanlayıcı gizlenmez ama görsel nabız üretmez. **b0.0.7 devri:** bu bekleme ekranı (/waiting) kaldırıldı; ilerleme çubuğu, status ping ve "Durumu yenile" yalnızca geçmiş kayıttır. Yeni doğrulama ekranı talimat + "yeniden gönder" kullanır (§13).
 
 ---
 
@@ -348,9 +354,11 @@ Polling kaldırıldı: onay ve profil değişiklikleri Realtime ile gelir. Bekle
 
 ### Dört durum grubu
 
-- Discord 2026 durum modeli: **Online** (yeşil), **Idle** (sarı), **Do Not Disturb** (kırmızı),
+- Dört durum modeli: **Online** (yeşil), **Idle** (sarı), **Do Not Disturb** (kırmızı),
   **Invisible** (gri). Üye listesi `online / idle / dnd / invisible` diye dört gruba ayrılır;
   "uzakta" ve "çevrimdışı" kovası kaldırılır. `groupOf()` doğrudan `member.status` döndürür.
+  Düzen ilham olarak benimsendi; "Discord" pazarlama dili değildir (§8 kuralı). b0.0.7'de
+  satır zeminleri şeffaftır, grubu 1px ayırıcı ve başlık taşır (§13).
 - Grup başlığı: büyük harf, Space Grotesk 10px / 600 / 0.14em, solda grup ikonu, sağda sayaç.
   İkonlar `fa-circle`, `fa-circle-half-stroke`, `fa-circle-minus`, `fa-circle` (gri). Renk
   `--status-*` token'larından gelir; başlığa mor veya gradyan karışmaz.
@@ -437,4 +445,58 @@ showStatus?, className? }`. Kök `avatar avatar--circle|squircle` (+ `avatar--st
 
 ---
 
-**Özet kural:** Mavi tıkla, yeşil sinyal ver, geri kalanı 1px çizgi olsun. Metin vaat etmesin, durumu söylesin. İki temada da aynı kural, iki dilde de aynı netlik.
+## 13. b0.0.7 — Doğrulama ekranları, mesaj ve üye kuralları (01.12.2026)
+
+> Karar kaydı Kai; görsel uygulama Nova; doğrulama Echo. Sürüm kaynağı `src/version.ts`
+> (Pulse): `b0.0.7` / `2026-12-01` eşitlemesi Pulse'da, Kai sürüm dosyasına dokunmadı.
+> Rota/kapı sözleşmesi `docs/ARCHITECTURE.md` §3, §4 ve §10'da; kod `src/lib/auth-flow.ts`.
+
+### Yeni auth yüzeyleri
+
+- `/waiting` ve `WaitingPage` kalktı; ilerleme çubuğu, status ping ve "Durumu yenile" geçmiş
+  kayıt olarak kalır (`waiting.css` Nova tarafından kaldırılır). Yeni ekranlar:
+  `/verify-email`, `/auth/callback`, `/forgot-password`, `/reset-password`.
+- Aynı auth dili korunur: `--bg-base` zemin, 1px `--border`, `--radius-lg` kart, mavi eylem,
+  asit yeşili yalnızca sinyal. Bekleme kartı yerine **talimat kartı**: e-posta adresi, kısa
+  "E-postanı doğrula." metni, "yeniden gönder" eylemi. Sahte yüzde/sayaç yok.
+- `/auth/callback` bir geçiş ekranıdır: `fa-circle-notch fa-spin` + "Oturum açılıyor." ya da
+  "Şifre sıfırlanıyor." — karar metni yazılmaz, yönlendirme yapılır. Hata durumunda
+  `--danger` metin + `/verify-email`'e dönüş.
+- `/reset-password` yeni şifre + onay alanı; kaydet düğmesi mavi, hata `--danger`. Başarıda
+  kutlama/emoji yok, doğrudan `/app`.
+
+### Mesaj zamanı ve linkler
+
+- Zaman damgası **`GG.AA.YYYY HH:mm:ss`**: sıfır dolgulu sayısal parçalar, dil bağımsız.
+  `toLocaleTimeString`, `Intl`, AM/PM ve TR/EN ayrımı kullanılmaz; aynı mesaj iki dilde aynı
+  görünür. Space Grotesk, `--text-muted`, sabit genişlikli hizalama; gutter'da hover yok.
+- Metin içindeki URL'ler `--accent-electric` mavi link olur; `target="_blank"` +
+  `rel="noopener noreferrer"`, `:focus-visible` asit yeşili 2px halka. Altı çizgi yalnızca
+  hover/focus'ta; link tıklama alanı 44px'ten küçük olmaz.
+- Linkin altında/yanında **önizleme kartı**: `--bg-surface` zemin, 1px `--border`,
+  `--radius-sm`, daraltılmış başlık/açıklama, varsa küçük görsel; kartın kendisi tıklanabilir
+  ama içerik metni düz metindir. `dangerouslySetInnerHTML` yok; HTML enjeksiyonu olmaz.
+  Mor/gradyan/siyah kutu reklam stili yok.
+
+### Sunucu rayı ve üye listesi
+
+- Sunucu rayı okuma/DOM sırasının başındadır: masaüstünde ilk (sol) kolon, mobilde üstteki
+  yatay şerit; DM ekranında da aynı ray korunur (§12 üç kolon sözleşmesi değişmedi).
+  Üstte olmak "daha fazla yer kaplamak" değildir; `--rail-w` ve 44px hit alanları korunur.
+- Üye listesi satırları **şeffaf**: satır kartı/dolgu/zemin yok. Yalnızca hover'da
+  `--bg-elevated`; yapı 1px ayırıcı, büyük harf grup başlığı ve sayaçtan gelir. Avatar +
+  iki satır metin (görünen ad / `@kullanıcı`) aynen kalır; durum rozeti yalnızca Avatar
+  bileşeninden gelir (§12).
+
+### Metin ve devir
+
+- Yeni metinler önce `src/i18n/tr.ts`'ye, birebir anahtarla `en.ts`'ye girer; bileşene gömülü
+  metin yok, `any` yok. Rota yolu `AUTH_ROUTES`'ten, e-posta dönüş adresi `emailRedirectUrl`'den
+  okunur.
+- "Discord" ilham kaydı olarak tarihsel bölümlerde durur; arayüzde, README'de veya pazarlama
+  dilinde ürün adı gibi kullanılmaz — **ilham var, taklit yok**.
+
+**Sahiplik.** Kai: karar kaydı (bu bölüm + `ARCHITECTURE.md` §10) ve `src/lib/auth-flow.ts`.
+Nova: auth ekran stilleri, `waiting.css` kaldırılması, link/önizleme kartı, şeffaf üye satırı.
+Rex: e-posta şablonları ve redirect allowlist (şema değişmez). Pulse: sürüm zinciri + SPA
+rewrite doğrulaması. Echo: dört rota, iki dil × iki tema, mesaj formatı ve link güvenliği.

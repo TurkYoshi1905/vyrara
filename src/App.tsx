@@ -1,37 +1,40 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AUTH_ROUTES } from '@/lib/auth-flow'
 import { initPreferences } from '@/lib/preferences'
-import { GuestOnly, RequireApproval, RequireSession } from '@/routes/guards'
+import { GuestOnly, RequireVerified } from '@/routes/guards'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
-import { WaitingPage } from '@/pages/WaitingPage'
+import { VerifyEmailPage } from '@/pages/VerifyEmailPage'
+import { AuthCallbackPage } from '@/pages/AuthCallbackPage'
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { AppShell } from '@/pages/AppShell'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { DevPreviewPage } from '@/pages/DevPreviewPage'
 import { InvitePage } from '@/pages/InvitePage'
 import { DirectMessagesPage } from '@/pages/DirectMessagesPage'
 
-// Tercihler React ağacından önce bir kez uygulanır. useI18n aboneliği ve tema
-// effect'i buradan kalktı: visibilitychange sonrası App'in yeniden render olması
-// hydrate -> loading -> /waiting zincirini tetiklemesin.
+// Tercihler React ağacından önce bir kez uygulanır.
 initPreferences()
 
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/app" replace />} />
+      <Route path="/" element={<Navigate to={AUTH_ROUTES.app} replace />} />
 
       <Route element={<GuestOnly />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path={AUTH_ROUTES.login} element={<LoginPage />} />
+        <Route path={AUTH_ROUTES.register} element={<RegisterPage />} />
+        <Route path={AUTH_ROUTES.forgot} element={<ForgotPasswordPage />} />
       </Route>
 
-      <Route element={<RequireSession />}>
-        <Route path="/waiting" element={<WaitingPage />} />
-      </Route>
+      <Route path={AUTH_ROUTES.verify} element={<VerifyEmailPage />} />
+      <Route path={AUTH_ROUTES.callback} element={<AuthCallbackPage />} />
+      <Route path={AUTH_ROUTES.reset} element={<ResetPasswordPage />} />
 
-      <Route element={<RequireApproval />}>
-        <Route path="/app" element={<AppShell />} />
-        <Route path="/app/*" element={<AppShell />} />
+      <Route element={<RequireVerified />}>
+        <Route path={AUTH_ROUTES.app} element={<AppShell />} />
+        <Route path={`${AUTH_ROUTES.app}/*`} element={<AppShell />} />
         <Route path="/dm" element={<DirectMessagesPage />} />
       </Route>
 

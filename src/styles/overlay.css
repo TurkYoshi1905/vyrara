@@ -1966,6 +1966,11 @@
   color: var(--danger-ink);
 }
 
+[data-theme='light'] .overlay__panel .auth-error {
+  border-color: var(--danger-ink);
+  color: var(--danger-ink);
+}
+
 [data-theme='light'] .upload-drop__error {
   color: var(--danger-ink);
 }

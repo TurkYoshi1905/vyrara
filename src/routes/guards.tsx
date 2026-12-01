@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
+import { AUTH_ROUTES } from '@/lib/auth-flow'
 
 function LoadingGate() {
   return (
@@ -15,30 +16,21 @@ function LoadingGate() {
   )
 }
 
-/** Sadece giriş yapmış olmayı ister (onay bekleyenler /waiting içinde kalabilir). */
-export function RequireSession() {
-  const { session, loading } = useAuth()
-  if (loading) return <LoadingGate />
-  if (!session) return <Navigate to="/login" replace />
-  return <Outlet />
-}
+/** Giriş yapmış ve e-postasını doğrulamış kullanıcı gerektirir. */
+export function RequireVerified() {
+  const { session, loading, isVerified } = useAuth()
 
-/** Giriş + tester onarı ister. */
-export function RequireApproval() {
-  const { session, loading, isApproved } = useAuth()
-
-  // Onay geri alınırsa AuthProvider'daki Realtime aboneliği profili günceller;
-  // bu guard yeniden render olup kullanıcıyı /waiting'e yönlendirir.
   if (loading) return <LoadingGate />
-  if (!session) return <Navigate to="/login" replace />
-  if (!isApproved) return <Navigate to="/waiting" replace />
+  if (!session) return <Navigate to={AUTH_ROUTES.login} replace />
+  if (!isVerified) return <Navigate to={AUTH_ROUTES.verify} replace />
   return <Outlet />
 }
 
 /** Giriş yapmış kullanıcıyı login/register sayfalarından uzağa tutar. */
 export function GuestOnly() {
-  const { session, loading } = useAuth()
+  const { session, loading, isVerified } = useAuth()
   if (loading) return <LoadingGate />
-  if (session) return <Navigate to="/app" replace />
+  if (session && isVerified) return <Navigate to={AUTH_ROUTES.app} replace />
+  if (session && !isVerified) return <Navigate to={AUTH_ROUTES.verify} replace />
   return <Outlet />
 }

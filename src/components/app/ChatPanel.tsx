@@ -3,7 +3,9 @@ import type { KeyboardEvent } from 'react'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { MessageContent } from '@/components/app/MessageContent'
 import { errorMessage } from '@/lib/error-message'
+import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
 import { useI18n } from '@/hooks/useI18n'
 import { loadMessages, sendMessage, subscribeToMessages } from '@/lib/messages'
 import { VERSION_LABEL } from '@/version'
@@ -19,10 +21,6 @@ interface ChatPanelProps {
   members: WorkspaceMember[]
   currentUserId: string | null
   configured: boolean
-}
-
-function formatTime(value: string, locale: string): string {
-  return new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function ChatPanel({
@@ -41,7 +39,7 @@ export function ChatPanel({
   const [error, setError] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [live, setLive] = useState(false)
-  const { t, language } = useI18n()
+  const { t } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
@@ -200,9 +198,10 @@ export function ChatPanel({
                       <time
                         className="message__hover-time"
                         dateTime={message.created_at}
+                        title={formatMessageDateTime(message.created_at)}
                         aria-hidden="true"
                       >
-                        {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
+                        {formatMessageClock(message.created_at)}
                       </time>
                     )}
                     <div className="message__content">
@@ -210,11 +209,11 @@ export function ChatPanel({
                         <header className="message__meta">
                           <strong>{author?.display_name ?? 'Üye'}</strong>
                           <time dateTime={message.created_at}>
-                            {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
+                            {formatMessageDateTime(message.created_at)}
                           </time>
                         </header>
                       )}
-                      <p>{message.content}</p>
+                      <MessageContent content={message.content} />
                     </div>
                   </article>
                 )

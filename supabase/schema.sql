@@ -1,4 +1,4 @@
--- Vyrara — Supabase şeması b0.0.6 (Faz 0-2: auth, tester onayı, sohbet, arkadaşlık/DM ve davetler)
+-- Vyrara — Supabase şeması b0.0.7 (Faz 0-2: auth, e-posta doğrulaması, sohbet, arkadaşlık/DM ve davetler)
 --
 -- Kurulum: Supabase Dashboard > SQL Editor > New query > bu dosyanın içeriğini yapıştır > Run.
 -- Tek seferde çalışır; tekrar çalıştırmak güvenlidir (if not exists / drop ... if exists).
@@ -17,6 +17,8 @@ create table if not exists public.profiles (
   bio text check (char_length(bio) <= 160),
   banner_url text,
   status text not null default 'online' check (status in ('online', 'idle', 'dnd', 'invisible')),
+  -- Not (b0.0.7): artık e-posta doğrulaması kapıdır (Dashboard: Confirm email = ON);
+  -- tester_approved yalnızca geçmiş kayıt / geri uyumluluk alanıdır, erişim kontrolü için okunmaz.
   tester_approved boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -27,6 +29,7 @@ alter table public.profiles add column if not exists banner_url text;
 alter table public.profiles add column if not exists bio text check (char_length(bio) <= 160);
 alter table public.profiles add column if not exists status text not null default 'online'
   check (status in ('online', 'idle', 'dnd', 'invisible'));
+-- b0.0.7: e-posta doğrulaması kapı; tester_approved yalnızca geçmiş kayıt (bkz. üstteki not).
 alter table public.profiles add column if not exists tester_approved boolean not null default false;
 
 create table if not exists public.servers (

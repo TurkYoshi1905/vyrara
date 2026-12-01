@@ -1,4 +1,4 @@
-# Supabase kurulumu — Vyrara b0.0.6
+# Supabase kurulumu — Vyrara b0.0.7
 
 ## 1. Şemayı yükle
 
@@ -8,24 +8,42 @@ Tek seferde çalışır; tekrar çalıştırmak güvenlidir. Tablolar, tetikleyi
 Realtime yayını aynı sorguda kurulur. Projekten `.env` dosyasına `VITE_SUPABASE_URL` ve
 `VITE_SUPABASE_ANON_KEY` yazılır; `service_role` anahtarı asla tarayıcıya girmez.
 
-## 2. E-posta doğrulaması kapalıysa
+## 2. E-posta doğrulaması ZORUNLU (Dashboard ayarı — kodla değiştirilemez)
 
-`Authentication → Providers → Email → Confirm email = off` iken `signUp` oturumu hemen döndürür.
-`auth.users` eklenince `handle_new_user()` tetikleyicisi profili kayıt anında oluşturur; uygulama
-profili okur ve `tester_approved === true` değilse `/waiting` ekranında kalır. Doğrulama açıksa
-oturum, e-posta bağlantısına tıklanana kadar `null` kalır; profil yine tetikleyiciyle oluşur.
+Bu ayar `schema.sql` veya migration ile değiştirilemez; **Supabase Dashboard** üzerinden yapılır:
 
-## 3. Bir tester'ı onaylamak
+1. Dashboard → **Authentication → Providers → Email** → **Confirm email** = **ON** → **Save**.
+   (Bu alan kapalı kalırsa `signUp` oturumu hemen döner ve kayıt doğrulanmamış sayılır — güvenlik
+   açığıdır. "İstemci kontrolü güvenlik değildir.")
+2. Dashboard → **Authentication → URL Configuration**:
+   - **Site URL** = `https://vyrara.vercel.app`
+   - **Redirect URLs** listesine şunları ekleyin (her biri ayrı satır):
+     - `https://vyrara.vercel.app/auth/callback`
+     - `https://vyrara.vercel.app/verify-email`
+     - `https://vyrara.vercel.app/reset-password`
+3. **Save** sonrası yeni bir kayıtla test edin: `signUp` sonrası `session === null` olmalı,
+   e-posta bağlantığına tıklanana kadar oturum açılmamalı; bağlantı sonrası
+   `/auth/callback` → uygulamaya yönlendirme çalışmalı.
 
-SQL Editor'da çalıştır:
+`auth.users` eklenince `handle_new_user()` tetikleyicisi profili yine kayıt anında oluşturur.
+Doğrulamanın kapı olması **e-posta doğrulamasıdır**; `profiles.tester_approved` artık kapı değil,
+yalnızca geriye uyumluluk için duran geçmiş kayıt alanıdır. `email_confirmed_at` alanı
+`auth.users` tablosundadır; `public.profiles` içinde tutulmaz ve istemci tarafından yazılamaz.
+
+## 3. Geçmiş tester onayı (`tester_approved`)
+
+Artık erişim kapısı e-posta doğrulamasıdır. `tester_approved` yalnızca eski kayıtların taşıdığı
+bir alan olarak DB'de kalır. Yeni kayıtlar için **onay verme gerekmez**; yine de eski bir kaydı
+işaretlemek/geri almak gerekirse SQL Editor'da çalıştırın:
 
 ```sql
 update public.profiles set tester_approved = true where username = 'kullanici_adi';
+-- geri almak için false
 ```
 
-Geri almak için `false` yapmanız yeterli. Kullanıcı oturumdayken `refreshProfile()` ile
-arayüz yenilenir; aksi halde sayfayı yenileyin. İstemci bu alanı değiştiremez: sütun seviyesinde
-yetki verilmediği gibi `profiles_guard_tester_approved` tetikleyicisi de engeller.
+Kullanıcı oturumdayken `refreshProfile()` ile arayüz yenilenir; aksi halde sayfayı yenileyin.
+İstemci bu alanı değiştiremez: sütun seviyesinde yetki verilmediği gibi
+`profiles_guard_tester_approved` tetikleyicisi de engeller (defense in depth).
 
 ## 4. Realtime kontrolü
 

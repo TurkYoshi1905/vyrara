@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
+import { AUTH_ROUTES } from '@/lib/auth-flow'
 import { errorMessage } from '@/lib/error-message'
 import { useI18n } from '@/hooks/useI18n'
 import { VERSION_LABEL } from '@/version'
@@ -19,7 +20,6 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [sentEmail, setSentEmail] = useState<string | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -28,10 +28,12 @@ export function RegisterPage() {
     try {
       const { emailConfirmationRequired } = await signUp({ displayName, username, email, password })
       if (emailConfirmationRequired) {
-        setSentEmail(email.trim())
+        navigate(`${AUTH_ROUTES.verify}?email=${encodeURIComponent(email.trim())}`, {
+          replace: true,
+        })
         return
       }
-      navigate('/waiting', { replace: true })
+      navigate(AUTH_ROUTES.app, { replace: true })
     } catch (cause) {
       setError(errorMessage(cause, 'Kayıt tamamlanamadı. Tekrar dene.'))
     } finally {
@@ -52,7 +54,7 @@ export function RegisterPage() {
             <span />
           </div>
           <h2>Burada enerji var.</h2>
-          <p>Kapılar beta tester'lara açık. Sen de içeri gir.</p>
+          <p>Topluluğa katıl, kanallarda yerini al ve gerçek zamanlı sohbete başla.</p>
         </div>
 
         <div className="auth-brand__bottom">
@@ -65,9 +67,9 @@ export function RegisterPage() {
       <section className="auth-panel">
         <div className="auth-card auth-card--register">
           <header className="auth-card__head">
-            <span className="auth-eyebrow">// KAYIT · TESTER BAŞVURUSU</span>
-            <h1>{sentEmail ? t('auth.verifyTitle') : t('auth.registerTitle')}</h1>
-            <p>{sentEmail ? t('auth.verifyLead') : t('auth.registerSubtitle')}</p>
+            <span className="auth-eyebrow">// YENİ HESAP</span>
+            <h1>{t('auth.registerTitle')}</h1>
+            <p>{t('auth.registerSubtitle')}</p>
           </header>
 
           {error && (
@@ -77,22 +79,7 @@ export function RegisterPage() {
             </div>
           )}
 
-          {sentEmail ? (
-            <div className="auth-confirm">
-              <div className="auth-confirm__icon">
-                <i className="fa-regular fa-envelope-open-text" aria-hidden="true" />
-              </div>
-              <p>
-                Doğrulama bağlantısını <strong>{sentEmail}</strong> adresine gönderdik. Linkin
-                yolda; başvurun masada.
-              </p>
-              <Link className="btn btn--ghost" to="/login">
-                Giriş ekranına dön
-              </Link>
-            </div>
-          ) : (
-            <>
-              <form className="auth-form" onSubmit={handleSubmit}>
+          <form className="auth-form" onSubmit={handleSubmit}>
                 <label className="field">
                   <span className="field__label">{t('auth.displayName')}</span>
                   <span className="field__control">
@@ -190,8 +177,6 @@ export function RegisterPage() {
                 <span>{t('auth.haveAccount')}</span>
                 <Link to="/login">{t('auth.loginSubmit')}</Link>
               </footer>
-            </>
-          )}
         </div>
       </section>
     </main>

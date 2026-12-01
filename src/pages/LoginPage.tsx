@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
+import { AUTH_ROUTES, isUnconfirmedEmailError } from '@/lib/auth-flow'
 import { errorMessage } from '@/lib/error-message'
 import { useI18n } from '@/hooks/useI18n'
 import { VERSION_LABEL } from '@/version'
@@ -28,6 +29,12 @@ export function LoginPage() {
       await signIn(email, password)
       navigate(next?.startsWith('/invite/') ? next : '/app', { replace: true })
     } catch (cause) {
+      if (isUnconfirmedEmailError(cause)) {
+        navigate(`${AUTH_ROUTES.verify}?email=${encodeURIComponent(email.trim())}`, {
+          replace: true,
+        })
+        return
+      }
       setError(errorMessage(cause, 'Giriş yapılamadı. Tekrar dene.'))
     } finally {
       setBusy(false)
@@ -112,6 +119,12 @@ export function LoginPage() {
                 </button>
               </span>
             </label>
+
+            <div className="auth-forgot-row">
+              <Link className="auth-forgot-link" to={AUTH_ROUTES.forgot}>
+                {t('auth.forgotPassword')}
+              </Link>
+            </div>
 
             <button className="btn btn--primary" type="submit" disabled={busy}>
               {busy ? (

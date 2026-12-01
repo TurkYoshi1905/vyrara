@@ -39,12 +39,6 @@ export function ServerRail({
         <BrandMark size={26} />
       </button>
 
-      {showDmLabel && (
-        <span className="server-rail__dm-label" aria-hidden="true">
-          DM
-        </span>
-      )}
-
       <span className="server-rail__divider" aria-hidden="true" />
 
       <div className="server-rail__list">
@@ -76,6 +70,12 @@ export function ServerRail({
       >
         <i className="fa-solid fa-plus" aria-hidden="true" />
       </button>
+
+      {showDmLabel && (
+        <span className="server-rail__dm-label" aria-hidden="true">
+          DM
+        </span>
+      )}
     </nav>
   )
 }

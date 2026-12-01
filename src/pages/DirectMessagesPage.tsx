@@ -5,10 +5,12 @@ import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { MessageContent } from '@/components/app/MessageContent'
 import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
+import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
 import {
   ensureDmChannel,
   loadDmMessages,
@@ -25,13 +27,9 @@ import type { DmMessage, FriendView, RequestView } from '@/lib/social'
 import type { Server } from '@/types/workspace'
 import '@/styles/workspace.css'
 
-function formatTime(value: string, locale: string): string {
-  return new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-}
-
 export function DirectMessagesPage() {
   const { user, profile } = useAuth()
-  const { t, language } = useI18n()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
@@ -415,11 +413,16 @@ export function DirectMessagesPage() {
                   <span>{t('dm.empty')}</span>
                 </div>
               )}
-              {messages.map((message) => {
+              {messages.map((message, index) => {
+                const previous = messages[index - 1]
+                const grouped = previous?.author_id === message.author_id
                 const own = message.author_id === user?.id
                 const authorStatus = own ? (profile?.status ?? 'online') : active.status
                 return (
-                  <article key={message.id} className={`message ${own ? 'is-own' : ''}`}>
+                  <article
+                    key={message.id}
+                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''}`}
+                  >
                     <Avatar
                       className={`message__avatar status-${authorStatus}`}
                       src={own ? profile?.avatar_url : active.avatar_url}
@@ -430,14 +433,26 @@ export function DirectMessagesPage() {
                       showStatus
                       size={40}
                     />
+                    {grouped && (
+                      <time
+                        className="message__hover-time"
+                        dateTime={message.created_at}
+                        title={formatMessageDateTime(message.created_at)}
+                        aria-hidden="true"
+                      >
+                        {formatMessageClock(message.created_at)}
+                      </time>
+                    )}
                     <div className="message__content">
-                      <header className="message__meta">
-                        <strong>{own ? t('dm.you') : active.display_name}</strong>
-                        <time dateTime={message.created_at}>
-                          {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
-                        </time>
-                      </header>
-                      <p>{message.content}</p>
+                      {!grouped && (
+                        <header className="message__meta">
+                          <strong>{own ? t('dm.you') : active.display_name}</strong>
+                          <time dateTime={message.created_at}>
+                            {formatMessageDateTime(message.created_at)}
+                          </time>
+                        </header>
+                      )}
+                      <MessageContent content={message.content} />
                     </div>
                   </article>
                 )

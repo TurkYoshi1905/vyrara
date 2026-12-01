@@ -2,6 +2,15 @@
 
 /* Durum renkleri tek kaynak olarak tokens.css'te tutulur. */
 
+:root {
+  /* Mesaj satırı hover zeminı: koyuda çok hafif beyaz, açıkta koyu mürekkep. */
+  --message-hover: rgba(255, 255, 255, 0.035);
+}
+
+:root[data-theme='light'] {
+  --message-hover: rgba(16, 21, 28, 0.035);
+}
+
 .status-online {
   --status-color: var(--status-online);
 }
@@ -166,7 +175,8 @@
 
 .server-rail__brand,
 .server-rail__item,
-.server-rail__add {
+.server-rail__add,
+.server-rail__dm-badge {
   position: relative;
   display: grid;
   place-items: center;
@@ -227,6 +237,12 @@
   color: var(--accent-acid);
 }
 
+/* DM rozeti: kişi olduğu için daire; sunucu kimlikleri squircle kalır. */
+.server-rail__dm-badge {
+  border-radius: 50%;
+  color: var(--accent-acid);
+}
+
 .server-rail__divider {
   width: 28px;
   height: 1px;
@@ -241,7 +257,8 @@
 
 @media (hover: hover) {
   .server-rail__item:hover,
-  .server-rail__add:hover {
+  .server-rail__add:hover,
+  .server-rail__dm-badge:hover {
     border-color: var(--accent-electric);
     color: var(--text-primary);
   }
@@ -312,6 +329,24 @@
   background: var(--accent-acid);
 }
 
+/* DM modunda rozet aktif: mavi dolgu, asit yeşili nabız halkası. */
+.server-rail__dm-badge.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric);
+  color: #fff;
+  box-shadow: 0 0 12px var(--accent-electric-soft);
+}
+
+.server-rail__dm-badge.is-active::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--accent-acid);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: rail-pulse 2.6s var(--ease) infinite;
+}
+
 /* Rayın altındaki dikey DM imzası; 9px, muted, çokokunur ama sessiz. */
 .server-rail__dm-label {
   display: block;
@@ -327,6 +362,15 @@
   color: var(--text-muted);
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Rozet varsa boşluk rozete taşınır; dikey etiket ona bitişik kalır. */
+.server-rail:has(.server-rail__dm-badge) .server-rail__dm-badge {
+  margin-top: auto;
+}
+
+.server-rail:has(.server-rail__dm-badge) .server-rail__dm-label {
+  margin-top: 2px;
 }
 
 /* ---------- Kanal paneli ---------- */
@@ -658,6 +702,17 @@
   font-weight: 700;
 }
 
+/* Üye satırında avatar arkasındaki daire yok; görsel varsa daire görselin kendisi. */
+.member-row__avatar,
+.member-row .avatar {
+  background: transparent;
+}
+
+.member-row__avatar img,
+.member-row .avatar img {
+  border-radius: 50%;
+}
+
 .user-panel__names,
 .member-row__names {
   display: grid;
@@ -980,9 +1035,10 @@
   overflow: hidden;
 }
 
+/* Kanal girişi kart değil: kutu/kenar yok, yalnızca tipografi. */
 .channel-intro {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
   grid-template-areas:
     'mark title'
     'mark text'
@@ -990,8 +1046,7 @@
   align-content: center;
   column-gap: 12px;
   flex: 0 0 auto;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
   text-align: left;
 }
 
@@ -1000,11 +1055,11 @@
   align-self: center;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--border-strong);
+  width: 40px;
+  height: 40px;
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--accent-electric);
   font-size: 18px;
 }
@@ -1050,7 +1105,7 @@
   flex-direction: column;
   /* safe: mesajlar taşınca üst satırlar kaydıramaz hâle gelmesin. */
   justify-content: safe flex-end;
-  gap: 12px;
+  gap: 4px;
   flex: 1 1 auto;
   min-height: 0;
   padding: 16px 20px 24px;
@@ -1074,39 +1129,46 @@
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-  transition: background 160ms var(--ease);
+  background: none;
+  transition:
+    background 160ms var(--ease),
+    border-color 160ms var(--ease);
 }
 
+/* Şeffaf satır: yalnızca hover/focus'ta çok hafif zemin ve 1px kenar. */
 @media (hover: hover) {
-  .message:not(.is-own):hover {
-    background: var(--bg-elevated);
-  }
-
-  .message.is-own:hover {
-    background: color-mix(in srgb, var(--accent-electric) 6%, var(--bg-elevated));
+  .message:hover {
+    border-color: var(--border);
+    background: var(--message-hover);
   }
 }
 
-/* Kendi mesajında ince mavi kenar; asit yeşili yalnızca aktif kanalda. */
-.message.is-own {
+.message:focus-within {
   border-color: var(--border-strong);
-  background: var(--bg-elevated);
-  box-shadow: inset 2px 0 0 var(--accent-electric);
+  background: var(--message-hover);
 }
 
+/* Kendi mesajı da aynı şeffaf satır; mavi sol çizgi kaldırıldı. */
+.message.is-own {
+  box-shadow: none;
+}
+
+/* Gruplanan satır sıkı: avatar yer kaplamaz, zaman gutter'da kalır. */
 .message.is-grouped {
-  margin-top: -9px;
+  margin-top: -2px;
   padding-top: 2px;
   padding-bottom: 2px;
-  border-top-color: transparent;
 }
 
 .message.is-grouped .message__avatar,
 .message.is-grouped .avatar {
-  visibility: hidden;
+  display: none;
+}
+
+.message.is-grouped .message__content {
+  grid-column: 2;
 }
 
 /* Gruplanan satırda avatar yerine gutter'da zaman belirir. */
@@ -1117,7 +1179,7 @@
   width: 40px;
   font-family: var(--font-display);
   font-size: 9px;
-  line-height: 36px;
+  line-height: 22px;
   text-align: center;
   color: var(--text-muted);
   opacity: 0;
@@ -1191,22 +1253,18 @@
   font-family: var(--font-display);
   font-size: 10px;
   color: var(--text-muted);
+  opacity: 0.85;
   transition:
     opacity 160ms var(--ease),
     color 160ms var(--ease);
 }
 
-/* Fareli cihazda zaman satır hover'da belirir; dokunmatikte daima görünür. */
+/* Discord tarzı: tarih/saat daima görünür, hover'da belirginleşir. */
 @media (hover: hover) {
-  .message__meta time {
-    opacity: 0;
-  }
-
   .message:hover .message__meta time,
   .message:focus-within .message__meta time {
     opacity: 1;
     color: var(--text-secondary);
-    font-weight: 600;
   }
 }
 
@@ -1217,6 +1275,106 @@
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* ---------- Metin bağlantısı ve link önizleme kartı ---------- */
+
+.message-link {
+  color: var(--accent-electric);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .message-link:hover {
+    text-decoration: underline;
+  }
+}
+
+.link-preview {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    background 160ms var(--ease),
+    border-color 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .link-preview:hover {
+    border-color: var(--border-strong);
+    background: var(--message-hover);
+    text-decoration: none;
+  }
+
+  .link-preview:hover .link-preview__title {
+    color: var(--accent-electric);
+  }
+}
+
+.link-preview__image {
+  width: 80px;
+  height: 80px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  object-fit: cover;
+}
+
+.link-preview__body {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 2px 2px 2px 0;
+}
+
+.link-preview__title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 160ms var(--ease);
+}
+
+.link-preview__desc {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.link-preview__host {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .message-empty {
@@ -1508,6 +1666,27 @@
   color: var(--text-muted);
 }
 
+.member-search__clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .member-search__clear:hover {
+    color: var(--text-primary);
+  }
+}
+
 .member-list__empty,
 .member-search-empty {
   display: grid;
@@ -1566,16 +1745,34 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
-  padding: 4px 6px;
+  padding: 6px 8px;
+  border: 0;
   border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: background 160ms var(--ease);
+  transition:
+    background 160ms var(--ease),
+    opacity 160ms var(--ease);
+}
+
+.member-row.is-offline {
+  opacity: 0.56;
 }
 
 @media (hover: hover) {
-  .member-row:hover {
+  .member-row:hover,
+  .member-row:focus-visible {
     background: var(--bg-elevated);
+  }
+
+  .member-row.is-offline:hover,
+  .member-row.is-offline:focus-visible {
+    opacity: 0.9;
   }
 }
 
@@ -2004,7 +2201,7 @@
   display: flex;
   flex-direction: column;
   justify-content: safe flex-end;
-  gap: 12px;
+  gap: 4px;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
@@ -2160,7 +2357,7 @@
 }
 
 [data-density='compact'] .message-list {
-  gap: 6px;
+  gap: 2px;
   padding: 8px 20px 12px;
 }
 
@@ -2169,9 +2366,9 @@
 }
 
 [data-density='compact'] .message.is-grouped {
-  margin-top: -4px;
-  padding-top: 2px;
-  padding-bottom: 2px;
+  margin-top: -2px;
+  padding-top: 1px;
+  padding-bottom: 1px;
 }
 
 [data-density='compact'] .message__content {
@@ -2239,7 +2436,7 @@
   }
 
   .message-list {
-    gap: 8px;
+    gap: 4px;
     padding: 12px;
   }
 
@@ -2256,7 +2453,7 @@
   }
 
   .message.is-grouped {
-    margin-top: -6px;
+    margin-top: -4px;
   }
 
   .message__hover-time {

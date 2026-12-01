@@ -8,17 +8,17 @@
 
 # Vyrara — _Where the energy gathers._
 
-**Beta b0.0.6 · 30.11.2026 · Vyrara Labs**
+**Beta b0.0.7 · 01.12.2026 · Vyrara Labs**
 
 ## Nedir?
 
-Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uygulamasıdır. Kapalı beta tester akışıyla açılır: kayıt olursun, onay beklersin, sonra içeri girersin. Koyu zemin, elektrik mavisi `#3B82F6` ve asit yeşili `#B6FF3D` — mor yok, gürültü yok.
+Vyrara, sohbet odaklı topluluk deneyimini sıfırdan kuran gerçek zamanlı bir uygulamadır. Kayıt olursun, e-postanı doğrularsın, sonra içeri girersin. Koyu zemin, elektrik mavisi `#3B82F6` ve asit yeşili `#B6FF3D` — mor yok, gürültü yok.
 
 ## Faz 1, 2 ve 3'te ne var?
 
 - E-posta/şifre ile giriş ve dört alanlı kayıt (görünen ad, kullanıcı adı, e-posta, şifre)
 - Supabase oturum yönetimi ve rota korumaları
-- Onay bekleyen tester'lar için bekleme ekranı; onaylı kullanıcı için uygulama kabuğu
+- E-posta doğrulamasıyla kurulan oturum ve uygulama kabuğu
 - Tasarım token sistemi, marka işareti ve Font Awesome ikonları
 - Doğrudan rota açılışlarında çalışan SPA yönlendirmesi (Vercel)
 - Sürüm kimliği ve değişiklik günlüğü dosyaları
@@ -35,24 +35,30 @@ Vyrara, Discord ruhunu sıfırdan kuran, gerçek zamanlı bir topluluk sohbet uy
 - `/invite/:code` ile davete katılım akışı
 - Arkadaşlar: kullanıcı adıyla istek gönderme, kabul/red
 - DM sohbeti (Supabase Realtime)
-- Son kullanılan kanal ve sunucu hatırlanıyor; F5'te waiting'e gereksiz sıçrama yok
-- Discord tarzı kategori oluşturma
+- Son kullanılan kanal ve sunucu hatırlanıyor; yenilemede gereksiz yönlendirme yok
+- Sohbet uygulamalarından ilham alan kategori oluşturma
 - Kategori altında `+` butonuyla kanal açma
 - Kanal ve kategori işlemleri için modal
 - Kategori düzenleme ve silme
 - Sunucu silme: sunucu adını yazarak onay
-- Discord tarzı kullanıcı paneli ve aranabilir üye listesi
+- Katmanlı kullanıcı paneli ve aranabilir üye listesi
 - Kanal panelindeki gereksiz üst boşluk giderildi
 - Vyrara logosundan DM sayfası: üç kolonlu düzen — solda her zaman görünür sunucu rayı, ortada DM/arkadaş listesi, sağda sohbet; arkadaş ekleme satır içinde, sunucuya tıklayınca sunucuya dönüş
 - Bilgisayardan avatar/banner yükleme (Supabase Storage `avatars` bucket'ı)
 - Realtime odaklı veri akışı: polling yok, istek yalnızca gerektiğinde
 - Siyah/Beyaz tema; Türkçe/İngilizce dil seçimi renkli bayraklarla, yerel kayıtlı
-- Discord hissi mesaj listesi; üye listesinden gelişmiş profil modalı
+- Sıkı gruplamalı mesaj listesi; üye listesinden gelişmiş profil modalı
 - Üye listesi dört duruma göre gruplanıyor (ÇEVRİMİÇİ / BOŞTA / RAHATSIZ ETME / GÖRÜNMEZ)
 - İki satırlık kullanıcı paneli; durum rozeti avatarın dışında
 - Mesaj listesi ve arka planda hover, gruplama, kendi mesajı vurgusu; DM arayüzü cilalandı
 - Avatar/banner 17:6 ve 1:1 merkez kırpmayla WebP olarak kaydediliyor
 - Sekme arka plan kaynaklı yenilenme sorunu giderildi; TR/EN ve tema tercihleri yenilemede korunuyor
+- Kayıt sonrası e-posta doğrulaması zorunlu; bekleme ekranı kaldırıldı
+- Doğrulanmamış girişte “E-postanı doğrula” ekranı; doğrulama linki sonrası otomatik oturum
+- Şifremi Unuttum ve şifre sıfırlama akışı; e-postalar Supabase Auth'dan geliyor
+- Sunucular sol rayın üstünde; mesaj zamanı `GG.AA.YYYY HH:mm:ss`
+- Şeffaf mesaj/üye satırları, mavi bağlantılar ve bağlantı önizleme kartı
+- QA: doğrulama → callback → uygulama ve şifre sıfırlama senaryoları kayda geçti
 
 ## Kurulum
 
@@ -92,25 +98,28 @@ Uygulama `http://localhost:5173` adresinde açılır.
 
 ## Rotalar
 
-| Rota            | Açıklama            | Erişim                                     |
-| --------------- | ------------------- | ------------------------------------------ |
-| `/login`        | Giriş ekranı        | Misafir                                    |
-| `/register`     | Tester başvurusu    | Misafir                                    |
-| `/waiting`      | Onay bekleme ekranı | Oturum açık                                |
-| `/app`          | Uygulama kabuğu     | Onaylı tester                              |
-| `/dm`           | Direkt mesajlar     | Onaylı tester                              |
-| `/invite/:code` | Davetle katılım     | Davet bağlantısı olan                      |
-| `/__preview`    | Bileşen önizleme    | Yalnızca `npm run dev` (production'da yok) |
+| Rota               | Açıklama               | Erişim                                     |
+| ------------------ | ---------------------- | ------------------------------------------ |
+| `/login`           | Giriş ekranı           | Misafir                                    |
+| `/register`        | Tester başvurusu       | Misafir                                    |
+| `/verify-email`    | Doğrulama hatırlatma   | Doğrulanmamış oturum                       |
+| `/auth/callback`   | Doğrulama geri dönüşü  | Doğrulama linki                            |
+| `/forgot-password` | Şifre sıfırlama isteği | Misafir                                    |
+| `/reset-password`  | Yeni şifre belirleme   | Sıfırlama linki                            |
+| `/app`             | Uygulama kabuğu        | Doğrulanmış tester                         |
+| `/dm`              | Direkt mesajlar        | Doğrulanmış tester                         |
+| `/invite/:code`    | Davetle katılım        | Davet bağlantısı olan                      |
+| `/__preview`       | Bileşen önizleme       | Yalnızca `npm run dev` (production'da yok) |
 
 ## Vercel notu
 
-`vercel.json` tüm istekleri `index.html`'e yönlendirir; Vercel önce gerçek dosyaları sunduğu için `/assets/*` ve diğer statik dosyalar bozulmaz. `/login`, `/register`, `/waiting` gibi rotalar tarayıcıdan doğrudan açıldığında 404 alınmaz.
+`vercel.json` tüm istekleri `index.html`'e yönlendirir; Vercel önce gerçek dosyaları sunduğu için `/assets/*` ve diğer statik dosyalar bozulmaz. `/login`, `/register`, `/verify-email`, `/auth/callback` gibi rotalar tarayıcıdan doğrudan açıldığında 404 alınmaz.
 
 **SPA 404 notu:** `vercel.json` içinde `cleanUrls` kullanma; `/(.*)` → `/index.html` rewrite yeterli. Deploy sonrası `/login` ve `/register` doğrudan açılmalı; açılmazsa Vercel'de Git entegrasyonunu kontrol edip redeploy tetikle.
 
 ## Supabase notu
 
-Şema ve RLS politikaları `supabase/schema.sql` içinde tutulur. Yeni kullanıcı `tester_approved` kolonu işaretlenene kadar `/waiting` ekranında kalır; tester onayı manuel yapılır. Anahtarları asla repo'ya koymayın.
+Şema ve RLS politikaları `supabase/schema.sql` içinde tutulur. Kayıt sonrası Supabase Auth e-posta doğrulaması zorunludur; doğrulama ve şifre sıfırlama e-postaları otomatik gönderilir. Anahtarları asla repo'ya koymayın.
 
 ## Teknoloji yığını
 
@@ -123,7 +132,7 @@ React 19.3 · TypeScript 5.9 · Vite 8 · React Router 7 · Supabase JS 2 · ESL
 | 0   | İskelet, marka, tasarım token'ları                                    |
 | 1   | Kimlik doğrulama, tester kapısı, dağıtım                              |
 | 2   | Sunucu/kanal yapısı, mobil gezinme, tercihler                         |
-| 3   | Mesajlaşma, davetler, arkadaşlar, DM, kategoriler (b0.0.6 · bu sürüm) |
+| 3   | Mesajlaşma, davetler, arkadaşlar, DM, kategoriler (b0.0.7 · bu sürüm) |
 | 4   | Ses/video, medya paylaşımı                                            |
 | 5   | Roller, moderasyon, güvenlik                                          |
 | 6   | Performans, gözlemlenebilirlik, genel yayın                           |

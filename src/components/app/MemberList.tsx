@@ -52,6 +52,9 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
     invisible: [],
   }
   for (const member of visible) groups[groupOf(member.status)]?.push(member)
+  for (const key of GROUP_KEYS) {
+    groups[key].sort((a, b) => a.display_name.localeCompare(b.display_name, 'tr'))
+  }
 
   return (
     <aside className="member-list" aria-label={t('shell.members')}>
@@ -68,6 +71,16 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
           placeholder={t('shell.memberSearch')}
           aria-label={t('shell.memberSearch')}
         />
+        {query && (
+          <button
+            type="button"
+            className="member-search__clear"
+            aria-label="Aramayı temizle"
+            onClick={() => setQuery('')}
+          >
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
+          </button>
+        )}
       </label>
 
       <div className="member-list__scroll">
@@ -87,9 +100,9 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
               {group.map((member) => (
                 <button
                   key={member.id}
-                  className="member-row"
+                  className={`member-row ${member.status === 'invisible' ? 'is-offline' : ''}`}
                   type="button"
-                  title={statusLabel(member.status)}
+                  title={`${member.display_name} (@${member.username}) · ${statusLabel(member.status)}`}
                   onClick={() => onOpenProfile(member)}
                 >
                   <Avatar

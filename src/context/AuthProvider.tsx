@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { AUTH_ROUTES, emailRedirectUrl } from '@/lib/auth-flow'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { AuthContext } from '@/context/auth-context'
 import type { AuthContextValue, SignUpInput } from '@/context/auth-context'
@@ -170,11 +171,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             display_name: displayName.trim(),
             username: handle,
           },
+          emailRedirectTo: emailRedirectUrl(AUTH_ROUTES.callback),
         },
       })
       if (error) throw error
 
-      // E-posta doğrulaması kapalıysa oturum hemen gelir; profili tetikleyici oluşturur.
+      // Doğrulama açıksa oturum gelmez; kullanıcı /verify-email ekranına gider.
+      // Kapalıysa profili tetikleyici oluşturur ve doğrudan uygulamaya geçilir.
       if (data.session?.user) await readProfile(data.session.user.id)
       return { emailConfirmationRequired: !data.session }
     },
@@ -193,7 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       profile,
       loading,
-      isApproved: profile?.tester_approved === true,
+      isVerified: session?.user?.email_confirmed_at != null,
       configured: isSupabaseConfigured,
       signIn,
       signUp,
