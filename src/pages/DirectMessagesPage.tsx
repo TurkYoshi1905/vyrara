@@ -5,6 +5,10 @@ import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
+import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
+import { MessageActionSheet } from '@/components/app/MessageActionSheet'
+import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
 import { MessageContent } from '@/components/app/MessageContent'
 import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
@@ -12,6 +16,7 @@ import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
 import {
+  deleteDmMessage,
   ensureDmChannel,
   loadDmMessages,
   loadFriends,
@@ -21,6 +26,7 @@ import {
   sendDmMessage,
   sendFriendRequest,
   subscribeDmMessages,
+  updateDmMessage,
 } from '@/lib/social'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
@@ -49,7 +55,14 @@ export function DirectMessagesPage() {
   const [draft, setDraft] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [editBusy, setEditBusy] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<DeleteMessageTarget | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const longPressTimerRef = useRef<number | null>(null)
 
   const loadServers = useCallback(async () => {
     if (!user) return
@@ -101,11 +114,23 @@ export function DirectMessagesPage() {
         if (!alive) return
         setDmId(id)
         setMessages(rows)
-        unsubscribe = subscribeDmMessages(id, (message) => {
-          if (!alive) return
-          setMessages((current) =>
-            current.some((item) => item.id === message.id) ? current : [...current, message],
-          )
+        unsubscribe = subscribeDmMessages(id, {
+          onInsert: (message) => {
+            if (!alive) return
+            setMessages((current) =>
+              current.some((item) => item.id === message.id) ? current : [...current, message],
+            )
+          },
+          onUpdate: (message) => {
+            if (!alive) return
+            setMessages((current) =>
+              current.map((item) => (item.id === message.id ? message : item)),
+            )
+          },
+          onDelete: (messageId) => {
+            if (!alive) return
+            setMessages((current) => current.filter((item) => item.id !== messageId))
+          },
         })
         if (!alive) {
           unsubscribe()
@@ -135,6 +160,63 @@ export function DirectMessagesPage() {
       setNotice({ kind: 'error', text: errorMessage(cause, t('errors.generic')) })
     } finally {
       setBusy(false)
+    }
+  }
+
+  function clearLongPress() {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+  }
+
+  function startEdit(message: DmMessage) {
+    setEditingId(message.id)
+    setEditDraft(message.content)
+  }
+
+  async function handleSaveEdit(messageId: string) {
+    if (!user || editBusy) return
+    const clean = editDraft.trim()
+    if (!clean) return
+    setEditBusy(true)
+    try {
+      const updated = await updateDmMessage(messageId, user.id, clean)
+      setMessages((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      )
+      setEditingId(null)
+      setEditDraft('')
+    } catch (cause) {
+      setNotice({ kind: 'error', text: errorMessage(cause, t('errors.generic')) })
+    } finally {
+      setEditBusy(false)
+    }
+  }
+
+  function openDeleteFor(message: DmMessage) {
+    const own = message.author_id === user?.id
+    setDeleteTarget({
+      id: message.id,
+      content: message.content,
+      created_at: message.created_at,
+      authorName: own ? (profile?.display_name ?? t('dm.you')) : (active?.display_name ?? 'Üye'),
+      authorAvatar: own ? (profile?.avatar_url ?? null) : (active?.avatar_url ?? null),
+      authorStatus: own ? (profile?.status ?? 'online') : (active?.status ?? 'online'),
+    })
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget || !user || deleteBusy) return
+    setDeleteBusy(true)
+    try {
+      await deleteDmMessage(deleteTarget.id, user.id)
+      setMessages((current) => current.filter((item) => item.id !== deleteTarget.id))
+      setDeleteTarget(null)
+    } catch (cause) {
+      setNotice({ kind: 'error', text: errorMessage(cause, t('errors.generic')) })
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -418,10 +500,24 @@ export function DirectMessagesPage() {
                 const grouped = previous?.author_id === message.author_id
                 const own = message.author_id === user?.id
                 const authorStatus = own ? (profile?.status ?? 'online') : active.status
+                const isEditing = editingId === message.id
                 return (
                   <article
                     key={message.id}
-                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''}`}
+                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''}`}
+                    onContextMenu={(event) => {
+                      event.preventDefault()
+                      setSheetTarget({ id: message.id, content: message.content, own })
+                    }}
+                    onTouchStart={() => {
+                      clearLongPress()
+                      longPressTimerRef.current = window.setTimeout(() => {
+                        setSheetTarget({ id: message.id, content: message.content, own })
+                      }, 2000)
+                    }}
+                    onTouchEnd={clearLongPress}
+                    onTouchMove={clearLongPress}
+                    onTouchCancel={clearLongPress}
                   >
                     <Avatar
                       className={`message__avatar status-${authorStatus}`}
@@ -450,10 +546,93 @@ export function DirectMessagesPage() {
                           <time dateTime={message.created_at}>
                             {formatMessageDateTime(message.created_at)}
                           </time>
+                          {message.edited_at && (
+                            <span className="message__edited">(düzenlendi)</span>
+                          )}
                         </header>
                       )}
-                      <MessageContent content={message.content} />
+                      {isEditing ? (
+                        <div className="message-edit">
+                          <input
+                            className="message-edit__input"
+                            type="text"
+                            value={editDraft}
+                            maxLength={4000}
+                            autoFocus
+                            onChange={(event) => setEditDraft(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' && !event.shiftKey) {
+                                event.preventDefault()
+                                void handleSaveEdit(message.id)
+                              } else if (event.key === 'Escape') {
+                                setEditingId(null)
+                              }
+                            }}
+                          />
+                          <div className="message-edit__actions">
+                            <button
+                              type="button"
+                              className="message-edit__btn"
+                              onClick={() => setEditingId(null)}
+                              disabled={editBusy}
+                            >
+                              İptal
+                            </button>
+                            <button
+                              type="button"
+                              className="message-edit__btn is-save"
+                              onClick={() => void handleSaveEdit(message.id)}
+                              disabled={editBusy || !editDraft.trim()}
+                            >
+                              Kaydet
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <MessageContent content={message.content} />
+                          {grouped && message.edited_at && (
+                            <span className="message__edited">(düzenlendi)</span>
+                          )}
+                        </>
+                      )}
                     </div>
+
+                    {!isEditing && (
+                      <div className="message__toolbar" role="toolbar" aria-label="Mesaj işlemleri">
+                        {own && (
+                          <button
+                            type="button"
+                            className="message__tool-btn"
+                            title="Mesajı düzenle"
+                            aria-label="Mesajı düzenle"
+                            onClick={() => startEdit(message)}
+                          >
+                            <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="message__tool-btn"
+                          title="Metni kopyala"
+                          aria-label="Metni kopyala"
+                          onClick={() => void navigator.clipboard.writeText(message.content)}
+                        >
+                          <i className="fa-regular fa-copy" aria-hidden="true" />
+                        </button>
+                        {own && (
+                          <button
+                            type="button"
+                            className="message__tool-btn is-danger"
+                            title="Mesajı sil"
+                            aria-label="Mesajı sil"
+                            onClick={() => openDeleteFor(message)}
+                          >
+                            <i className="fa-solid fa-trash-can" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </article>
                 )
               })}
@@ -509,6 +688,27 @@ export function DirectMessagesPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreateServer}
+      />
+
+      <MessageActionSheet
+        target={sheetTarget}
+        onClose={() => setSheetTarget(null)}
+        onEdit={(target) => {
+          const msg = messages.find((item) => item.id === target.id)
+          if (msg) startEdit(msg)
+        }}
+        onDelete={(target) => {
+          const msg = messages.find((item) => item.id === target.id)
+          if (msg) openDeleteFor(msg)
+        }}
+        onCopy={(content) => void navigator.clipboard.writeText(content)}
+      />
+
+      <DeleteMessageModal
+        target={deleteTarget}
+        busy={deleteBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDelete()}
       />
     </div>
   )

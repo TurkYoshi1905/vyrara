@@ -270,14 +270,48 @@ export async function sendDmMessage(
   return data as DmMessage
 }
 
+export interface DmSubscriptionHandlers {
+  onInsert: (message: DmMessage) => void
+  onUpdate?: (message: DmMessage) => void
+  onDelete?: (messageId: string) => void
+}
+
+export async function updateDmMessage(
+  messageId: string,
+  authorId: string,
+  content: string,
+): Promise<DmMessage> {
+  requireConfigured()
+  const clean = content.trim()
+  if (!clean) throw new Error('Mesaj boş olamaz.')
+  if (clean.length > 4000) throw new Error('Mesaj en fazla 4000 karakter olabilir.')
+  const { data, error } = await supabase
+    .from('dm_messages')
+    .update({ content: clean, edited_at: new Date().toISOString() })
+    .eq('id', messageId)
+    .eq('author_id', authorId)
+    .select('id, dm_channel_id, author_id, content, created_at, edited_at')
+    .single()
+  if (error) throw error
+  return data as DmMessage
+}
+
+export async function deleteDmMessage(messageId: string, authorId: string): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase
+    .from('dm_messages')
+    .delete()
+    .eq('id', messageId)
+    .eq('author_id', authorId)
+  if (error) throw error
+}
+
 /**
- * INSERT olaylarını abone eder ve senkron bir `() => void` temizleyici döndürür.
- * Arayüz kanal değiştirirken/komponent sökülürken bu fonksiyonu çağırmalıdır;
- * Supabase yapılandırılmamışsa no-op döner.
+ * INSERT, UPDATE ve DELETE olaylarını abone eder ve senkron bir `() => void` temizleyici döndürür.
  */
 export function subscribeDmMessages(
   dmId: string,
-  onMessage: (message: DmMessage) => void,
+  handlers: DmSubscriptionHandlers,
 ): () => void {
   if (!isSupabaseConfigured) return () => undefined
   const channel = supabase
@@ -290,7 +324,30 @@ export function subscribeDmMessages(
         table: 'dm_messages',
         filter: `dm_channel_id=eq.${dmId}`,
       },
-      (payload) => onMessage(payload.new as DmMessage),
+      (payload) => handlers.onInsert(payload.new as DmMessage),
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'dm_messages',
+        filter: `dm_channel_id=eq.${dmId}`,
+      },
+      (payload) => handlers.onUpdate?.(payload.new as DmMessage),
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'DELETE',
+        schema: 'public',
+        table: 'dm_messages',
+        filter: `dm_channel_id=eq.${dmId}`,
+      },
+      (payload) => {
+        const oldRow = payload.old as { id?: string } | null
+        if (oldRow?.id) handlers.onDelete?.(oldRow.id)
+      },
     )
     .subscribe()
   return () => {

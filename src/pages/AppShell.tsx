@@ -233,6 +233,7 @@ export function AppShell() {
         membersOpen={membersOpen}
         onToggleMembers={() => setMembersOpen((open) => !open)}
         onOpenChannels={() => setDrawer('channels')}
+        onOpenProfile={setProfileMember}
         members={workspace.members}
         currentUserId={user?.id ?? null}
         configured={configured}

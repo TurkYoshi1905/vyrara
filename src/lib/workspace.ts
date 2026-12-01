@@ -39,7 +39,7 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
         .order('position', { ascending: true }),
       supabase
         .from('profiles')
-        .select('id, display_name, username, avatar_url, status')
+        .select('id, display_name, username, avatar_url, banner_url, bio, created_at, status')
         .order('display_name', { ascending: true })
         .limit(60),
       // Tek doğruluk kaynağı: kullanıcının üyelikleri. RLS mesaj okumayı da

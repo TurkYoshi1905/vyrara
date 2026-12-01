@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
+import { loadFriends, sendFriendRequest } from '@/lib/social'
 import { STATUS_OPTIONS } from '@/lib/status'
-import { sendFriendRequest } from '@/lib/social'
 import type { WorkspaceMember } from '@/types/workspace'
 
 interface UserProfileModalProps {
@@ -14,6 +14,16 @@ interface UserProfileModalProps {
   member: WorkspaceMember | null
   onMessage: (member: WorkspaceMember) => void
   onEditSelf: () => void
+}
+
+function formatJoinDate(value?: string): string | null {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const year = date.getFullYear()
+  return `${day}.${month}.${year}`
 }
 
 export function UserProfileModal({
@@ -27,18 +37,40 @@ export function UserProfileModal({
   const { t } = useI18n()
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [isFriend, setIsFriend] = useState(false)
+  const [requestSent, setRequestSent] = useState(false)
+
+  useEffect(() => {
+    setNotice(null)
+    setRequestSent(false)
+    setIsFriend(false)
+    if (!open || !user || !member || member.id === user.id) return
+
+    let active = true
+    void loadFriends(user.id)
+      .then((friends) => {
+        if (active) setIsFriend(friends.some((friend) => friend.id === member.id))
+      })
+      .catch(() => undefined)
+
+    return () => {
+      active = false
+    }
+  }, [open, user, member])
 
   if (!member) return null
   const isSelf = member.id === user?.id
   const status = STATUS_OPTIONS.find((option) => option.value === member.status)
+  const joinedAt = formatJoinDate(member.created_at)
 
   async function handleAddFriend() {
-    if (!user || !member) return
+    if (!user || !member || busy || isFriend || requestSent) return
     setBusy(true)
     setNotice(null)
     try {
       await sendFriendRequest(user.id, member.username)
-      setNotice({ kind: 'ok', text: t('friends.sendRequest') })
+      setRequestSent(true)
+      setNotice({ kind: 'ok', text: 'Arkadaşlık isteği gönderildi.' })
     } catch (cause) {
       setNotice({ kind: 'error', text: errorMessage(cause, t('errors.generic')) })
     } finally {
@@ -53,35 +85,59 @@ export function UserProfileModal({
       labelledBy="user-profile-title"
       className="settings-modal user-profile-modal"
     >
-      <header className="modal-head">
-        <div>
-          <span className="auth-eyebrow">// {t('profile.title').toUpperCase()}</span>
-          <h2 id="user-profile-title">{t('profile.title')}</h2>
-        </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+      <div
+        className="user-profile__banner"
+        style={member.banner_url ? { backgroundImage: `url(${member.banner_url})` } : undefined}
+      >
+        <button
+          className="modal-close user-profile__close"
+          type="button"
+          onClick={onClose}
+          aria-label="Kapat"
+        >
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
-      </header>
-
-      <div className="user-profile__banner" aria-hidden="true">
-        <span className="user-profile__pulse" />
       </div>
 
       <div className="user-profile__body">
-        <Avatar
-          className={`user-profile__avatar status-${member.status}`}
-          src={member.avatar_url}
-          name={member.display_name}
-          status={member.status}
-          showStatus
-          size={72}
-        />
-        <h3>{member.display_name}</h3>
-        <span className="user-profile__handle">@{member.username}</span>
-        <span className={`user-profile__status status-${member.status}`}>
-          <i className={`fa-solid ${status?.icon ?? 'fa-circle'}`} aria-hidden="true" />
-          {status?.label ?? 'Çevrimiçi'}
-        </span>
+        <div className="user-profile__top-row">
+          <Avatar
+            className={`user-profile__avatar status-${member.status}`}
+            src={member.avatar_url}
+            name={member.display_name}
+            status={member.status}
+            showStatus
+            size={80}
+          />
+          <span className={`user-profile__status status-${member.status}`}>
+            <span className="user-profile__status-dot" aria-hidden="true" />
+            <span>{status?.label ?? 'Çevrimiçi'}</span>
+          </span>
+        </div>
+
+        <div className="user-profile__identity">
+          <h2 id="user-profile-title">{member.display_name}</h2>
+          <span className="user-profile__handle">@{member.username}</span>
+        </div>
+
+        <div className="user-profile__card">
+          <div className="user-profile__section">
+            <span className="user-profile__section-label">HAKKINDA</span>
+            <p className="user-profile__bio">
+              {member.bio?.trim() ? member.bio : t('profile.subtitle')}
+            </p>
+          </div>
+
+          {joinedAt && (
+            <div className="user-profile__section user-profile__section--row">
+              <span className="user-profile__section-label">{t('profile.memberSince').toUpperCase()}</span>
+              <span className="user-profile__meta">
+                <i className="fa-regular fa-calendar" aria-hidden="true" />
+                {joinedAt}
+              </span>
+            </div>
+          )}
+        </div>
 
         {notice && (
           <div className={`settings-notice settings-notice--${notice.kind}`} role="status">
@@ -89,12 +145,17 @@ export function UserProfileModal({
           </div>
         )}
 
-        <p className="user-profile__bio">{t('profile.subtitle')}</p>
-
         <div className="user-profile__actions">
           {isSelf ? (
-            <button className="btn btn--primary" type="button" onClick={onEditSelf}>
-              <i className="fa-solid fa-user-pen" aria-hidden="true" /> {t('profile.editProfile')}
+            <button
+              className="btn btn--primary"
+              type="button"
+              onClick={() => {
+                onClose()
+                onEditSelf()
+              }}
+            >
+              <i className="fa-solid fa-pen" aria-hidden="true" /> {t('profile.editProfile')}
             </button>
           ) : (
             <>
@@ -106,15 +167,25 @@ export function UserProfileModal({
                   onClose()
                 }}
               >
-                <i className="fa-regular fa-message" aria-hidden="true" /> {t('profile.message')}
+                <i className="fa-solid fa-comment-dots" aria-hidden="true" /> {t('profile.message')}
               </button>
               <button
                 className="btn btn--ghost"
                 type="button"
-                disabled={busy}
+                disabled={busy || isFriend || requestSent}
                 onClick={() => void handleAddFriend()}
               >
-                <i className="fa-solid fa-user-plus" aria-hidden="true" /> {t('profile.addFriend')}
+                <i
+                  className={
+                    isFriend
+                      ? 'fa-solid fa-user-check'
+                      : requestSent
+                        ? 'fa-solid fa-check'
+                        : 'fa-solid fa-user-plus'
+                  }
+                  aria-hidden="true"
+                />{' '}
+                {isFriend ? 'Arkadaşsınız' : requestSent ? 'İstek gönderildi' : t('profile.addFriend')}
               </button>
             </>
           )}

@@ -42,11 +42,23 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
         setDmId(id)
         const rows = await loadDmMessages(id)
         if (active) setMessages(rows)
-        return subscribeDmMessages(id, (message) => {
-          if (!active) return
-          setMessages((current) =>
-            current.some((item) => item.id === message.id) ? current : [...current, message],
-          )
+        return subscribeDmMessages(id, {
+          onInsert: (message) => {
+            if (!active) return
+            setMessages((current) =>
+              current.some((item) => item.id === message.id) ? current : [...current, message],
+            )
+          },
+          onUpdate: (message) => {
+            if (!active) return
+            setMessages((current) =>
+              current.map((item) => (item.id === message.id ? message : item)),
+            )
+          },
+          onDelete: (messageId) => {
+            if (!active) return
+            setMessages((current) => current.filter((item) => item.id !== messageId))
+          },
         })
       })
       .catch((cause) => {

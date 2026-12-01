@@ -9,6 +9,22 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: 'b0.0.8',
+    date: '2026-12-01',
+    phase: 'beta',
+    title: 'Profil, ses kontrolleri ve canlı mesaj yönetimi',
+    notes: [
+      'Kullanıcı profil kartı yenilendi: kapak görseli, biyografi, katılım tarihi, durum etiketi, Mesaj Gönder ve Arkadaş Ekle butonları.',
+      'Sohbet akışındaki avatar veya kullanıcı adına tıklayınca da profil modalı açılıyor.',
+      'Mesajlarda avatar ile mesaj içeriği arasındaki yatay/dikey boşluklar PC ve mobil için dengelendi.',
+      'Seçili sunucudaki taşan yeşil çember düzeltildi; sol kenarda temiz aktif sunucu çubuğu eklendi.',
+      'Alt kullanıcı paneline Discord mantığıyla Mikrofon ve Kulaklık aç/kapat butonları eklendi (kapalıyken kırmızı ve kesik).',
+      'Mesajlara hover aksiyon çubuğu, sağ tık ve mobilde 2 saniye basılı tutunca alttan yukarı açılan menü eklendi.',
+      'Satır içi mesaj düzenleme ((düzenlendi) etiketiyle) ve mesaj önizlemeli silme onay modalı eklendi; değişiklikler Realtime ile tüm üyelere canlı yansıyor.',
+      'Supabase tarafında messages ve dm_messages için REPLICA IDENTITY FULL, edited_at bütünlük tetikleyicisi ve indeks optimizasyonu uygulandı.',
+    ],
+  },
+  {
     version: 'b0.0.7',
     date: '2026-12-01',
     phase: 'beta',

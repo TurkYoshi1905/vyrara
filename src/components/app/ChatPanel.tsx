@@ -3,11 +3,21 @@ import type { KeyboardEvent } from 'react'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
+import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
+import { MessageActionSheet } from '@/components/app/MessageActionSheet'
+import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
 import { MessageContent } from '@/components/app/MessageContent'
 import { errorMessage } from '@/lib/error-message'
 import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
 import { useI18n } from '@/hooks/useI18n'
-import { loadMessages, sendMessage, subscribeToMessages } from '@/lib/messages'
+import {
+  deleteMessage,
+  loadMessages,
+  sendMessage,
+  subscribeToMessages,
+  updateMessage,
+} from '@/lib/messages'
 import { VERSION_LABEL } from '@/version'
 import type { ChatMessage } from '@/types/message'
 import type { Channel, WorkspaceMember } from '@/types/workspace'
@@ -18,6 +28,7 @@ interface ChatPanelProps {
   membersOpen: boolean
   onToggleMembers: () => void
   onOpenChannels: () => void
+  onOpenProfile?: (member: WorkspaceMember) => void
   members: WorkspaceMember[]
   currentUserId: string | null
   configured: boolean
@@ -29,6 +40,7 @@ export function ChatPanel({
   membersOpen,
   onToggleMembers,
   onOpenChannels,
+  onOpenProfile,
   members,
   currentUserId,
   configured,
@@ -39,8 +51,15 @@ export function ChatPanel({
   const [error, setError] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [live, setLive] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [editBusy, setEditBusy] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<DeleteMessageTarget | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
   const { t } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
+  const longPressTimerRef = useRef<number | null>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
   const isVoice = channel?.kind === 'voice'
@@ -50,6 +69,9 @@ export function ChatPanel({
     setMessages([])
     setError(null)
     setPickerOpen(false)
+    setEditingId(null)
+    setDeleteTarget(null)
+    setSheetTarget(null)
     if (!channelId) return
 
     let active = true
@@ -57,11 +79,23 @@ export function ChatPanel({
       if (active) setMessages(rows)
     })
 
-    const unsubscribe = subscribeToMessages(channelId, (message) => {
-      if (!active) return
-      setMessages((current) =>
-        current.some((item) => item.id === message.id) ? current : [...current, message],
-      )
+    const unsubscribe = subscribeToMessages(channelId, {
+      onInsert: (message) => {
+        if (!active) return
+        setMessages((current) =>
+          current.some((item) => item.id === message.id) ? current : [...current, message],
+        )
+      },
+      onUpdate: (message) => {
+        if (!active) return
+        setMessages((current) =>
+          current.map((item) => (item.id === message.id ? message : item)),
+        )
+      },
+      onDelete: (messageId) => {
+        if (!active) return
+        setMessages((current) => current.filter((item) => item.id !== messageId))
+      },
     })
     setLive(configured)
 
@@ -98,6 +132,65 @@ export function ChatPanel({
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
       void handleSend()
+    }
+  }
+
+  function clearLongPress() {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+  }
+
+  function startEdit(message: ChatMessage) {
+    setEditingId(message.id)
+    setEditDraft(message.content)
+  }
+
+  async function handleSaveEdit(messageId: string) {
+    if (!currentUserId || editBusy) return
+    const clean = editDraft.trim()
+    if (!clean) return
+    setEditBusy(true)
+    setError(null)
+    try {
+      const updated = await updateMessage(messageId, currentUserId, clean)
+      setMessages((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      )
+      setEditingId(null)
+      setEditDraft('')
+    } catch (cause) {
+      setError(errorMessage(cause, 'Mesaj güncellenemedi.'))
+    } finally {
+      setEditBusy(false)
+    }
+  }
+
+  function openDeleteFor(message: ChatMessage) {
+    const author = authors.get(message.author_id)
+    setDeleteTarget({
+      id: message.id,
+      content: message.content,
+      created_at: message.created_at,
+      authorName: author?.display_name ?? 'Üye',
+      authorAvatar: author?.avatar_url ?? null,
+      authorStatus: author?.status ?? 'online',
+    })
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget || !currentUserId || deleteBusy) return
+    setDeleteBusy(true)
+    setError(null)
+    try {
+      await deleteMessage(deleteTarget.id, currentUserId)
+      setMessages((current) => current.filter((item) => item.id !== deleteTarget.id))
+      setDeleteTarget(null)
+    } catch (cause) {
+      setError(errorMessage(cause, 'Mesaj silinemedi.'))
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -181,19 +274,51 @@ export function ChatPanel({
                 const previous = messages[index - 1]
                 const grouped = previous?.author_id === message.author_id
                 const own = message.author_id === currentUserId
+                const isEditing = editingId === message.id
                 return (
                   <article
                     key={message.id}
-                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''}`}
+                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''}`}
+                    onContextMenu={(event) => {
+                      event.preventDefault()
+                      setSheetTarget({ id: message.id, content: message.content, own })
+                    }}
+                    onTouchStart={() => {
+                      clearLongPress()
+                      longPressTimerRef.current = window.setTimeout(() => {
+                        setSheetTarget({ id: message.id, content: message.content, own })
+                      }, 2000)
+                    }}
+                    onTouchEnd={clearLongPress}
+                    onTouchMove={clearLongPress}
+                    onTouchCancel={clearLongPress}
                   >
-                    <Avatar
-                      className={`message__avatar status-${author?.status ?? 'online'}`}
-                      src={author?.avatar_url}
-                      name={author?.display_name ?? '?'}
-                      status={author?.status ?? 'online'}
-                      showStatus
-                      size={40}
-                    />
+                    {author && onOpenProfile ? (
+                      <button
+                        type="button"
+                        className="message__avatar-trigger"
+                        aria-label={`${author.display_name} profilini aç`}
+                        onClick={() => onOpenProfile(author)}
+                      >
+                        <Avatar
+                          className={`message__avatar status-${author.status}`}
+                          src={author.avatar_url}
+                          name={author.display_name}
+                          status={author.status}
+                          showStatus
+                          size={40}
+                        />
+                      </button>
+                    ) : (
+                      <Avatar
+                        className={`message__avatar status-${author?.status ?? 'online'}`}
+                        src={author?.avatar_url}
+                        name={author?.display_name ?? '?'}
+                        status={author?.status ?? 'online'}
+                        showStatus
+                        size={40}
+                      />
+                    )}
                     {grouped && (
                       <time
                         className="message__hover-time"
@@ -207,14 +332,107 @@ export function ChatPanel({
                     <div className="message__content">
                       {!grouped && (
                         <header className="message__meta">
-                          <strong>{author?.display_name ?? 'Üye'}</strong>
+                          {author && onOpenProfile ? (
+                            <button
+                              type="button"
+                              className="message__author-btn"
+                              onClick={() => onOpenProfile(author)}
+                            >
+                              {author.display_name}
+                            </button>
+                          ) : (
+                            <strong>{author?.display_name ?? 'Üye'}</strong>
+                          )}
                           <time dateTime={message.created_at}>
                             {formatMessageDateTime(message.created_at)}
                           </time>
+                          {message.edited_at && (
+                            <span className="message__edited">(düzenlendi)</span>
+                          )}
                         </header>
                       )}
-                      <MessageContent content={message.content} />
+                      {isEditing ? (
+                        <div className="message-edit">
+                          <input
+                            className="message-edit__input"
+                            type="text"
+                            value={editDraft}
+                            maxLength={4000}
+                            autoFocus
+                            onChange={(event) => setEditDraft(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' && !event.shiftKey) {
+                                event.preventDefault()
+                                void handleSaveEdit(message.id)
+                              } else if (event.key === 'Escape') {
+                                setEditingId(null)
+                              }
+                            }}
+                          />
+                          <div className="message-edit__actions">
+                            <button
+                              type="button"
+                              className="message-edit__btn"
+                              onClick={() => setEditingId(null)}
+                              disabled={editBusy}
+                            >
+                              İptal
+                            </button>
+                            <button
+                              type="button"
+                              className="message-edit__btn is-save"
+                              onClick={() => void handleSaveEdit(message.id)}
+                              disabled={editBusy || !editDraft.trim()}
+                            >
+                              Kaydet
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <MessageContent content={message.content} />
+                          {grouped && message.edited_at && (
+                            <span className="message__edited">(düzenlendi)</span>
+                          )}
+                        </>
+                      )}
                     </div>
+
+                    {!isEditing && (
+                      <div className="message__toolbar" role="toolbar" aria-label="Mesaj işlemleri">
+                        {own && (
+                          <button
+                            type="button"
+                            className="message__tool-btn"
+                            title="Mesajı düzenle"
+                            aria-label="Mesajı düzenle"
+                            onClick={() => startEdit(message)}
+                          >
+                            <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="message__tool-btn"
+                          title="Metni kopyala"
+                          aria-label="Metni kopyala"
+                          onClick={() => void navigator.clipboard.writeText(message.content)}
+                        >
+                          <i className="fa-regular fa-copy" aria-hidden="true" />
+                        </button>
+                        {own && (
+                          <button
+                            type="button"
+                            className="message__tool-btn is-danger"
+                            title="Mesajı sil"
+                            aria-label="Mesajı sil"
+                            onClick={() => openDeleteFor(message)}
+                          >
+                            <i className="fa-solid fa-trash-can" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </article>
                 )
               })
@@ -277,6 +495,27 @@ export function ChatPanel({
           <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /> {error}
         </div>
       )}
+
+      <MessageActionSheet
+        target={sheetTarget}
+        onClose={() => setSheetTarget(null)}
+        onEdit={(target) => {
+          const msg = messages.find((item) => item.id === target.id)
+          if (msg) startEdit(msg)
+        }}
+        onDelete={(target) => {
+          const msg = messages.find((item) => item.id === target.id)
+          if (msg) openDeleteFor(msg)
+        }}
+        onCopy={(content) => void navigator.clipboard.writeText(content)}
+      />
+
+      <DeleteMessageModal
+        target={deleteTarget}
+        busy={deleteBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </section>
   )
 }

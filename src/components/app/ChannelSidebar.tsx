@@ -44,8 +44,32 @@ export function ChannelSidebar({
   const [statusOpen, setStatusOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [micMuted, setMicMuted] = useState(() => localStorage.getItem('vyrara:mic-muted') === '1')
+  const [deafened, setDeafened] = useState(() => localStorage.getItem('vyrara:deafened') === '1')
 
   const currentStatus = profile?.status ?? 'online'
+  const effectiveMicMuted = micMuted || deafened
+
+  function toggleMic() {
+    if (deafened) {
+      setDeafened(false)
+      setMicMuted(false)
+      localStorage.setItem('vyrara:deafened', '0')
+      localStorage.setItem('vyrara:mic-muted', '0')
+      return
+    }
+    const next = !micMuted
+    setMicMuted(next)
+    localStorage.setItem('vyrara:mic-muted', next ? '1' : '0')
+  }
+
+  function toggleDeafen() {
+    const next = !deafened
+    setDeafened(next)
+    setMicMuted(next)
+    localStorage.setItem('vyrara:deafened', next ? '1' : '0')
+    localStorage.setItem('vyrara:mic-muted', next ? '1' : '0')
+  }
 
   function renderChannel(channel: Channel) {
     return (
@@ -211,6 +235,31 @@ export function ChannelSidebar({
         </div>
 
         <div className="user-panel__actions">
+          <button
+            className={`icon-button user-panel__voice-btn ${effectiveMicMuted ? 'is-off' : 'is-on'}`}
+            type="button"
+            title={effectiveMicMuted ? 'Mikrofonu aç' : 'Mikrofonu kapat'}
+            aria-label={effectiveMicMuted ? 'Mikrofonu aç' : 'Mikrofonu kapat'}
+            aria-pressed={effectiveMicMuted}
+            onClick={toggleMic}
+          >
+            <i
+              className={`fa-solid ${effectiveMicMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            className={`icon-button user-panel__voice-btn ${deafened ? 'is-off' : 'is-on'}`}
+            type="button"
+            title={deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat'}
+            aria-label={deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat'}
+            aria-pressed={deafened}
+            onClick={toggleDeafen}
+          >
+            <span className={`voice-headphone-wrap ${deafened ? 'is-slashed' : ''}`}>
+              <i className="fa-solid fa-headphones" aria-hidden="true" />
+            </span>
+          </button>
           <button
             className="icon-button"
             type="button"

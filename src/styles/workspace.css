@@ -273,9 +273,7 @@
   border-color: var(--accent-electric);
   background: var(--accent-electric-soft);
   color: var(--accent-acid);
-  box-shadow:
-    inset 2px 0 0 var(--accent-acid),
-    0 0 12px var(--accent-acid-soft);
+  box-shadow: 0 0 12px var(--accent-electric-soft);
 }
 
 /* Tek nabız çizgisi: aktif sunucu işareti. */
@@ -292,11 +290,24 @@
 .server-rail__item.is-active::after {
   content: '';
   position: absolute;
-  inset: -1px;
-  border: 1px solid var(--accent-acid);
-  border-radius: 50%;
+  top: 50%;
+  left: -14px;
+  width: 4px;
+  height: 24px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent-acid);
+  transform: translateY(-50%);
   pointer-events: none;
-  animation: rail-pulse 2.6s var(--ease) infinite;
+}
+
+.server-rail--horizontal .server-rail__item.is-active::after {
+  top: auto;
+  bottom: -11px;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  transform: translateX(-50%);
 }
 
 /* DM modunda marka aktif: mavi zemin, asit yeşili nabız çizgisi ve daire rozet. */
@@ -772,21 +783,62 @@
 
 .user-panel__actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
   margin-top: 6px;
 }
 
-/* Dört eylem de 44 × 44px: dokunma hedefi görsel kutuyla aynı. */
 .user-panel__actions .icon-button {
-  width: 44px;
-  height: 44px;
-  max-width: 44px;
+  width: 100%;
+  height: 36px;
+  max-width: none;
 }
 
 .user-panel__actions .icon-button::after {
-  inset: 0;
+  inset: -4px 0;
+}
+
+.user-panel__voice-btn.is-on {
+  color: var(--text-primary);
+}
+
+.user-panel__voice-btn.is-off {
+  border-color: rgba(255, 77, 94, 0.34);
+  background: rgba(255, 77, 94, 0.14);
+  color: #ff4d5e;
+}
+
+@media (hover: hover) {
+  .user-panel__voice-btn.is-on:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .user-panel__voice-btn.is-off:hover {
+    border-color: rgba(255, 77, 94, 0.52);
+    background: rgba(255, 77, 94, 0.22);
+    color: #ff6b78;
+  }
+}
+
+.voice-headphone-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.voice-headphone-wrap.is-slashed::after {
+  content: '';
+  position: absolute;
+  width: 19px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--bg-elevated);
+  transform: rotate(-45deg);
+  pointer-events: none;
 }
 
 .icon-button {
@@ -1127,8 +1179,8 @@
   position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 16px;
+  padding: 8px 14px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: none;
@@ -1225,10 +1277,18 @@
   background: var(--status-color);
 }
 
+.message__avatar-trigger {
+  display: contents;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .message__content {
   display: grid;
   align-content: start;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1239,13 +1299,28 @@
   min-width: 0;
 }
 
-.message__meta strong {
+.message__meta strong,
+.message__author-btn {
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.message__author-btn {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .message__author-btn:hover {
+    text-decoration: underline;
+  }
 }
 
 .message__meta time {
@@ -1275,6 +1350,196 @@
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.message__edited {
+  font-size: 10px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+/* ---------- Mesaj üstü aksiyon çubuğu ve satır içi düzenleme ---------- */
+
+.message__toolbar {
+  position: absolute;
+  top: -12px;
+  right: 12px;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  z-index: 4;
+}
+
+@media (hover: hover) {
+  .message:hover .message__toolbar,
+  .message:focus-within .message__toolbar {
+    display: flex;
+  }
+}
+
+.message__tool-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease);
+}
+
+@media (hover: hover) {
+  .message__tool-btn:hover {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .message__tool-btn.is-danger:hover {
+    background: rgba(255, 77, 94, 0.14);
+    color: #ff4d5e;
+  }
+}
+
+.message-edit {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.message-edit__input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--accent-electric);
+  border-radius: var(--radius-sm);
+  outline: 0;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.message-edit__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.message-edit__btn {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.message-edit__btn.is-save {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric);
+  color: #fff;
+}
+
+.message-edit__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Alttan biraz yukarı açılan mesaj context menüsü ---------- */
+
+.msg-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 14px calc(22px + env(safe-area-inset-bottom));
+  background: rgba(7, 9, 13, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.msg-sheet {
+  display: grid;
+  gap: 4px;
+  width: min(400px, 100%);
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+  animation: sheet-up 180ms var(--ease);
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.msg-sheet__handle {
+  width: 36px;
+  height: 4px;
+  margin: 2px auto 6px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
+.msg-sheet__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms var(--ease);
+}
+
+.msg-sheet__item i {
+  width: 18px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.msg-sheet__item:hover {
+  background: var(--bg-elevated);
+}
+
+.msg-sheet__item.is-danger,
+.msg-sheet__item.is-danger i {
+  color: #ff4d5e;
+}
+
+.msg-sheet__item.is-danger:hover {
+  background: rgba(255, 77, 94, 0.12);
 }
 
 /* ---------- Metin bağlantısı ve link önizleme kartı ---------- */
@@ -1819,10 +2084,6 @@
 .dm-page .server-rail__item,
 .dm-page .server-rail__item img {
   border-radius: var(--radius-lg);
-}
-
-.dm-page .server-rail__item.is-active::after {
-  border-radius: 50%;
 }
 
 .dm-list-panel {
@@ -2441,25 +2702,25 @@
   }
 
   .message {
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
     padding: 8px 10px;
   }
 
   .message__avatar {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     font-size: 12px;
   }
 
   .message.is-grouped {
-    margin-top: -4px;
+    margin-top: -2px;
   }
 
   .message__hover-time {
     left: 10px;
-    width: 32px;
-    line-height: 28px;
+    width: 34px;
+    line-height: 22px;
   }
 
   .emoji-picker__head button,
