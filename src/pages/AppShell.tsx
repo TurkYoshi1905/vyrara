@@ -42,6 +42,8 @@ export function AppShell() {
     channels: [],
     members: [],
     categories: [],
+    roles: [],
+    memberRoles: [],
     myRoles: {},
   })
   const [activeServerId, setActiveServerId] = useState<string | null>(null)
@@ -91,6 +93,47 @@ export function AppShell() {
     const timer = window.setTimeout(() => setToast(null), 3200)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  // Sunucu ikonu/adı ve rol değişiklikleri tüm üyelere canlı yansır.
+  useEffect(() => {
+    const userId = user?.id
+    if (!userId || !configured) return
+
+    const channel = supabase
+      .channel(`vyrara-workspace:${userId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'servers' },
+        (payload) => {
+          const updated = payload.new as Workspace['servers'][number]
+          setWorkspace((current) => ({
+            ...current,
+            servers: current.servers.map((srv) =>
+              srv.id === updated.id ? { ...srv, ...updated } : srv,
+            ),
+          }))
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'server_roles' },
+        () => {
+          void loadWorkspace(userId, true).then(setWorkspace)
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'server_member_roles' },
+        () => {
+          void loadWorkspace(userId, true).then(setWorkspace)
+        },
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [user?.id, configured])
 
   const activeServer = workspace.servers.find((server) => server.id === activeServerId) ?? null
   const serverChannels = workspace.channels.filter(
@@ -239,7 +282,14 @@ export function AppShell() {
         configured={configured}
       />
 
-      {membersOpen && <MemberList members={workspace.members} onOpenProfile={setProfileMember} />}
+      {membersOpen && (
+        <MemberList
+          members={workspace.members}
+          roles={workspace.roles.filter((r) => r.server_id === activeServer?.id)}
+          memberRoles={workspace.memberRoles.filter((mr) => mr.server_id === activeServer?.id)}
+          onOpenProfile={setProfileMember}
+        />
+      )}
 
       <MobileNav
         membersOpen={membersOpen}
@@ -317,6 +367,20 @@ export function AppShell() {
         open={profileMember !== null}
         onClose={() => setProfileMember(null)}
         member={profileMember}
+        roles={
+          profileMember && activeServer
+            ? workspace.roles.filter(
+                (r) =>
+                  r.server_id === activeServer.id &&
+                  workspace.memberRoles.some(
+                    (mr) =>
+                      mr.server_id === activeServer.id &&
+                      mr.user_id === profileMember.id &&
+                      mr.role_id === r.id,
+                  ),
+              )
+            : []
+        }
         onMessage={(member) => navigate(`/dm?user=${encodeURIComponent(member.username)}`)}
         onEditSelf={() => {
           setProfileMember(null)

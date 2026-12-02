@@ -1446,6 +1446,335 @@
   background: var(--bg-elevated);
 }
 
+/* ---------- Geniş Ayarlar & Sunucu Ayarları Modalları (0.0.9) ---------- */
+
+.settings-modal--wide {
+  width: min(880px, 94vw);
+  height: min(680px, 90dvh);
+}
+
+.server-settings-modal {
+  width: min(940px, 94vw);
+  height: min(740px, 90dvh);
+}
+
+.profile-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.profile-upload-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.settings-profile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.settings-profile-grid {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.settings-profile-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ---------- Hızlı Hesap Değiştirme ---------- */
+
+.settings-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-switcher {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.account-switcher__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.account-switcher__head h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.account-switcher__add-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.account-switcher__form {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.account-switcher__form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.account-switcher__list {
+  display: grid;
+  gap: 8px;
+}
+
+.account-switcher__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.account-switcher__item.is-current {
+  border-color: var(--accent-electric);
+}
+
+.account-switcher__meta {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.account-switcher__meta strong,
+.account-switcher__meta small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-switcher__meta strong {
+  font-size: 13px;
+}
+
+.account-switcher__meta small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.account-switcher__badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-electric-soft);
+  color: var(--accent-electric);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.account-switcher__item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-switcher__switch {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+/* ---------- Discord Tarzı Sunucu Rolleri ---------- */
+
+.settings-member-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.settings-member-card .settings-member-row {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.member-roles-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.custom-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.custom-role-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.custom-role-chip__remove {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.custom-role-chip__remove:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.settings-select--compact {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.role-creator,
+.role-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.role-creator__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  gap: 10px;
+  align-items: end;
+}
+
+.role-color-input {
+  width: 44px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  cursor: pointer;
+}
+
+.role-color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.role-color-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.role-color-swatch.is-active {
+  border-color: #fff;
+  transform: scale(1.12);
+}
+
+.role-perm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.role-perm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.role-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.role-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .settings-profile-grid,
+  .profile-upload-row,
+  .role-perm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-modal--wide,
+  .server-settings-modal {
+    width: 100vw;
+    height: 100dvh;
+  }
+}
+
 /* ---------- Tema ve dil seçicileri ---------- */
 
 .settings-theme-grid,

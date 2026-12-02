@@ -4,6 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
+import { ProfileModal } from '@/components/app/ProfileModal'
+import { UserPanel } from '@/components/app/UserPanel'
+import { SettingsModal } from '@/components/settings/SettingsModal'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
@@ -28,19 +31,22 @@ import {
   subscribeDmMessages,
   updateDmMessage,
 } from '@/lib/social'
+import { supabase } from '@/lib/supabase'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
-import type { Server } from '@/types/workspace'
+import type { MemberStatus, Server } from '@/types/workspace'
 import '@/styles/workspace.css'
 
 export function DirectMessagesPage() {
-  const { user, profile } = useAuth()
+  const { user, profile, refreshProfile } = useAuth()
   const { t } = useI18n()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
   const [servers, setServers] = useState<Server[]>([])
   const [createOpen, setCreateOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [friends, setFriends] = useState<FriendView[]>([])
   const [requests, setRequests] = useState<RequestView[]>([])
   const [query, setQuery] = useState('')
@@ -75,6 +81,26 @@ export function DirectMessagesPage() {
       setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorServers')) }),
     )
   }, [loadServers, t])
+
+  useEffect(() => {
+    if (!user) return
+    const channel = supabase
+      .channel(`vyrara-dm-servers:${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'servers' },
+        (payload) => {
+          const updated = payload.new as Server
+          setServers((current) =>
+            current.map((srv) => (srv.id === updated.id ? { ...srv, ...updated } : srv)),
+          )
+        },
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [user])
 
   const refresh = useCallback(async () => {
     if (!user) return
@@ -277,6 +303,16 @@ export function DirectMessagesPage() {
     homeActive: true,
   }
 
+  async function handleStatusChange(status: MemberStatus) {
+    if (!user) return
+    const { error } = await supabase.from('profiles').update({ status }).eq('id', user.id)
+    if (error) {
+      setNotice({ kind: 'error', text: errorMessage(error, t('errors.generic')) })
+      return
+    }
+    await refreshProfile()
+  }
+
   return (
     <div className="dm-page" data-view={mobileView}>
       <ServerRail {...railProps} showDmLabel />
@@ -437,6 +473,14 @@ export function DirectMessagesPage() {
             </>
           )}
         </div>
+
+        <UserPanel
+          onOpenProfile={() => setProfileOpen(true)}
+          onOpenFriends={() => setAddOpen((open) => !open)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onChangeStatus={(status) => void handleStatusChange(status)}
+          dmActive
+        />
       </aside>
 
       <section className="dm-chat">
@@ -710,6 +754,9 @@ export function DirectMessagesPage() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
       />
+
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   )
 }

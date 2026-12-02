@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
+import { ProfileModal } from '@/components/app/ProfileModal'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import type { TranslationKey } from '@/i18n'
+import {
+  addAndSwitchAccount,
+  loadSavedAccounts,
+  removeSavedAccount,
+  switchToSavedAccount,
+} from '@/lib/account-switcher'
+import type { SavedAccount } from '@/lib/account-switcher'
 import { errorMessage } from '@/lib/error-message'
-import { STATUS_OPTIONS } from '@/lib/status'
+import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
 import { APP_VERSION, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
 import type { MemberStatus } from '@/types/workspace'
@@ -44,12 +54,20 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   )
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
   const [bannerUrl, setBannerUrl] = useState(profile?.banner_url ?? '')
+  const [bio, setBio] = useState(profile?.bio ?? '')
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([])
+  const [addAccountOpen, setAddAccountOpen] = useState(false)
+  const [addEmail, setAddEmail] = useState('')
+  const [addPassword, setAddPassword] = useState('')
+  const [editProfileModalOpen, setEditProfileModalOpen] = useState(false)
 
   // Form state'i yalnızca modal açıldığında doldurulur; profil her güncellendiğinde
   // sıfırlanmaz (Realtime güncellemeleri formu bozmasın).
   useEffect(() => {
     if (!open) return
     setNotice(null)
+    setAddAccountOpen(false)
+    setSavedAccounts(loadSavedAccounts())
     setDensity(localStorage.getItem('vyrara.density') === 'compact' ? 'compact' : 'comfortable')
     setReduceMotion(localStorage.getItem('vyrara.reduceMotion') === 'true')
     setTheme(localStorage.getItem('vyrara.theme') === 'light' ? 'light' : 'dark')
@@ -59,9 +77,11 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   useEffect(() => {
     if (!open) return
     setDisplayName(profile?.display_name ?? '')
+    setBio(profile?.bio ?? '')
     setStatus(profile?.status ?? 'online')
     setAvatarUrl(profile?.avatar_url ?? '')
     setBannerUrl(profile?.banner_url ?? '')
+    setSavedAccounts(loadSavedAccounts())
     // Yalnızca kimlik değişiminde doldur; Realtime alan güncellemeleri formu bozmasın.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, profileId])
@@ -94,6 +114,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           .from('profiles')
           .update({
             display_name: clean,
+            bio: bio.trim() || null,
             status,
             avatar_url: avatarUrl.trim() || null,
             banner_url: bannerUrl.trim() || null,
@@ -156,8 +177,43 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     }
   }
 
+  async function handleSwitchAccount(account: SavedAccount) {
+    if (account.id === user?.id || busy) return
+    setBusy(true)
+    setNotice(null)
+    try {
+      await switchToSavedAccount(account)
+      setSavedAccounts(loadSavedAccounts())
+      setNotice({ kind: 'ok', text: `@${account.username} hesabına geçildi.` })
+    } catch (cause) {
+      setNotice({ kind: 'error', text: errorMessage(cause, 'Hesap değiştirilemedi.') })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleAddAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!addEmail.trim() || !addPassword || busy) return
+    setBusy(true)
+    setNotice(null)
+    try {
+      await addAndSwitchAccount(addEmail, addPassword)
+      setAddEmail('')
+      setAddPassword('')
+      setAddAccountOpen(false)
+      setSavedAccounts(loadSavedAccounts())
+      setNotice({ kind: 'ok', text: 'Yeni hesap eklendi ve oturum açıldı.' })
+    } catch (cause) {
+      setNotice({ kind: 'error', text: errorMessage(cause, 'Hesap eklenemedi.') })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <Overlay open={open} onClose={onClose} labelledBy="settings-title" className="settings-modal">
+    <>
+      <Overlay open={open} onClose={onClose} labelledBy="settings-title" className="settings-modal settings-modal--wide">
       <header className="settings-header">
         <div>
           <span className="auth-eyebrow">// AYARLAR</span>
@@ -201,7 +257,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           {tab === 'account' && (
             <section className="settings-section">
               <h3>Hesap bilgileri</h3>
-              <p className="settings-lead">Oturumunu ve kimliğini buradan yönet.</p>
+              <p className="settings-lead">Oturumunu, kimliğini ve kayıtlı hesaplarını buradan yönet.</p>
               <div className="settings-rows">
                 <div className="settings-row">
                   <span>E-posta</span>
@@ -216,84 +272,303 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   <strong>{VERSION_LABEL}</strong>
                 </div>
               </div>
-              <button
-                className="btn btn--ghost settings-action"
-                type="button"
-                onClick={() => void handlePasswordReset()}
-                disabled={busy || !configured}
-              >
-                <i className="fa-solid fa-envelope" aria-hidden="true" />
-                {t('settings.passwordReset')}
-              </button>
+              <div className="settings-account-actions">
+                <button
+                  className="btn btn--ghost"
+                  type="button"
+                  onClick={() => void handlePasswordReset()}
+                  disabled={busy || !configured}
+                >
+                  <i className="fa-solid fa-envelope" aria-hidden="true" />
+                  {t('settings.passwordReset')}
+                </button>
+                <button
+                  className="btn btn--ghost"
+                  type="button"
+                  onClick={() => setEditProfileModalOpen(true)}
+                >
+                  <i className="fa-solid fa-user-pen" aria-hidden="true" />
+                  Profili düzenle
+                </button>
+              </div>
+
+              <div className="account-switcher">
+                <div className="account-switcher__head">
+                  <div>
+                    <h4>Hızlı hesap değiştirme</h4>
+                    <p className="settings-footnote">
+                      Birden fazla Vyrara hesabı ekleyip tek tıkla geçiş yapabilirsin.
+                    </p>
+                  </div>
+                  <button
+                    className="btn btn--primary account-switcher__add-btn"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setAddAccountOpen((value) => !value)}
+                  >
+                    <i className="fa-solid fa-user-plus" aria-hidden="true" /> Hesap ekle
+                  </button>
+                </div>
+
+                {addAccountOpen && (
+                  <form className="account-switcher__form" onSubmit={(e) => void handleAddAccount(e)}>
+                    <label className="field">
+                      <span className="field__label">E-posta</span>
+                      <span className="field__control">
+                        <i className="fa-regular fa-envelope" aria-hidden="true" />
+                        <input
+                          type="email"
+                          value={addEmail}
+                          onChange={(e) => setAddEmail(e.target.value)}
+                          placeholder="diger@ornek.com"
+                          required
+                        />
+                      </span>
+                    </label>
+                    <label className="field">
+                      <span className="field__label">Şifre</span>
+                      <span className="field__control">
+                        <i className="fa-solid fa-lock" aria-hidden="true" />
+                        <input
+                          type="password"
+                          value={addPassword}
+                          onChange={(e) => setAddPassword(e.target.value)}
+                          placeholder="Hesap şifresi"
+                          required
+                        />
+                      </span>
+                    </label>
+                    <div className="account-switcher__form-actions">
+                      <button
+                        className="btn btn--ghost"
+                        type="button"
+                        onClick={() => setAddAccountOpen(false)}
+                      >
+                        İptal
+                      </button>
+                      <button className="btn btn--primary" type="submit" disabled={busy}>
+                        <i className="fa-solid fa-right-to-bracket" aria-hidden="true" /> Ekle ve geçiş yap
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="account-switcher__list">
+                  {savedAccounts.map((account) => {
+                    const isCurrent = account.id === user?.id
+                    return (
+                      <div
+                        key={account.id}
+                        className={`account-switcher__item ${isCurrent ? 'is-current' : ''}`}
+                      >
+                        <Avatar
+                          src={account.avatar_url}
+                          name={account.display_name}
+                          size={34}
+                        />
+                        <div className="account-switcher__meta">
+                          <strong>{account.display_name}</strong>
+                          <small>
+                            @{account.username} · {account.email}
+                          </small>
+                        </div>
+                        {isCurrent ? (
+                          <span className="account-switcher__badge">Aktif</span>
+                        ) : (
+                          <div className="account-switcher__item-actions">
+                            <button
+                              className="btn btn--ghost account-switcher__switch"
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleSwitchAccount(account)}
+                            >
+                              <i className="fa-solid fa-repeat" aria-hidden="true" /> Geçiş yap
+                            </button>
+                            <button
+                              className="icon-button icon-button--danger"
+                              type="button"
+                              title="Listeden kaldır"
+                              aria-label="Listeden kaldır"
+                              disabled={busy}
+                              onClick={() => setSavedAccounts(removeSavedAccount(account.id))}
+                            >
+                              <i className="fa-solid fa-xmark" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
             </section>
           )}
 
           {tab === 'profile' && (
             <section className="settings-section">
-              <h3>{t('settings.profile')}</h3>
-              <p className="settings-lead">{t('profile.subtitle')}</p>
-              <AvatarUpload
-                userId={user?.id ?? null}
-                value={avatarUrl}
-                prefix="avatar"
-                label={t('settings.avatar')}
-                onUploaded={(url) => void handleImageUpload('avatar_url', url)}
-              />
-              <AvatarUpload
-                userId={user?.id ?? null}
-                value={bannerUrl}
-                prefix="banner"
-                label={t('settings.banner')}
-                onUploaded={(url) => void handleImageUpload('banner_url', url)}
-              />
-              <label className="field">
-                <span className="field__label">Görünen ad</span>
-                <span className="field__control">
-                  <i className="fa-regular fa-user" aria-hidden="true" />
-                  <input
-                    type="text"
-                    value={displayName}
-                    onChange={(event) => setDisplayName(event.target.value)}
-                    maxLength={40}
-                  />
-                </span>
-              </label>
-              <div className="field">
-                <span className="field__label">Durum</span>
-                <div className="settings-status-grid">
-                  {STATUS_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      className={`settings-status ${status === option.value ? 'is-active' : ''}`}
-                      type="button"
-                      onClick={() => setStatus(option.value)}
-                    >
-                      <i
-                        className={`fa-solid ${option.icon} status-${option.value}`}
-                        aria-hidden="true"
+              <div className="settings-profile-head">
+                <div>
+                  <h3>{t('settings.profile')}</h3>
+                  <p className="settings-lead">{t('profile.subtitle')}</p>
+                </div>
+                <button
+                  className="btn btn--ghost"
+                  type="button"
+                  onClick={() => setEditProfileModalOpen(true)}
+                >
+                  <i className="fa-solid fa-up-right-from-square" aria-hidden="true" /> Profili düzenle
+                </button>
+              </div>
+
+              <div className="settings-profile-grid">
+                <aside className="profile-preview" aria-label="Profil önizlemesi">
+                  <div
+                    className="profile-preview__banner"
+                    style={
+                      bannerUrl.trim() ? { backgroundImage: `url(${bannerUrl.trim()})` } : undefined
+                    }
+                  >
+                    <span className="profile-preview__pulse" aria-hidden="true" />
+                  </div>
+                  <div className="profile-preview__identity">
+                    <Avatar
+                      className={`profile-preview__avatar status-${status}`}
+                      src={avatarUrl.trim() || null}
+                      name={displayName.trim() || profile?.display_name || 'V'}
+                      status={status}
+                      size={64}
+                    />
+                    <h3>{displayName.trim() || 'Görünen ad'}</h3>
+                    <span className="profile-preview__handle">
+                      @{profile?.username ?? 'kullanici'}
+                    </span>
+                    <span className={`profile-preview__status status-${status}`}>
+                      <i className="fa-solid fa-circle" aria-hidden="true" /> {statusLabel(status)}
+                    </span>
+                  </div>
+                  <p className="profile-preview__bio">
+                    {bio.trim() || 'Kendini anlatan birkaç kelime burada görünecek.'}
+                  </p>
+                  <span className="profile-preview__foot">Vyrara · {VERSION_LABEL}</span>
+                </aside>
+
+                <div className="settings-profile-fields">
+                  <div className="profile-upload-row">
+                    <AvatarUpload
+                      userId={user?.id ?? null}
+                      value={avatarUrl}
+                      prefix="avatar"
+                      label={t('settings.avatar')}
+                      onUploaded={(url) => void handleImageUpload('avatar_url', url)}
+                    />
+                    <AvatarUpload
+                      userId={user?.id ?? null}
+                      value={bannerUrl}
+                      prefix="banner"
+                      label={t('settings.banner')}
+                      onUploaded={(url) => void handleImageUpload('banner_url', url)}
+                    />
+                  </div>
+
+                  <label className="field">
+                    <span className="field__label">Görünen ad</span>
+                    <span className="field__control">
+                      <i className="fa-regular fa-user" aria-hidden="true" />
+                      <input
+                        type="text"
+                        value={displayName}
+                        onChange={(event) => setDisplayName(event.target.value)}
+                        maxLength={40}
                       />
-                      {option.label}
-                    </button>
-                  ))}
+                    </span>
+                  </label>
+
+                  <label className="field">
+                    <span className="field__label">Kullanıcı adı</span>
+                    <span className="field__control field__control--prefix">
+                      <span className="field__prefix">@</span>
+                      <input value={profile?.username ?? ''} readOnly aria-readonly="true" />
+                    </span>
+                    <span className="field__hint">Kullanıcı adı benzersizdir, değiştirilemez.</span>
+                  </label>
+
+                  <label className="field">
+                    <span className="field__label">
+                      Hakkımda <span className="field__counter">{bio.length}/160</span>
+                    </span>
+                    <textarea
+                      className="profile-textarea"
+                      value={bio}
+                      onChange={(event) => setBio(event.target.value)}
+                      maxLength={160}
+                      placeholder="Ne yapıyorsun, nelere heyecanlısın?"
+                      rows={3}
+                    />
+                  </label>
+
+                  <label className="field">
+                    <span className="field__label">Avatar bağlantısı</span>
+                    <span className="field__control">
+                      <i className="fa-regular fa-image" aria-hidden="true" />
+                      <input
+                        value={avatarUrl}
+                        onChange={(event) => setAvatarUrl(event.target.value)}
+                        placeholder="https://..."
+                      />
+                    </span>
+                  </label>
+
+                  <label className="field">
+                    <span className="field__label">Banner bağlantısı</span>
+                    <span className="field__control">
+                      <i className="fa-solid fa-panorama" aria-hidden="true" />
+                      <input
+                        value={bannerUrl}
+                        onChange={(event) => setBannerUrl(event.target.value)}
+                        placeholder="https://..."
+                      />
+                    </span>
+                  </label>
+
+                  <div className="field">
+                    <span className="field__label">Durum</span>
+                    <div className="settings-status-grid">
+                      {STATUS_OPTIONS.map((option) => (
+                        <button
+                          key={option.value}
+                          className={`settings-status ${status === option.value ? 'is-active' : ''}`}
+                          type="button"
+                          onClick={() => setStatus(option.value)}
+                        >
+                          <i
+                            className={`fa-solid ${option.icon} status-${option.value}`}
+                            aria-hidden="true"
+                          />
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    className="btn btn--primary settings-action"
+                    type="button"
+                    onClick={() => void handleSaveProfile()}
+                    disabled={busy}
+                  >
+                    {busy ? (
+                      <>
+                        <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                        Kaydediliyor
+                      </>
+                    ) : (
+                      <>
+                        {t('settings.save')} <i className="fa-solid fa-check" aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
-              <button
-                className="btn btn--primary settings-action"
-                type="button"
-                onClick={() => void handleSaveProfile()}
-                disabled={busy}
-              >
-                {busy ? (
-                  <>
-                    <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                    Kaydediliyor
-                  </>
-                ) : (
-                  <>
-                    {t('settings.save')} <i className="fa-solid fa-check" aria-hidden="true" />
-                  </>
-                )}
-              </button>
             </section>
           )}
 
@@ -448,6 +723,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           )}
         </div>
       </div>
-    </Overlay>
+      </Overlay>
+      <ProfileModal
+        open={editProfileModalOpen}
+        onClose={() => setEditProfileModalOpen(false)}
+        onBack={() => setEditProfileModalOpen(false)}
+      />
+    </>
   )
 }

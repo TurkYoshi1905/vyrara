@@ -1,3 +1,5 @@
+import type { CustomRole, ServerMemberRole } from '@/types/server-settings'
+
 export type ChannelKind = 'text' | 'voice'
 export type MemberStatus = 'online' | 'idle' | 'dnd' | 'invisible'
 
@@ -42,6 +44,8 @@ export interface Workspace {
   channels: Channel[]
   members: WorkspaceMember[]
   categories: ChannelCategory[]
+  roles: CustomRole[]
+  memberRoles: ServerMemberRole[]
   /** Kullanıcının sunuculardaki rolleri: server_id -> role */
   myRoles: Record<string, 'owner' | 'admin' | 'member'>
 }

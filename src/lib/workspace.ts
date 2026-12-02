@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import type { CustomRole, ServerMemberRole } from '@/types/server-settings'
 import type {
   Channel,
   ChannelCategory,
@@ -8,7 +9,15 @@ import type {
 } from '@/types/workspace'
 
 function emptyWorkspace(): Workspace {
-  return { servers: [], channels: [], members: [], categories: [], myRoles: {} }
+  return {
+    servers: [],
+    channels: [],
+    members: [],
+    categories: [],
+    roles: [],
+    memberRoles: [],
+    myRoles: {},
+  }
 }
 
 const CACHE_TTL = 30_000
@@ -27,31 +36,44 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   const cached = cache.get(userId)
   if (!force && cached && Date.now() - cached.at < CACHE_TTL) return cached.data
 
-  const [serverResult, channelResult, memberResult, roleResult, categoryResult, linkResult] =
-    await Promise.all([
-      supabase
-        .from('servers')
-        .select('id, name, description, icon_url, owner_id')
-        .order('name', { ascending: true }),
-      supabase
-        .from('channels')
-        .select('id, server_id, category_id, name, topic, kind, position')
-        .order('position', { ascending: true }),
-      supabase
-        .from('profiles')
-        .select('id, display_name, username, avatar_url, banner_url, bio, created_at, status')
-        .order('display_name', { ascending: true })
-        .limit(60),
-      // Tek doğruluk kaynağı: kullanıcının üyelikleri. RLS mesaj okumayı da
-      // kanal üyeliğine bağladığı için üye olunmayan sunucu rayda görünmemeli.
-      supabase.from('server_members').select('server_id, role').eq('user_id', userId),
-      supabase
-        .from('channel_categories')
-        .select('id, server_id, name, position')
-        .order('position', { ascending: true }),
-      // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi.
-      supabase.from('server_members').select('server_id, user_id'),
-    ])
+  const [
+    serverResult,
+    channelResult,
+    memberResult,
+    roleResult,
+    categoryResult,
+    linkResult,
+    customRolesResult,
+    memberRolesResult,
+  ] = await Promise.all([
+    supabase
+      .from('servers')
+      .select('id, name, description, icon_url, owner_id')
+      .order('name', { ascending: true }),
+    supabase
+      .from('channels')
+      .select('id, server_id, category_id, name, topic, kind, position')
+      .order('position', { ascending: true }),
+    supabase
+      .from('profiles')
+      .select('id, display_name, username, avatar_url, banner_url, bio, created_at, status')
+      .order('display_name', { ascending: true })
+      .limit(60),
+    // Tek doğruluk kaynağı: kullanıcının üyelikleri. RLS mesaj okumayı da
+    // kanal üyeliğine bağladığı için üye olunmayan sunucu rayda görünmemeli.
+    supabase.from('server_members').select('server_id, role').eq('user_id', userId),
+    supabase
+      .from('channel_categories')
+      .select('id, server_id, name, position')
+      .order('position', { ascending: true }),
+    // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi.
+    supabase.from('server_members').select('server_id, user_id'),
+    supabase
+      .from('server_roles')
+      .select('id, server_id, name, color, permissions, position')
+      .order('position', { ascending: true }),
+    supabase.from('server_member_roles').select('server_id, user_id, role_id'),
+  ])
 
   if (
     serverResult.error ||
@@ -100,8 +122,14 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   )
   const profileRows = (memberResult.data ?? []) as WorkspaceMember[]
   const members = profileRows.filter((member) => memberIds.has(member.id))
+  const roles = ((customRolesResult.data ?? []) as CustomRole[]).filter((role) =>
+    allowed.has(role.server_id),
+  )
+  const memberRoles = ((memberRolesResult.data ?? []) as ServerMemberRole[]).filter((row) =>
+    allowed.has(row.server_id),
+  )
 
-  const data: Workspace = { servers, channels, members, categories, myRoles }
+  const data: Workspace = { servers, channels, members, categories, roles, memberRoles, myRoles }
   cache.set(userId, { at: Date.now(), data })
   return data
 }

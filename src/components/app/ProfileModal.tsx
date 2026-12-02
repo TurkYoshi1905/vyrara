@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
+import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
@@ -11,9 +12,10 @@ import { VERSION_LABEL } from '@/version'
 interface ProfileModalProps {
   open: boolean
   onClose: () => void
+  onBack?: () => void
 }
 
-export function ProfileModal({ open, onClose }: ProfileModalProps) {
+export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
   const { profile, user, refreshProfile } = useAuth()
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [bio, setBio] = useState(profile?.bio ?? '')
@@ -73,7 +75,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// PROFİL</span>
+          <span className="auth-eyebrow">// PROFİLİ DÜZENLE</span>
           <h2 id="profile-modal-title">Kendini göster.</h2>
         </div>
         <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
@@ -106,7 +108,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
           <p className="profile-preview__bio">
             {bio.trim() || 'Kendini anlatan birkaç kelime burada görünecek.'}
           </p>
-          <span className="profile-preview__foot">Vyrara Labs · {VERSION_LABEL}</span>
+          <span className="profile-preview__foot">Vyrara · {VERSION_LABEL}</span>
         </aside>
 
         <div className="settings-content profile-form">
@@ -119,6 +121,23 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
               <span>{notice.text}</span>
             </div>
           )}
+
+          <div className="profile-upload-row">
+            <AvatarUpload
+              userId={user?.id ?? null}
+              value={avatarUrl}
+              prefix="avatar"
+              label="Avatar yükle"
+              onUploaded={(url) => setAvatarUrl(url)}
+            />
+            <AvatarUpload
+              userId={user?.id ?? null}
+              value={bannerUrl}
+              prefix="banner"
+              label="Banner yükle"
+              onUploaded={(url) => setBannerUrl(url)}
+            />
+          </div>
 
           <label className="field">
             <span className="field__label">Görünen ad</span>
@@ -198,25 +217,35 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
               ))}
             </div>
           </div>
-
-          <button
-            className="btn btn--primary settings-action"
-            type="button"
-            disabled={busy}
-            onClick={() => void handleSave()}
-          >
-            {busy ? (
-              <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Kaydediliyor
-              </>
-            ) : (
-              <>
-                Profili kaydet <i className="fa-solid fa-check" aria-hidden="true" />
-              </>
-            )}
-          </button>
         </div>
       </div>
+
+      <footer className="profile-modal__footer">
+        <button
+          className="btn btn--ghost"
+          type="button"
+          onClick={onBack ?? onClose}
+          disabled={busy}
+        >
+          <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Geri
+        </button>
+        <button
+          className="btn btn--primary"
+          type="button"
+          disabled={busy}
+          onClick={() => void handleSave()}
+        >
+          {busy ? (
+            <>
+              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Kaydediliyor
+            </>
+          ) : (
+            <>
+              <i className="fa-solid fa-check" aria-hidden="true" /> Kaydet
+            </>
+          )}
+        </button>
+      </footer>
     </Overlay>
   )
 }

@@ -3,10 +3,13 @@ import { Avatar } from '@/components/ui/Avatar'
 import { useI18n } from '@/hooks/useI18n'
 import { statusLabel } from '@/lib/status'
 import type { TranslationKey } from '@/i18n'
+import type { CustomRole, ServerMemberRole } from '@/types/server-settings'
 import type { MemberStatus, WorkspaceMember } from '@/types/workspace'
 
 interface MemberListProps {
   members: WorkspaceMember[]
+  roles?: CustomRole[]
+  memberRoles?: ServerMemberRole[]
   onOpenProfile: (member: WorkspaceMember) => void
 }
 
@@ -32,9 +35,22 @@ function groupOf(status: MemberStatus): GroupKey {
   return status
 }
 
-export function MemberList({ members, onOpenProfile }: MemberListProps) {
+export function MemberList({
+  members,
+  roles = [],
+  memberRoles = [],
+  onOpenProfile,
+}: MemberListProps) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
+
+  const roleById = new Map(roles.map((role) => [role.id, role]))
+  function getMemberRoles(userId: string): CustomRole[] {
+    return memberRoles
+      .filter((row) => row.user_id === userId)
+      .map((row) => roleById.get(row.role_id))
+      .filter((role): role is CustomRole => Boolean(role))
+  }
 
   const normalized = query.trim().toLocaleLowerCase('tr')
   const visible = normalized
@@ -97,28 +113,45 @@ export function MemberList({ members, onOpenProfile }: MemberListProps) {
                 <span>{t(GROUP_LABEL_KEYS[key])}</span>
                 <span className="member-group__count">{group.length}</span>
               </h3>
-              {group.map((member) => (
-                <button
-                  key={member.id}
-                  className={`member-row ${member.status === 'invisible' ? 'is-offline' : ''}`}
-                  type="button"
-                  title={`${member.display_name} (@${member.username}) · ${statusLabel(member.status)}`}
-                  onClick={() => onOpenProfile(member)}
-                >
-                  <Avatar
-                    className={`member-row__avatar status-${member.status}`}
-                    src={member.avatar_url}
-                    name={member.display_name}
-                    status={member.status}
-                    showStatus
-                    size={32}
-                  />
-                  <span className="member-row__names">
-                    <strong>{member.display_name}</strong>
-                    <small>@{member.username}</small>
-                  </span>
-                </button>
-              ))}
+              {group.map((member) => {
+                const assigned = getMemberRoles(member.id)
+                const primaryRole = assigned[0]
+                return (
+                  <button
+                    key={member.id}
+                    className={`member-row ${member.status === 'invisible' ? 'is-offline' : ''}`}
+                    type="button"
+                    title={`${member.display_name} (@${member.username}) · ${statusLabel(member.status)}`}
+                    onClick={() => onOpenProfile(member)}
+                  >
+                    <Avatar
+                      className={`member-row__avatar status-${member.status}`}
+                      src={member.avatar_url}
+                      name={member.display_name}
+                      status={member.status}
+                      showStatus
+                      size={32}
+                    />
+                    <span className="member-row__names">
+                      <strong style={primaryRole ? { color: primaryRole.color } : undefined}>
+                        {member.display_name}
+                      </strong>
+                      <small>
+                        @{member.username}
+                        {primaryRole && (
+                          <span
+                            className="member-row__role-tag"
+                            style={{ color: primaryRole.color }}
+                          >
+                            {' '}
+                            · {primaryRole.name}
+                          </span>
+                        )}
+                      </small>
+                    </span>
+                  </button>
+                )
+              })}
             </section>
           )
         })}

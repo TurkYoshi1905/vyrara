@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { rememberAccount } from '@/lib/account-switcher'
 import { AUTH_ROUTES, emailRedirectUrl } from '@/lib/auth-flow'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { AuthContext } from '@/context/auth-context'
@@ -121,6 +122,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void supabase.removeChannel(channel)
     }
   }, [session?.user.id, readProfile])
+
+  useEffect(() => {
+    if (session?.user && profile && session.user.id === profile.id) {
+      rememberAccount(session, profile)
+    }
+  }, [session, profile])
 
   // Token yenilemesinde session nesnesi değişse de callback sabit kalır;
   // yalnızca kullanıcı id'si değiştiğinde yeniden üretilir.

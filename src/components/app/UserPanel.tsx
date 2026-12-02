@@ -1,0 +1,179 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Avatar } from '@/components/ui/Avatar'
+import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
+import { STATUS_OPTIONS } from '@/lib/status'
+import type { MemberStatus } from '@/types/workspace'
+
+interface UserPanelProps {
+  onOpenProfile: () => void
+  onOpenFriends: () => void
+  onOpenSettings: () => void
+  onChangeStatus: (status: MemberStatus) => void
+  dmActive?: boolean
+}
+
+export function UserPanel({
+  onOpenProfile,
+  onOpenFriends,
+  onOpenSettings,
+  onChangeStatus,
+  dmActive = false,
+}: UserPanelProps) {
+  const { profile, signOut } = useAuth()
+  const { t } = useI18n()
+  const navigate = useNavigate()
+  const [statusOpen, setStatusOpen] = useState(false)
+  const [micMuted, setMicMuted] = useState(() => localStorage.getItem('vyrara:mic-muted') === '1')
+  const [deafened, setDeafened] = useState(() => localStorage.getItem('vyrara:deafened') === '1')
+
+  const currentStatus = profile?.status ?? 'online'
+  const effectiveMicMuted = micMuted || deafened
+
+  function toggleMic() {
+    if (deafened) {
+      setDeafened(false)
+      setMicMuted(false)
+      localStorage.setItem('vyrara:deafened', '0')
+      localStorage.setItem('vyrara:mic-muted', '0')
+      return
+    }
+    const next = !micMuted
+    setMicMuted(next)
+    localStorage.setItem('vyrara:mic-muted', next ? '1' : '0')
+  }
+
+  function toggleDeafen() {
+    const next = !deafened
+    setDeafened(next)
+    setMicMuted(next)
+    localStorage.setItem('vyrara:deafened', next ? '1' : '0')
+    localStorage.setItem('vyrara:mic-muted', next ? '1' : '0')
+  }
+
+  return (
+    <footer className="user-panel">
+      <div className="user-panel__identity">
+        <button
+          className="user-panel__avatar-button"
+          type="button"
+          title="Durumu değiştir"
+          aria-label="Durumu değiştir"
+          aria-expanded={statusOpen}
+          onClick={() => setStatusOpen((open) => !open)}
+        >
+          <Avatar
+            className={`user-panel__avatar status-${currentStatus}`}
+            src={profile?.avatar_url}
+            name={profile?.display_name ?? 'V'}
+            status={currentStatus}
+            showStatus
+            size={32}
+          />
+        </button>
+
+        <button
+          className="user-panel__names"
+          type="button"
+          title="Profili aç"
+          aria-label="Profili aç"
+          onClick={onOpenProfile}
+        >
+          <strong>{profile?.display_name ?? 'Misafir'}</strong>
+          <small>@{profile?.username ?? 'vyrara'}</small>
+        </button>
+
+        <div className="user-panel__voice">
+          <button
+            className={`icon-button user-panel__voice-btn ${effectiveMicMuted ? 'is-off' : 'is-on'}`}
+            type="button"
+            title={effectiveMicMuted ? 'Mikrofonu aç' : 'Mikrofonu kapat'}
+            aria-label={effectiveMicMuted ? 'Mikrofonu aç' : 'Mikrofonu kapat'}
+            aria-pressed={effectiveMicMuted}
+            onClick={toggleMic}
+          >
+            <i
+              className={`fa-solid ${effectiveMicMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            className={`icon-button user-panel__voice-btn ${deafened ? 'is-off' : 'is-on'}`}
+            type="button"
+            title={deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat'}
+            aria-label={deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat'}
+            aria-pressed={deafened}
+            onClick={toggleDeafen}
+          >
+            <span className={`voice-headphone-wrap ${deafened ? 'is-slashed' : ''}`}>
+              <i className="fa-solid fa-headphones" aria-hidden="true" />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div className="user-panel__actions">
+        <button
+          className="icon-button"
+          type="button"
+          title={t('shell.mobileFriends')}
+          aria-label={t('shell.mobileFriends')}
+          onClick={onOpenFriends}
+        >
+          <i className="fa-solid fa-user-group" aria-hidden="true" />
+        </button>
+        <button
+          className={`icon-button ${dmActive ? 'is-active' : ''}`}
+          type="button"
+          title={t('dm.title')}
+          aria-label={t('dm.title')}
+          onClick={() => navigate('/dm')}
+        >
+          <i className="fa-solid fa-comment-dots" aria-hidden="true" />
+        </button>
+        <button
+          className="icon-button"
+          type="button"
+          title={t('shell.mobileSettings')}
+          aria-label={t('shell.mobileSettings')}
+          onClick={onOpenSettings}
+        >
+          <i className="fa-solid fa-gear" aria-hidden="true" />
+        </button>
+        <button
+          className="icon-button icon-button--danger"
+          type="button"
+          title={t('auth.logout')}
+          aria-label={t('auth.logout')}
+          onClick={() => void signOut()}
+        >
+          <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
+        </button>
+      </div>
+
+      {statusOpen && (
+        <div className="status-menu" role="menu" aria-label="Durum seçenekleri">
+          {STATUS_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              className={`status-menu__item ${currentStatus === option.value ? 'is-active' : ''}`}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onChangeStatus(option.value)
+                setStatusOpen(false)
+              }}
+            >
+              <i
+                className={`fa-solid ${option.icon} status-${option.value}`}
+                aria-hidden="true"
+              />
+              <span>{option.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </footer>
+  )
+}

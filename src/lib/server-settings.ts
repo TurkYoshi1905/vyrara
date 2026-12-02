@@ -1,5 +1,11 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
-import type { ChannelDraft, ServerMemberView } from '@/types/server-settings'
+import type {
+  ChannelDraft,
+  CustomRole,
+  RolePermission,
+  ServerMemberRole,
+  ServerMemberView,
+} from '@/types/server-settings'
 import type { Channel, ChannelCategory, Server } from '@/types/workspace'
 
 function requireConfigured() {
@@ -121,7 +127,26 @@ export async function updateChannel(
   patch: Partial<Pick<Channel, 'name' | 'topic' | 'position'>>,
 ): Promise<void> {
   requireConfigured()
-  const { error } = await supabase.from('channels').update(patch).eq('id', channelId)
+  const payload: Partial<Pick<Channel, 'name' | 'topic' | 'position'>> = {}
+  if (patch.name !== undefined) {
+    const cleanName = patch.name.trim().toLowerCase().replace(/\s+/g, '-')
+    if (!/^[a-z0-9_-]{2,40}$/.test(cleanName)) {
+      throw new Error('Kanal adı 2-40 karakter; küçük harf, sayı, - ve _ kullanabilirsin.')
+    }
+    payload.name = cleanName
+  }
+  if (patch.topic !== undefined) {
+    payload.topic = patch.topic?.trim() || null
+  }
+  if (patch.position !== undefined) {
+    payload.position = patch.position
+  }
+  const { error } = await supabase
+    .from('channels')
+    .update(payload)
+    .eq('id', channelId)
+    .select('id')
+    .single()
   if (error) throw error
 }
 
@@ -152,5 +177,101 @@ export async function removeMember(serverId: string, userId: string): Promise<vo
     .delete()
     .eq('server_id', serverId)
     .eq('user_id', userId)
+  if (error) throw error
+}
+
+export async function loadServerRoles(serverId: string): Promise<CustomRole[]> {
+  requireConfigured()
+  const { data, error } = await supabase
+    .from('server_roles')
+    .select('id, server_id, name, color, permissions, position')
+    .eq('server_id', serverId)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as CustomRole[]
+}
+
+export async function createServerRole(
+  serverId: string,
+  input: { name: string; color: string; permissions: RolePermission[] },
+): Promise<CustomRole> {
+  requireConfigured()
+  const clean = input.name.trim()
+  if (clean.length < 1 || clean.length > 32) {
+    throw new Error('Rol adı 1-32 karakter olmalı.')
+  }
+  const color = /^#[0-9A-Fa-f]{6}$/.test(input.color) ? input.color : '#5865F2'
+  const { data, error } = await supabase
+    .from('server_roles')
+    .insert({
+      server_id: serverId,
+      name: clean,
+      color,
+      permissions: input.permissions,
+    })
+    .select('id, server_id, name, color, permissions, position')
+    .single()
+  if (error) throw error
+  return data as CustomRole
+}
+
+export async function updateServerRole(
+  roleId: string,
+  patch: { name: string; color: string; permissions: RolePermission[] },
+): Promise<void> {
+  requireConfigured()
+  const clean = patch.name.trim()
+  if (clean.length < 1 || clean.length > 32) {
+    throw new Error('Rol adı 1-32 karakter olmalı.')
+  }
+  const color = /^#[0-9A-Fa-f]{6}$/.test(patch.color) ? patch.color : '#5865F2'
+  const { error } = await supabase
+    .from('server_roles')
+    .update({ name: clean, color, permissions: patch.permissions })
+    .eq('id', roleId)
+  if (error) throw error
+}
+
+export async function deleteServerRole(roleId: string): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase.from('server_roles').delete().eq('id', roleId)
+  if (error) throw error
+}
+
+export async function loadServerMemberRoles(serverId: string): Promise<ServerMemberRole[]> {
+  requireConfigured()
+  const { data, error } = await supabase
+    .from('server_member_roles')
+    .select('server_id, user_id, role_id')
+    .eq('server_id', serverId)
+  if (error) throw error
+  return (data ?? []) as ServerMemberRole[]
+}
+
+export async function assignRoleToMember(
+  serverId: string,
+  userId: string,
+  roleId: string,
+): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase
+    .from('server_member_roles')
+    .upsert({ server_id: serverId, user_id: userId, role_id: roleId })
+  if (error) throw error
+}
+
+export async function revokeRoleFromMember(
+  serverId: string,
+  userId: string,
+  roleId: string,
+): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase
+    .from('server_member_roles')
+    .delete()
+    .eq('server_id', serverId)
+    .eq('user_id', userId)
+    .eq('role_id', roleId)
   if (error) throw error
 }

@@ -9,6 +9,21 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.0.9',
+    date: '2026-12-02',
+    phase: 'release',
+    title: 'Beta çıkışı — Roller, hesap geçişi ve tam profil',
+    notes: [
+      'Vyrara artık betadan çıktı; sürüm 0.0.9 (v0.0.9) yayınlandı.',
+      'Kullanıcı panelinde Mikrofon ve Kulaklık kontrolleri kullanıcı adının yanına taşındı; ortak UserPanel DM sayfasına da eklendi.',
+      'Ayarlar → Profil sekmesine canlı önizlemeli tam profil editörü ve Kaydet butonu eklendi; Profili Düzenle modalına sabit Geri ve Kaydet butonları eklendi.',
+      'Ayarlar → Hesap sekmesine Hızlı Hesap Değiştirme ve Hesap Ekleme özelliği eklendi.',
+      'Sunucu Ayarları modalı büyütüldü ve PC’den doğrudan sunucu ikonu yükleme (WebP 1:1) + diğer üyelere canlı Realtime yansıması eklendi.',
+      'Discord tarzı sunucu rol sistemi (server_roles ve server_member_roles) eklendi: renkli rol oluşturma, düzenleme, silme, üyelere verme ve geri alma.',
+      'Sunucu Ayarları → Kanallar sekmesinde kanal konusunun kaydedilmeme sorunu giderildi (Enter ve Kaydet ile anında kalıcı kayıt).',
+    ],
+  },
+  {
     version: 'b0.0.8',
     date: '2026-12-01',
     phase: 'beta',

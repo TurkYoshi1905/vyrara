@@ -6,12 +6,14 @@ import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { loadFriends, sendFriendRequest } from '@/lib/social'
 import { STATUS_OPTIONS } from '@/lib/status'
+import type { CustomRole } from '@/types/server-settings'
 import type { WorkspaceMember } from '@/types/workspace'
 
 interface UserProfileModalProps {
   open: boolean
   onClose: () => void
   member: WorkspaceMember | null
+  roles?: CustomRole[]
   onMessage: (member: WorkspaceMember) => void
   onEditSelf: () => void
 }
@@ -30,6 +32,7 @@ export function UserProfileModal({
   open,
   onClose,
   member,
+  roles = [],
   onMessage,
   onEditSelf,
 }: UserProfileModalProps) {
@@ -135,6 +138,24 @@ export function UserProfileModal({
                 <i className="fa-regular fa-calendar" aria-hidden="true" />
                 {joinedAt}
               </span>
+            </div>
+          )}
+
+          {roles.length > 0 && (
+            <div className="user-profile__section user-profile__section--row">
+              <span className="user-profile__section-label">ROLLER</span>
+              <div className="member-roles-strip">
+                {roles.map((role) => (
+                  <span
+                    key={role.id}
+                    className="custom-role-chip"
+                    style={{ borderColor: role.color, color: role.color }}
+                  >
+                    <span className="custom-role-chip__dot" style={{ background: role.color }} />
+                    <span>{role.name}</span>
+                  </span>
+                ))}
+              </div>
             </div>
           )}
         </div>

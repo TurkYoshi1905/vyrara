@@ -781,9 +781,21 @@
   white-space: nowrap;
 }
 
+.user-panel__voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.user-panel__voice .icon-button {
+  width: 32px;
+  height: 32px;
+}
+
 .user-panel__actions {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
   margin-top: 6px;
