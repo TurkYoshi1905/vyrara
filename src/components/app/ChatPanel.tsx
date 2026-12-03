@@ -5,11 +5,17 @@ import { Avatar } from '@/components/ui/Avatar'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
+import { MentionPicker } from '@/components/app/MentionPicker'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
 import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
 import { MessageContent } from '@/components/app/MessageContent'
+import { NotificationBell } from '@/components/app/NotificationBell'
 import { errorMessage } from '@/lib/error-message'
 import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
+import {
+  dispatchMentionNotifications,
+  extractMentionUsernames,
+} from '@/lib/notifications'
 import { useI18n } from '@/hooks/useI18n'
 import {
   deleteMessage,
@@ -29,8 +35,10 @@ interface ChatPanelProps {
   onToggleMembers: () => void
   onOpenChannels: () => void
   onOpenProfile?: (member: WorkspaceMember) => void
+  onNavigateServerChannel?: (serverId: string, channelId: string) => void
   members: WorkspaceMember[]
   currentUserId: string | null
+  currentUsername?: string | null
   configured: boolean
 }
 
@@ -41,8 +49,10 @@ export function ChatPanel({
   onToggleMembers,
   onOpenChannels,
   onOpenProfile,
+  onNavigateServerChannel,
   members,
   currentUserId,
+  currentUsername,
   configured,
 }: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -119,6 +129,15 @@ export function ChatPanel({
       setMessages((current) =>
         current.some((item) => item.id === message.id) ? current : [...current, message],
       )
+      void dispatchMentionNotifications({
+        actorId: currentUserId,
+        content: message.content,
+        kind: 'mention',
+        candidates: members,
+        serverId: channel.server_id,
+        channelId: channel.id,
+        messageId: message.id,
+      })
       setDraft('')
       setPickerOpen(false)
     } catch (cause) {
@@ -126,6 +145,13 @@ export function ChatPanel({
     } finally {
       setBusy(false)
     }
+  }
+
+  const mentionMatch = draft.match(/(?:^|\s)@([a-z0-9_]*)$/i)
+  const mentionQuery = mentionMatch ? mentionMatch[1] : null
+
+  function insertMention(username: string) {
+    setDraft((current) => current.replace(/(^|\s)@[a-z0-9_]*$/i, `$1@${username} `))
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -216,6 +242,7 @@ export function ChatPanel({
         )}
         <span className="chat-pane__head-right">
           {configured && live && <span className="chat-pane__live">{t('chat.live')}</span>}
+          <NotificationBell onNavigateServerChannel={onNavigateServerChannel} />
           <button
             className={`icon-button ${membersOpen ? 'is-active' : ''}`}
             type="button"
@@ -275,10 +302,14 @@ export function ChatPanel({
                 const grouped = previous?.author_id === message.author_id
                 const own = message.author_id === currentUserId
                 const isEditing = editingId === message.id
+                const isMentioned = Boolean(
+                  currentUsername &&
+                  extractMentionUsernames(message.content).includes(currentUsername.toLowerCase()),
+                )
                 return (
                   <article
                     key={message.id}
-                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''}`}
+                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''} ${isMentioned ? 'is-mentioned' : ''}`}
                     onContextMenu={(event) => {
                       event.preventDefault()
                       setSheetTarget({ id: message.id, content: message.content, own })
@@ -390,7 +421,15 @@ export function ChatPanel({
                         </div>
                       ) : (
                         <>
-                          <MessageContent content={message.content} />
+                          <MessageContent
+                            content={message.content}
+                            onMentionClick={(handle) => {
+                              const found = members.find(
+                                (item) => item.username.toLowerCase() === handle,
+                              )
+                              if (found && onOpenProfile) onOpenProfile(found)
+                            }}
+                          />
                           {grouped && message.edited_at && (
                             <span className="message__edited">(düzenlendi)</span>
                           )}
@@ -443,6 +482,11 @@ export function ChatPanel({
       </div>
 
       <div className="composer">
+        <MentionPicker
+          query={mentionQuery}
+          candidates={members}
+          onSelect={insertMention}
+        />
         <button
           className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
           type="button"

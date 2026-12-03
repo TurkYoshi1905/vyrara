@@ -9,6 +9,23 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.0',
+    date: '2026-12-03',
+    phase: 'release',
+    title: 'Kurallar, canlı etiketleme, sürükle-bırak kanallar ve rol stüdyosu',
+    notes: [
+      'Ayrı Platform Kuralları (/rules) sayfası ve minimum 13 yaş şartı eklendi; kayıt ekranında onay zorunlu hale getirildi.',
+      'Mevcut kullanıcılar için /rules sayfasını en az bir kez açmadan geçilemeyen, tek seferlik kalıcı kurallar onay modalı eklendi.',
+      'Kanalları hem sol kanal listesinden hem Sunucu Ayarları’ndan sürükle-bırak ile sıralama ve kategori değiştirme eklendi.',
+      'Rol Stüdyosu 2 panelli Discord düzenine geçirildi; 3 grupta 10 detaylı yetki ve canlı rol önizlemesi eklendi.',
+      'Otomatik durum (presence) eklendi: aktifken Çevrimiçi, sekme arka planda/hareketsizken Boşta, sekme kapanınca Görünmez (manuel Rahatsız Etme/Görünmez tercihine saygılı).',
+      '@kullaniciadi etiketleme otomatik tamamlama, uygulama içi bildirim merkezi (tıklayınca ilgili kanal veya DM’ye yönlendirme) ve Chrome masaüstü bildirimleri eklendi.',
+      'Ayarlar → Güvenlik altına onaylı kalıcı Hesap Silme modalı eklendi; tüm modallardaki gereksiz boşluk ve hizalama hataları giderildi.',
+      'Sunucu oluşturma modalına davet linki veya kodu ile Sunucuya Katıl sekmesi eklendi.',
+      'Yeni hesaplar ve sunucusu olmayan kullanıcılar otomatik DM sayfasına yönlendiriliyor; DM sayfasına durum filtreleri, profil kartı ve hızlı aksiyonlar eklendi.',
+    ],
+  },
+  {
     version: '0.0.9',
     date: '2026-12-02',
     phase: 'release',

@@ -10,5 +10,7 @@ export interface Profile {
   bio: string | null
   status: UserStatus
   tester_approved: boolean
+  rules_accepted_at: string | null
+  rules_version: string | null
   created_at: string
 }

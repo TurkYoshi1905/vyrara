@@ -4,8 +4,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
+import { MentionPicker } from '@/components/app/MentionPicker'
+import { NotificationBell } from '@/components/app/NotificationBell'
 import { ProfileModal } from '@/components/app/ProfileModal'
+import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { UserPanel } from '@/components/app/UserPanel'
+import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { SettingsModal } from '@/components/settings/SettingsModal'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
@@ -15,9 +19,14 @@ import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
 import { MessageContent } from '@/components/app/MessageContent'
 import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
+import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
+import {
+  dispatchMentionNotifications,
+  extractMentionUsernames,
+} from '@/lib/notifications'
 import {
   deleteDmMessage,
   ensureDmChannel,
@@ -47,6 +56,8 @@ export function DirectMessagesPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [profileTarget, setProfileTarget] = useState<FriendView | null>(null)
+  const [listFilter, setListFilter] = useState<'all' | 'online' | 'requests'>('all')
   const [friends, setFriends] = useState<FriendView[]>([])
   const [requests, setRequests] = useState<RequestView[]>([])
   const [query, setQuery] = useState('')
@@ -254,6 +265,16 @@ export function DirectMessagesPage() {
       setMessages((current) =>
         current.some((item) => item.id === message.id) ? current : [...current, message],
       )
+      if (active) {
+        void dispatchMentionNotifications({
+          actorId: user.id,
+          content: message.content,
+          kind: 'dm_mention',
+          candidates: [active],
+          dmChannelId: dmId,
+          messageId: message.id,
+        })
+      }
       setDraft('')
       setPickerOpen(false)
     } catch (cause) {
@@ -303,14 +324,32 @@ export function DirectMessagesPage() {
     homeActive: true,
   }
 
+  useAutoPresence(user?.id, profile?.status)
+
   async function handleStatusChange(status: MemberStatus) {
     if (!user) return
+    setManualStatusPreference(status)
     const { error } = await supabase.from('profiles').update({ status }).eq('id', user.id)
     if (error) {
       setNotice({ kind: 'error', text: errorMessage(error, t('errors.generic')) })
       return
     }
     await refreshProfile()
+  }
+
+  async function handleJoinedServer(serverId: string) {
+    if (!user) return
+    invalidateWorkspace(user.id)
+    localStorage.setItem(`vyrara.server.${user.id}`, serverId)
+    navigate('/app')
+  }
+
+  const mentionMatch = draft.match(/(?:^|\s)@([a-z0-9_]*)$/i)
+  const mentionQuery = mentionMatch ? mentionMatch[1] : null
+  const dmMentionCandidates = active ? [active] : []
+
+  function insertMention(handle: string) {
+    setDraft((current) => current.replace(/(^|\s)@[a-z0-9_]*$/i, `$1@${handle} `))
   }
 
   return (
@@ -388,42 +427,90 @@ export function DirectMessagesPage() {
           />
         </label>
 
-        <div className="dm-page__list">
-          <h3 className="dm-list__section-title">
-            {t('friends.title')} <span className="dm-list__count">{filtered.length}</span>
-          </h3>
-          {filtered.map((friend) => (
-            <button
-              key={friend.id}
-              className={`dm-list__item ${active?.id === friend.id ? 'is-active' : ''}`}
-              type="button"
-              onClick={() => {
-                setActive(friend)
-                setDmId(null)
-                setMobileView('chat')
-              }}
-            >
-              <Avatar
-                className={`dm-list__avatar status-${friend.status}`}
-                src={friend.avatar_url}
-                name={friend.display_name}
-                status={friend.status}
-                showStatus
-                size={36}
-              />
-              <span className="dm-list__names">
-                <strong>{friend.display_name}</strong>
-                <small>@{friend.username}</small>
-              </span>
-            </button>
-          ))}
-          {filtered.length === 0 && <p className="settings-footnote">{t('friends.noFriends')}</p>}
+        <div className="dm-filter-tabs" role="tablist" aria-label="Arkadaş filtresi">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listFilter === 'all'}
+            className={`dm-filter-tab ${listFilter === 'all' ? 'is-active' : ''}`}
+            onClick={() => setListFilter('all')}
+          >
+            Tümü <span>{friends.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listFilter === 'online'}
+            className={`dm-filter-tab ${listFilter === 'online' ? 'is-active' : ''}`}
+            onClick={() => setListFilter('online')}
+          >
+            Çevrimiçi <span>{friends.filter((f) => f.status !== 'invisible').length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listFilter === 'requests'}
+            className={`dm-filter-tab ${listFilter === 'requests' ? 'is-active' : ''}`}
+            onClick={() => setListFilter('requests')}
+          >
+            İstekler {requests.length > 0 && <span className="is-alert">{requests.length}</span>}
+          </button>
+        </div>
 
-          {requests.length > 0 && (
+        <div className="dm-page__list">
+          {listFilter !== 'requests' && (
+            <>
+              <h3 className="dm-list__section-title">
+                {listFilter === 'online' ? 'Çevrimiçi arkadaşlar' : t('friends.title')}{' '}
+                <span className="dm-list__count">
+                  {listFilter === 'online'
+                    ? filtered.filter((f) => f.status !== 'invisible').length
+                    : filtered.length}
+                </span>
+              </h3>
+              {(listFilter === 'online'
+                ? filtered.filter((f) => f.status !== 'invisible')
+                : filtered
+              ).map((friend) => (
+                <button
+                  key={friend.id}
+                  className={`dm-list__item ${active?.id === friend.id ? 'is-active' : ''}`}
+                  type="button"
+                  onClick={() => {
+                    setActive(friend)
+                    setDmId(null)
+                    setMobileView('chat')
+                  }}
+                >
+                  <Avatar
+                    className={`dm-list__avatar status-${friend.status}`}
+                    src={friend.avatar_url}
+                    name={friend.display_name}
+                    status={friend.status}
+                    showStatus
+                    size={36}
+                  />
+                  <span className="dm-list__names">
+                    <strong>{friend.display_name}</strong>
+                    <small>@{friend.username}</small>
+                  </span>
+                </button>
+              ))}
+              {(listFilter === 'online'
+                ? filtered.filter((f) => f.status !== 'invisible')
+                : filtered
+              ).length === 0 && <p className="settings-footnote">{t('friends.noFriends')}</p>}
+            </>
+          )}
+
+          {(listFilter === 'requests' || requests.length > 0) && (
             <>
               <h3 className="dm-list__section-title dm-list__section-title--spaced">
                 {t('friends.requests')} <span className="dm-list__count">{requests.length}</span>
               </h3>
+              {requests.length === 0 && listFilter === 'requests' && (
+                <p className="settings-footnote">{t('friends.noRequests')}</p>
+              )}
               {requests.map((request) => (
                 <div key={request.id} className="dm-list__item dm-list__item--static">
                   <Avatar
@@ -494,34 +581,48 @@ export function DirectMessagesPage() {
             <i className="fa-solid fa-arrow-left" aria-hidden="true" />
           </button>
           {active ? (
-            <Avatar
-              className={`dm-chat__avatar status-${active.status}`}
-              src={active.avatar_url}
-              name={active.display_name}
-              status={active.status}
-              showStatus
-              size={28}
-            />
-          ) : (
-            <i className="fa-regular fa-message" aria-hidden="true" />
-          )}
-          <strong>{active ? `@${active.username}` : t('dm.title')}</strong>
-          {active && (
             <button
-              className="icon-button icon-button--danger chat-pane__head-right"
               type="button"
-              title={t('friends.remove')}
-              aria-label={t('friends.remove')}
-              disabled={busy}
-              onClick={() =>
-                void run(() => removeFriend(user!.id, active.id), t('friends.remove')).then(() =>
-                  setActive(null),
-                )
-              }
+              className="dm-chat__profile-trigger"
+              onClick={() => setProfileTarget(active)}
+              title="Profili görüntüle"
             >
-              <i className="fa-solid fa-user-xmark" aria-hidden="true" />
+              <Avatar
+                className={`dm-chat__avatar status-${active.status}`}
+                src={active.avatar_url}
+                name={active.display_name}
+                status={active.status}
+                showStatus
+                size={28}
+              />
+              <strong>{active.display_name}</strong>
+              <small>@{active.username}</small>
             </button>
+          ) : (
+            <>
+              <i className="fa-regular fa-message" aria-hidden="true" />
+              <strong>{t('dm.title')}</strong>
+            </>
           )}
+          <span className="chat-pane__head-right">
+            <NotificationBell />
+            {active && (
+              <button
+                className="icon-button icon-button--danger"
+                type="button"
+                title={t('friends.remove')}
+                aria-label={t('friends.remove')}
+                disabled={busy}
+                onClick={() =>
+                  void run(() => removeFriend(user!.id, active.id), t('friends.remove')).then(() =>
+                    setActive(null),
+                  )
+                }
+              >
+                <i className="fa-solid fa-user-xmark" aria-hidden="true" />
+              </button>
+            )}
+          </span>
         </header>
 
         <div className="chat-pane__body dm-chat__messages">
@@ -530,6 +631,22 @@ export function DirectMessagesPage() {
               <BrandMark size={56} />
               <h2>{t('dm.title')}</h2>
               <p>{t('dm.empty')}</p>
+              <div className="dm-chat__empty-actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => setAddOpen(true)}
+                >
+                  <i className="fa-solid fa-user-plus" aria-hidden="true" /> {t('friends.add')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setCreateOpen(true)}
+                >
+                  <i className="fa-solid fa-compass" aria-hidden="true" /> Sunucu kur / katıl
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -545,10 +662,14 @@ export function DirectMessagesPage() {
                 const own = message.author_id === user?.id
                 const authorStatus = own ? (profile?.status ?? 'online') : active.status
                 const isEditing = editingId === message.id
+                const isMentioned = Boolean(
+                  profile?.username &&
+                  extractMentionUsernames(message.content).includes(profile.username.toLowerCase()),
+                )
                 return (
                   <article
                     key={message.id}
-                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''}`}
+                    className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''} ${isMentioned ? 'is-mentioned' : ''}`}
                     onContextMenu={(event) => {
                       event.preventDefault()
                       setSheetTarget({ id: message.id, content: message.content, own })
@@ -686,6 +807,11 @@ export function DirectMessagesPage() {
         </div>
 
         <div className="composer">
+          <MentionPicker
+            query={mentionQuery}
+            candidates={dmMentionCandidates}
+            onSelect={insertMention}
+          />
           <button
             className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
             type="button"
@@ -732,6 +858,7 @@ export function DirectMessagesPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreateServer}
+        onJoined={handleJoinedServer}
       />
 
       <MessageActionSheet
@@ -757,6 +884,20 @@ export function DirectMessagesPage() {
 
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <UserProfileModal
+        open={profileTarget !== null}
+        onClose={() => setProfileTarget(null)}
+        member={profileTarget}
+        onMessage={(member) => {
+          const found = friends.find((f) => f.id === member.id)
+          if (found) setActive(found)
+        }}
+        onEditSelf={() => {
+          setProfileTarget(null)
+          setProfileOpen(true)
+        }}
+      />
+      <RulesConsentModal />
     </div>
   )
 }

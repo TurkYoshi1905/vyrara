@@ -124,10 +124,10 @@ export async function deleteServer(serverId: string): Promise<void> {
 
 export async function updateChannel(
   channelId: string,
-  patch: Partial<Pick<Channel, 'name' | 'topic' | 'position'>>,
+  patch: Partial<Pick<Channel, 'name' | 'topic' | 'position' | 'category_id'>>,
 ): Promise<void> {
   requireConfigured()
-  const payload: Partial<Pick<Channel, 'name' | 'topic' | 'position'>> = {}
+  const payload: Partial<Pick<Channel, 'name' | 'topic' | 'position' | 'category_id'>> = {}
   if (patch.name !== undefined) {
     const cleanName = patch.name.trim().toLowerCase().replace(/\s+/g, '-')
     if (!/^[a-z0-9_-]{2,40}$/.test(cleanName)) {
@@ -141,6 +141,9 @@ export async function updateChannel(
   if (patch.position !== undefined) {
     payload.position = patch.position
   }
+  if (patch.category_id !== undefined) {
+    payload.category_id = patch.category_id
+  }
   const { error } = await supabase
     .from('channels')
     .update(payload)
@@ -148,6 +151,21 @@ export async function updateChannel(
     .select('id')
     .single()
   if (error) throw error
+}
+
+export async function reorderChannels(
+  updates: Array<{ id: string; position: number; category_id: string | null }>,
+): Promise<void> {
+  requireConfigured()
+  await Promise.all(
+    updates.map(async (item) => {
+      const { error } = await supabase
+        .from('channels')
+        .update({ position: item.position, category_id: item.category_id })
+        .eq('id', item.id)
+      if (error) throw error
+    }),
+  )
 }
 
 export async function deleteChannel(channelId: string): Promise<void> {

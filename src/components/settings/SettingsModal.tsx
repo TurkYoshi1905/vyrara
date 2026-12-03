@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
+import { DeleteAccountModal } from '@/components/app/DeleteAccountModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
@@ -15,6 +16,10 @@ import {
 } from '@/lib/account-switcher'
 import type { SavedAccount } from '@/lib/account-switcher'
 import { errorMessage } from '@/lib/error-message'
+import {
+  getDesktopNotificationPermission,
+  requestDesktopNotificationPermission,
+} from '@/lib/notifications'
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
 import { APP_VERSION, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
@@ -60,6 +65,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [addEmail, setAddEmail] = useState('')
   const [addPassword, setAddPassword] = useState('')
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false)
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false)
+  const [notifPermission, setNotifPermission] = useState(() => getDesktopNotificationPermission())
 
   // Form state'i yalnızca modal açıldığında doldurulur; profil her güncellendiğinde
   // sıfırlanmaz (Realtime güncellemeleri formu bozmasın).
@@ -697,6 +704,47 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               >
                 Bu cihazdan çık
               </button>
+
+              <div className="settings-danger-zone">
+                <h4>Masaüstü Bildirimleri</h4>
+                <p className="settings-footnote">
+                  @etiketlendiğinde Chrome / tarayıcı masaüstü bildirimi al. Mevcut durum:{' '}
+                  <strong>
+                    {notifPermission === 'granted'
+                      ? 'Açık'
+                      : notifPermission === 'denied'
+                        ? 'Engelli (Tarayıcı ayarlarından aç)'
+                        : notifPermission === 'unsupported'
+                          ? 'Desteklenmiyor'
+                          : 'İzin bekleniyor'}
+                  </strong>
+                </p>
+                {notifPermission === 'default' && (
+                  <button
+                    className="btn btn--ghost"
+                    type="button"
+                    onClick={() =>
+                      void requestDesktopNotificationPermission().then(setNotifPermission)
+                    }
+                  >
+                    <i className="fa-solid fa-bell" aria-hidden="true" /> Masaüstü bildirimlerine izin ver
+                  </button>
+                )}
+              </div>
+
+              <div className="settings-danger-zone">
+                <h4>Tehlikeli Bölge — Hesabı Sil</h4>
+                <p className="settings-footnote">
+                  Hesabını, profilini, mesajlarını ve sahip olduğun sunucuları kalıcı olarak kaldırır.
+                </p>
+                <button
+                  className="btn btn--danger"
+                  type="button"
+                  onClick={() => setDeleteAccountOpen(true)}
+                >
+                  <i className="fa-solid fa-trash-can" aria-hidden="true" /> Hesabı kalıcı sil
+                </button>
+              </div>
             </section>
           )}
 
@@ -728,6 +776,10 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         open={editProfileModalOpen}
         onClose={() => setEditProfileModalOpen(false)}
         onBack={() => setEditProfileModalOpen(false)}
+      />
+      <DeleteAccountModal
+        open={deleteAccountOpen}
+        onClose={() => setDeleteAccountOpen(false)}
       />
     </>
   )

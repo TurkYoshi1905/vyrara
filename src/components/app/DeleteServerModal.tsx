@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
-import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
 import { deleteServer } from '@/lib/server-settings'
 import type { Server } from '@/types/workspace'
@@ -13,7 +12,6 @@ interface DeleteServerModalProps {
 }
 
 export function DeleteServerModal({ open, onClose, server, onDeleted }: DeleteServerModalProps) {
-  const { signOut } = useAuth()
   const [confirmation, setConfirmation] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -93,13 +91,6 @@ export function DeleteServerModal({ open, onClose, server, onDeleted }: DeleteSe
             Sunucuyu kalıcı sil
           </button>
         </div>
-        <button
-          className="btn btn--quiet settings-action"
-          type="button"
-          onClick={() => void signOut()}
-        >
-          Çıkış yap
-        </button>
       </div>
     </Overlay>
   )

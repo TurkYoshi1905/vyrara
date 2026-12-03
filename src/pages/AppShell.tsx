@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChannelSidebar } from '@/components/app/ChannelSidebar'
 import { ChatPanel } from '@/components/app/ChatPanel'
 import { CreateChannelModal } from '@/components/app/CreateChannelModal'
@@ -10,13 +10,16 @@ import { FriendsModal } from '@/components/app/FriendsModal'
 import { MemberList } from '@/components/app/MemberList'
 import { MobileNav } from '@/components/app/MobileNav'
 import { ProfileModal } from '@/components/app/ProfileModal'
+import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { ServerRail } from '@/components/app/ServerRail'
 import { ServerSettingsModal } from '@/components/app/ServerSettingsModal'
 import { SettingsModal } from '@/components/settings/SettingsModal'
 import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { errorMessage } from '@/lib/error-message'
+import { reorderChannels } from '@/lib/server-settings'
 import { createInvite } from '@/lib/social'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
@@ -37,6 +40,7 @@ function channelKey(userId: string, serverId: string) {
 export function AppShell() {
   const { user, profile, configured, refreshProfile } = useAuth()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [workspace, setWorkspace] = useState<Workspace>({
     servers: [],
     channels: [],
@@ -68,13 +72,24 @@ export function AppShell() {
       if (!active) return
       setWorkspace(next)
 
+      if (next.servers.length === 0) {
+        navigate('/dm', { replace: true })
+        return
+      }
+
       const userId = user?.id ?? ''
+      const queryServer = searchParams.get('server')
+      const queryChannel = searchParams.get('channel')
       const savedServer = localStorage.getItem(serverKey(userId))
       const serverId =
-        next.servers.find((server) => server.id === savedServer)?.id ?? next.servers[0]?.id ?? null
+        next.servers.find((server) => server.id === queryServer)?.id ??
+        next.servers.find((server) => server.id === savedServer)?.id ??
+        next.servers[0]?.id ??
+        null
       const savedChannel = serverId ? localStorage.getItem(channelKey(userId, serverId)) : null
       const serverChannels = next.channels.filter((channel) => channel.server_id === serverId)
       const channelId =
+        serverChannels.find((channel) => channel.id === queryChannel)?.id ??
         serverChannels.find((channel) => channel.id === savedChannel)?.id ??
         serverChannels.find((channel) => channel.kind === 'text')?.id ??
         serverChannels[0]?.id ??
@@ -82,11 +97,28 @@ export function AppShell() {
 
       setActiveServerId(serverId)
       setActiveChannelId(channelId)
+      if (queryServer || queryChannel) {
+        setSearchParams({}, { replace: true })
+      }
     })
     return () => {
       active = false
     }
-  }, [user?.id])
+  }, [user?.id, navigate, searchParams, setSearchParams])
+
+  const handleAutoStatus = useCallback(
+    (status: MemberStatus) => {
+      setWorkspace((current) => ({
+        ...current,
+        members: current.members.map((member) =>
+          member.id === user?.id ? { ...member, status } : member,
+        ),
+      }))
+    },
+    [user?.id],
+  )
+
+  useAutoPresence(user?.id, profile?.status, handleAutoStatus)
 
   useEffect(() => {
     if (!toast) return
@@ -124,6 +156,13 @@ export function AppShell() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'server_member_roles' },
+        () => {
+          void loadWorkspace(userId, true).then(setWorkspace)
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'channels' },
         () => {
           void loadWorkspace(userId, true).then(setWorkspace)
         },
@@ -224,6 +263,7 @@ export function AppShell() {
   }
 
   async function handleStatusChange(status: MemberStatus) {
+    setManualStatusPreference(status)
     setWorkspace((current) => ({
       ...current,
       members: current.members.map((member) =>
@@ -234,6 +274,49 @@ export function AppShell() {
       const { error } = await supabase.from('profiles').update({ status }).eq('id', user.id)
       if (error) console.error('[Vyrara] Durum güncellenemedi:', error.message)
       await refreshProfile()
+    }
+  }
+
+  async function handleReorderChannels(
+    updates: Array<{ id: string; position: number; category_id: string | null }>,
+  ) {
+    setWorkspace((current) => ({
+      ...current,
+      channels: current.channels
+        .map((ch) => {
+          const hit = updates.find((u) => u.id === ch.id)
+          return hit ? { ...ch, position: hit.position, category_id: hit.category_id } : ch
+        })
+        .sort((a, b) => a.position - b.position),
+    }))
+    try {
+      await reorderChannels(updates)
+      invalidateWorkspace(user?.id)
+    } catch (cause) {
+      setToast(errorMessage(cause, 'Kanal sırası kaydedilemedi.'))
+      await reloadWorkspace()
+    }
+  }
+
+  async function handleJoinedServer(serverId: string) {
+    invalidateWorkspace(user?.id)
+    const next = await loadWorkspace(user?.id ?? null, true)
+    setWorkspace(next)
+    setActiveServerId(serverId)
+    if (user) localStorage.setItem(serverKey(user.id), serverId)
+    const first = next.channels.find(
+      (channel) => channel.server_id === serverId && channel.kind === 'text',
+    )
+    setActiveChannelId(first?.id ?? null)
+    setToast('Sunucuya katıldın!')
+  }
+
+  function handleNavigateServerChannel(serverId: string, channelId: string) {
+    setActiveServerId(serverId)
+    setActiveChannelId(channelId)
+    if (user) {
+      localStorage.setItem(serverKey(user.id), serverId)
+      localStorage.setItem(channelKey(user.id, serverId), channelId)
     }
   }
 
@@ -255,6 +338,7 @@ export function AppShell() {
       onInvite={() => void handleInvite()}
       canManage={canManage}
       onChangeStatus={(status) => void handleStatusChange(status)}
+      onReorderChannels={(updates) => void handleReorderChannels(updates)}
     />
   )
 
@@ -277,8 +361,10 @@ export function AppShell() {
         onToggleMembers={() => setMembersOpen((open) => !open)}
         onOpenChannels={() => setDrawer('channels')}
         onOpenProfile={setProfileMember}
+        onNavigateServerChannel={handleNavigateServerChannel}
         members={workspace.members}
         currentUserId={user?.id ?? null}
+        currentUsername={profile?.username ?? null}
         configured={configured}
       />
 
@@ -338,6 +424,7 @@ export function AppShell() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreateServer}
+        onJoined={handleJoinedServer}
       />
       <ServerSettingsModal
         open={serverSettingsOpen}
@@ -399,6 +486,7 @@ export function AppShell() {
         friend={dmFriend}
         currentUserId={user?.id ?? null}
       />
+      <RulesConsentModal />
     </div>
   )
 }

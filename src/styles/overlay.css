@@ -1761,6 +1761,253 @@
   gap: 8px;
 }
 
+/* ---------- 0.1.0: 2 Panelli Rol Stüdyosu, Kurallar & Hesap Silme ---------- */
+
+.role-studio-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.role-studio {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.role-studio__list {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.role-studio__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.role-studio__item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.role-studio__item.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+}
+
+.role-studio__item-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-studio__item-count {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.role-studio__editor {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.role-studio__preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.role-perm-sections {
+  display: grid;
+  gap: 12px;
+}
+
+.role-perm-group {
+  display: grid;
+  gap: 6px;
+}
+
+.role-perm-group h5 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.role-perm-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.role-perm-switch.is-danger {
+  border-color: rgba(255, 77, 94, 0.35);
+}
+
+.role-perm-switch strong {
+  display: block;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.role-perm-switch small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.role-perm-switch input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--accent-electric);
+}
+
+.role-studio__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-channel-row--drag {
+  cursor: grab;
+}
+
+.settings-channel-row--drag.is-dragging {
+  opacity: 0.45;
+}
+
+.settings-channel-row--drag.is-drag-over {
+  outline: 2px solid var(--accent-electric);
+}
+
+.settings-channel-row__grip {
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.rules-consent__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-electric);
+  border-radius: var(--radius-sm);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rules-consent__link span {
+  flex: 1 1 auto;
+}
+
+.rules-consent__link.is-visited {
+  border-color: var(--status-online);
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.rules-consent__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.rules-consent__check.is-locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rules-consent__check input {
+  margin-top: 2px;
+  accent-color: var(--accent-electric);
+}
+
+.delete-account-modal__body {
+  display: grid;
+  gap: 14px;
+}
+
+.delete-account-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border: 1px solid rgba(255, 77, 94, 0.32);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 77, 94, 0.06);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.delete-account-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.delete-account-list i {
+  width: 16px;
+  color: #ff4d5e;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .role-studio {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .settings-profile-grid,
   .profile-upload-row,

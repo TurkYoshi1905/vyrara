@@ -250,6 +250,149 @@ input.auth-card__code:focus {
   }
 }
 
+.auth-rules-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.auth-rules-check input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+  accent-color: var(--accent-electric);
+}
+
+.auth-rules-check a {
+  color: var(--accent-electric);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-rules-check a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Platform Kuralları Sayfası (/rules) ---------- */
+
+.rules-page {
+  min-height: 100dvh;
+  padding: 36px 20px 56px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.rules-shell {
+  display: grid;
+  gap: 24px;
+  width: min(860px, 100%);
+  margin: 0 auto;
+}
+
+.rules-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rules-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rules-header h1 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.rules-lead {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rules-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.rules-card__num {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent-acid);
+}
+
+.rules-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rules-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.rules-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.rules-footer__links {
+  display: flex;
+  gap: 14px;
+}
+
+.rules-footer__links a {
+  color: var(--accent-electric);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .rules-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .auth-error {
   display: flex;
   align-items: flex-start;

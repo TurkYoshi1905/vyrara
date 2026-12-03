@@ -3,10 +3,16 @@ import type { MemberStatus } from '@/types/workspace'
 export type ServerRole = 'owner' | 'admin' | 'member'
 
 export type RolePermission =
+  | 'administrator'
+  | 'manage_server'
   | 'manage_channels'
   | 'manage_roles'
-  | 'manage_messages'
+  | 'create_invites'
   | 'kick_members'
+  | 'send_messages'
+  | 'manage_messages'
+  | 'mention_everyone'
+  | 'attach_links'
 
 export interface CustomRole {
   id: string

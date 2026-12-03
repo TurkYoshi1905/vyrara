@@ -13,6 +13,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { DevPreviewPage } from '@/pages/DevPreviewPage'
 import { InvitePage } from '@/pages/InvitePage'
 import { DirectMessagesPage } from '@/pages/DirectMessagesPage'
+import { RulesPage } from '@/pages/RulesPage'
 
 // Tercihler React ağacından önce bir kez uygulanır.
 initPreferences()
@@ -39,6 +40,7 @@ export function App() {
       </Route>
 
       <Route path="/invite/:code" element={<InvitePage />} />
+      <Route path="/rules" element={<RulesPage />} />
 
       {import.meta.env.DEV && <Route path="/__preview" element={<DevPreviewPage />} />}
 

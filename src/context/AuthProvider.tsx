@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { rememberAccount } from '@/lib/account-switcher'
 import { AUTH_ROUTES, emailRedirectUrl } from '@/lib/auth-flow'
+import { acceptPlatformRules, consumePendingRulesAccepted } from '@/lib/rules'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { AuthContext } from '@/context/auth-context'
 import type { AuthContextValue, SignUpInput } from '@/context/auth-context'
 import type { Profile } from '@/types/profile'
 
 const PROFILE_COLUMNS =
-  'id, username, display_name, avatar_url, banner_url, bio, status, tester_approved, created_at'
+  'id, username, display_name, avatar_url, banner_url, bio, status, tester_approved, rules_accepted_at, rules_version, created_at'
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -126,8 +127,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session?.user && profile && session.user.id === profile.id) {
       rememberAccount(session, profile)
+      if (!profile.rules_accepted_at && consumePendingRulesAccepted(session.user.email)) {
+        void acceptPlatformRules(session.user.id).then(() => readProfile(session.user.id))
+      }
     }
-  }, [session, profile])
+  }, [session, profile, readProfile])
 
   // Token yenilemesinde session nesnesi değişse de callback sabit kalır;
   // yalnızca kullanıcı id'si değiştiğinde yeniden üretilir.

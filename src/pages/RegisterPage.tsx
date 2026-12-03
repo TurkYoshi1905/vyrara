@@ -5,6 +5,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
 import { errorMessage } from '@/lib/error-message'
+import { markPendingRulesAccepted } from '@/lib/rules'
 import { useI18n } from '@/hooks/useI18n'
 import { VERSION_LABEL } from '@/version'
 import '@/styles/auth.css'
@@ -20,12 +21,18 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [rulesAccepted, setRulesAccepted] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!rulesAccepted) {
+      setError('Devam etmek için en az 13 yaşında olduğunu ve Platform Kurallarını kabul etmelisin.')
+      return
+    }
     setError(null)
     setBusy(true)
     try {
+      markPendingRulesAccepted(email)
       const { emailConfirmationRequired } = await signUp({ displayName, username, email, password })
       if (emailConfirmationRequired) {
         navigate(`${AUTH_ROUTES.verify}?email=${encodeURIComponent(email.trim())}`, {
@@ -158,7 +165,27 @@ export function RegisterPage() {
                   </span>
                 </label>
 
-                <button className="btn btn--primary" type="submit" disabled={busy}>
+                <label className="auth-rules-check">
+                  <input
+                    type="checkbox"
+                    checked={rulesAccepted}
+                    onChange={(event) => setRulesAccepted(event.target.checked)}
+                    required
+                  />
+                  <span>
+                    En az 13 yaşındayım;{' '}
+                    <Link to="/rules" target="_blank" rel="noopener noreferrer">
+                      Vyrara Platform Kuralları
+                    </Link>
+                    ’nı okudum ve kabul ediyorum.
+                  </span>
+                </label>
+
+                <button
+                  className="btn btn--primary"
+                  type="submit"
+                  disabled={busy || !rulesAccepted}
+                >
                   {busy ? (
                     <>
                       <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
