@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /dm
+Disallow: /verify-email
+Disallow: /auth/callback
+Disallow: /reset-password
+
+Sitemap: https://vyrara.vercel.app/sitemap.xml

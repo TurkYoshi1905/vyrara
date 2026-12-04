@@ -9,6 +9,23 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.1',
+    date: '2026-12-04',
+    phase: 'release',
+    title: 'SEO, Karşılama sayfası, Klipy GIF, 10 MB medya ve Lightbox',
+    notes: [
+      'Arama motoru optimizasyonu (SEO), Türkçe keywords, Open Graph / Twitter sosyal paylaşım kartı (og-image.svg), JSON-LD, robots.txt, sitemap.xml ve site.webmanifest eklendi.',
+      'Kök rota (/) için hedef kitle, özellikler ve ürün önizlemesini sunan özgün Vyrara Karşılama (Landing) sayfası oluşturuldu.',
+      'Tüm avatarlarda Discord tarzı gerçek durum ikonları (yeşil nokta, sarı ay, kırmızı eksi, gri halka) aktif edildi.',
+      'DM sayfasının sol altındaki dikey DM yazısı kaldırıldı; başlangıç ekranı ortalanıp sadeleştirildi.',
+      'Ayarlar sekmesine kategori başlıkları ve Hakkında bölümüne Sürüm Notları akışı eklendi.',
+      'Klipy API entegrasyonuyla Discord tarzı aranabilir GIF seçici (Klipy rozetiyle) hem kanallara hem DM’lere eklendi.',
+      '10 MB limitli, görselleri otomatik WebP optimize eden resim ve dosya yükleme (chat-media bucket) + 10 MB sınır uyarı modalı eklendi.',
+      'Sohbetteki görsellere ve GIF’lere tıklayınca ekranın ortasını kaplayan yakınlaştırmalı Discord tarzı resim inceleyici (Lightbox) eklendi.',
+      'Supabase Authentication ve Security bildirimleri için 13 adet özgün Vyrara HTML e-posta şablonu hazırlandı.',
+    ],
+  },
+  {
     version: '0.1.0',
     date: '2026-12-03',
     phase: 'release',

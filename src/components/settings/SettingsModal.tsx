@@ -22,6 +22,7 @@ import {
 } from '@/lib/notifications'
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
+import { UPDATE_NOTES } from '@/updates'
 import { APP_VERSION, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
 import type { MemberStatus } from '@/types/workspace'
 
@@ -233,7 +234,24 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
       <div className="settings-layout">
         <nav className="settings-tabs" aria-label="Ayarlar bölümleri">
-          {TABS.map((item) => (
+          <span className="settings-tabs__group">KULLANICI</span>
+          {TABS.slice(0, 2).map((item) => (
+            <button
+              key={item.key}
+              className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
+              type="button"
+              onClick={() => {
+                setTab(item.key)
+                setNotice(null)
+              }}
+              aria-current={tab === item.key ? 'true' : undefined}
+            >
+              <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
+              <span>{t(item.labelKey)}</span>
+            </button>
+          ))}
+          <span className="settings-tabs__group">UYGULAMA</span>
+          {TABS.slice(2).map((item) => (
             <button
               key={item.key}
               className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
@@ -766,7 +784,27 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   <strong>{RELEASE_DATE}</strong>
                 </div>
               </div>
-              <p className="settings-footnote">Vyrara Labs · AGPL-3.0</p>
+
+              <div className="settings-changelog">
+                <h4>Sürüm Notları</h4>
+                <div className="settings-changelog__list">
+                  {UPDATE_NOTES.slice(0, 5).map((entry) => (
+                    <article key={entry.version} className="settings-changelog__card">
+                      <div className="settings-changelog__head">
+                        <strong>v{entry.version}</strong>
+                        <span>{entry.title}</span>
+                        <time>{entry.date}</time>
+                      </div>
+                      <ul>
+                        {entry.notes.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </article>
+                  ))}
+                </div>
+              </div>
+              <p className="settings-footnote">Vyrara · {VERSION_LABEL}</p>
             </section>
           )}
         </div>

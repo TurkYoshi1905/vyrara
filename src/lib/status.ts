@@ -2,9 +2,9 @@ import type { MemberStatus } from '@/types/workspace'
 
 export const STATUS_OPTIONS: Array<{ value: MemberStatus; label: string; icon: string }> = [
   { value: 'online', label: 'Çevrimiçi', icon: 'fa-circle' },
-  { value: 'idle', label: 'Boşta', icon: 'fa-circle-half-stroke' },
+  { value: 'idle', label: 'Boşta', icon: 'fa-moon' },
   { value: 'dnd', label: 'Rahatsız etme', icon: 'fa-circle-minus' },
-  { value: 'invisible', label: 'Görünmez', icon: 'fa-circle' },
+  { value: 'invisible', label: 'Görünmez', icon: 'fa-circle-dot' },
 ]
 
 export function statusLabel(status: MemberStatus): string {

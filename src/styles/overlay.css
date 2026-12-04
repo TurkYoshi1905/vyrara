@@ -2002,6 +2002,128 @@
   text-align: center;
 }
 
+.settings-tabs__group {
+  padding: 10px 10px 4px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+}
+
+.settings-changelog {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.settings-changelog h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+
+.settings-changelog__list {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-changelog__card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.settings-changelog__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-changelog__head strong {
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--accent-acid);
+}
+
+.settings-changelog__head span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-changelog__head time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.settings-changelog__card ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.file-limit__card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 77, 94, 0.36);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 77, 94, 0.08);
+}
+
+.file-limit__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.file-limit__row i {
+  font-size: 20px;
+  color: #ff4d5e;
+}
+
+.file-limit__meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.file-limit__meta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.file-limit__meta small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.file-limit__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.file-limit__bar span {
+  display: block;
+  height: 100%;
+  background: #ff4d5e;
+  border-radius: inherit;
+}
+
 @media (max-width: 768px) {
   .role-studio {
     grid-template-columns: 1fr;

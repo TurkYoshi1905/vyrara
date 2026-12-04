@@ -1,6 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ImageLightbox } from '@/components/app/ImageLightbox'
 import { extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
 import type { LinkPreviewData } from '@/lib/links'
+
+const IMAGE_URL_REGEX = /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i
+const FILE_TOKEN_REGEX = /^\[file:([^|\]]+)\|([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/
+
+function isDirectMediaUrl(url: string): boolean {
+  if (IMAGE_URL_REGEX.test(url)) return true
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname.includes('klipy.com')) return true
+  } catch {
+    return false
+  }
+  return false
+}
+
+function fileIconFor(name: string): string {
+  const lower = name.toLowerCase()
+  if (lower.endsWith('.pdf')) return 'fa-file-pdf'
+  if (/\.(zip|rar|7z|tar|gz)$/.test(lower)) return 'fa-file-zipper'
+  if (/\.(mp4|mov|webm|mkv)$/.test(lower)) return 'fa-file-video'
+  if (/\.(mp3|wav|ogg|flac)$/.test(lower)) return 'fa-file-audio'
+  if (/\.(txt|md|json|ts|tsx|js|css|html|sql)$/.test(lower)) return 'fa-file-code'
+  return 'fa-file-lines'
+}
 
 function LinkPreviewCard({ url }: { url: string }) {
   const [preview, setPreview] = useState<LinkPreviewData | null>(null)
@@ -85,33 +110,83 @@ export function MessageContent({
   content: string
   onMentionClick?: (username: string) => void
 }) {
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
+
+  const trimmed = content.trim()
+  const fileMatch = trimmed.match(FILE_TOKEN_REGEX)
   const segments = useMemo(() => splitMessageLinks(content), [content])
   const urls = useMemo(() => extractUniqueUrls(content), [content])
 
+  if (fileMatch) {
+    const [, fileName, fileSize, fileUrl] = fileMatch
+    return (
+      <div className="message-file-card">
+        <span className="message-file-card__icon">
+          <i className={`fa-solid ${fileIconFor(fileName)}`} aria-hidden="true" />
+        </span>
+        <div className="message-file-card__meta">
+          <strong>{fileName}</strong>
+          <small>{fileSize}</small>
+        </div>
+        <a
+          className="btn btn--ghost message-file-card__dl"
+          href={fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          download={fileName}
+        >
+          <i className="fa-solid fa-download" aria-hidden="true" /> İndir
+        </a>
+      </div>
+    )
+  }
+
+  const mediaUrls = urls.filter(isDirectMediaUrl)
+  const linkPreviewUrls = urls.filter((url) => !isDirectMediaUrl(url))
+  const isOnlySingleMedia = mediaUrls.length === 1 && trimmed === mediaUrls[0]
+
   return (
     <>
-      <p>
-        {segments.map((segment, index) =>
-          segment.type === 'link' ? (
-            <a
-              key={`${segment.url}-${index}`}
-              className="message-link"
-              href={segment.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {segment.label}
-            </a>
-          ) : (
-            <span key={index}>
-              {renderTextWithMentions(segment.value, String(index), onMentionClick)}
-            </span>
-          ),
-        )}
-      </p>
-      {urls.map((url) => (
+      {!isOnlySingleMedia && (
+        <p>
+          {segments.map((segment, index) =>
+            segment.type === 'link' ? (
+              <a
+                key={`${segment.url}-${index}`}
+                className="message-link"
+                href={segment.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {segment.label}
+              </a>
+            ) : (
+              <span key={index}>
+                {renderTextWithMentions(segment.value, String(index), onMentionClick)}
+              </span>
+            ),
+          )}
+        </p>
+      )}
+
+      {mediaUrls.map((url) => (
+        <button
+          key={url}
+          type="button"
+          className="message-media-btn"
+          title="Görseli büyüt"
+          aria-label="Görseli büyüt"
+          onClick={() => setLightboxSrc(url)}
+        >
+          <img className="message-media-img" src={url} alt="Sohbet görseli" loading="lazy" />
+        </button>
+      ))}
+
+      {linkPreviewUrls.map((url) => (
         <LinkPreviewCard key={url} url={url} />
       ))}
+
+      <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
     </>
   )
 }

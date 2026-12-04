@@ -10,7 +10,6 @@ interface ServerRailProps {
   onHome: () => void
   layout?: 'vertical' | 'horizontal'
   homeActive?: boolean
-  showDmLabel?: boolean
 }
 
 export function ServerRail({
@@ -21,7 +20,6 @@ export function ServerRail({
   onHome,
   layout = 'vertical',
   homeActive = false,
-  showDmLabel = false,
 }: ServerRailProps) {
   const { t } = useI18n()
   const homeLabel = homeActive ? t('dm.title') : t('dm.serverHome')
@@ -70,12 +68,6 @@ export function ServerRail({
       >
         <i className="fa-solid fa-plus" aria-hidden="true" />
       </button>
-
-      {showDmLabel && (
-        <span className="server-rail__dm-label" aria-hidden="true">
-          DM
-        </span>
-      )}
     </nav>
   )
 }

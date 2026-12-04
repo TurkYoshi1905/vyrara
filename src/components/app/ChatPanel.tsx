@@ -5,11 +5,19 @@ import { Avatar } from '@/components/ui/Avatar'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
+import { FileLimitModal } from '@/components/app/FileLimitModal'
+import type { FileLimitInfo } from '@/components/app/FileLimitModal'
+import { GifPicker } from '@/components/app/GifPicker'
 import { MentionPicker } from '@/components/app/MentionPicker'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
 import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
 import { MessageContent } from '@/components/app/MessageContent'
 import { NotificationBell } from '@/components/app/NotificationBell'
+import {
+  FileTooLargeError,
+  formatAttachmentMessage,
+  uploadChatAttachment,
+} from '@/lib/chat-upload'
 import { errorMessage } from '@/lib/error-message'
 import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
 import {
@@ -60,6 +68,9 @@ export function ChatPanel({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [gifOpen, setGifOpen] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [fileLimitInfo, setFileLimitInfo] = useState<FileLimitInfo | null>(null)
   const [live, setLive] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
@@ -69,6 +80,7 @@ export function ChatPanel({
   const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
   const { t } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const longPressTimerRef = useRef<number | null>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
@@ -152,6 +164,41 @@ export function ChatPanel({
 
   function insertMention(username: string) {
     setDraft((current) => current.replace(/(^|\s)@[a-z0-9_]*$/i, `$1@${username} `))
+  }
+
+  async function handleSendDirect(content: string) {
+    if (!channel || !currentUserId || !content.trim() || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const message = await sendMessage(channel.id, currentUserId, content)
+      setMessages((current) =>
+        current.some((item) => item.id === message.id) ? current : [...current, message],
+      )
+    } catch (cause) {
+      setError(errorMessage(cause, 'Mesaj gönderilemedi.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUploadFile(file: File | null | undefined) {
+    if (!file || !channel || !currentUserId || uploading) return
+    setUploading(true)
+    setError(null)
+    try {
+      const uploaded = await uploadChatAttachment(currentUserId, file)
+      await handleSendDirect(formatAttachmentMessage(uploaded))
+    } catch (cause) {
+      if (cause instanceof FileTooLargeError) {
+        setFileLimitInfo({ fileName: cause.fileName, fileSize: cause.fileSize })
+      } else {
+        setError(errorMessage(cause, 'Dosya yüklenemedi.'))
+      }
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -487,15 +534,52 @@ export function ChatPanel({
           candidates={members}
           onSelect={insertMention}
         />
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="visually-hidden"
+          onChange={(event) => void handleUploadFile(event.target.files?.[0])}
+        />
+        <button
+          className="composer__tool"
+          type="button"
+          title="Resim veya dosya yükle (Maks. 10 MB)"
+          aria-label="Resim veya dosya yükle"
+          disabled={!configured || !channel || isVoice || uploading}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <i
+            className={uploading ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-paperclip'}
+            aria-hidden="true"
+          />
+        </button>
         <button
           className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
           type="button"
           title="Emoji seç"
           aria-label="Emoji seç"
           aria-expanded={pickerOpen}
-          onClick={() => setPickerOpen((open) => !open)}
+          onClick={() => {
+            setGifOpen(false)
+            setPickerOpen((open) => !open)
+          }}
         >
           <i className="fa-regular fa-face-smile" aria-hidden="true" />
+        </button>
+        <button
+          className={`composer__tool composer__gif-btn ${gifOpen ? 'is-active' : ''}`}
+          type="button"
+          title="Klipy GIF gönder"
+          aria-label="GIF seç"
+          aria-expanded={gifOpen}
+          disabled={!configured || !channel || isVoice}
+          onClick={() => {
+            setPickerOpen(false)
+            setGifOpen((open) => !open)
+          }}
+        >
+          <i className="fa-solid fa-film" aria-hidden="true" />
+          <span>GIF</span>
         </button>
         <input
           className="composer__input"
@@ -503,6 +587,13 @@ export function ChatPanel({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
+          onPaste={(event) => {
+            const file = event.clipboardData?.files?.[0]
+            if (file) {
+              event.preventDefault()
+              void handleUploadFile(file)
+            }
+          }}
           placeholder={configured && channel ? `${t('chat.placeholder')}...` : t('chat.connecting')}
           aria-label="Mesaj"
           disabled={!configured || !channel || isVoice}
@@ -530,6 +621,13 @@ export function ChatPanel({
               setPickerOpen(false)
             }}
             onClose={() => setPickerOpen(false)}
+          />
+        )}
+
+        {gifOpen && (
+          <GifPicker
+            onSelect={(gifUrl) => void handleSendDirect(gifUrl)}
+            onClose={() => setGifOpen(false)}
           />
         )}
       </div>
@@ -560,6 +658,8 @@ export function ChatPanel({
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
       />
+
+      <FileLimitModal info={fileLimitInfo} onClose={() => setFileLimitInfo(null)} />
     </section>
   )
 }

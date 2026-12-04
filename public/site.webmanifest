@@ -1,0 +1,17 @@
+{
+  "name": "Vyrara",
+  "short_name": "Vyrara",
+  "description": "Gerçek zamanlı topluluk ve sohbet platformu.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0E12",
+  "theme_color": "#0B0E12",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

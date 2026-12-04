@@ -4,6 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
+import { FileLimitModal } from '@/components/app/FileLimitModal'
+import type { FileLimitInfo } from '@/components/app/FileLimitModal'
+import { GifPicker } from '@/components/app/GifPicker'
 import { MentionPicker } from '@/components/app/MentionPicker'
 import { NotificationBell } from '@/components/app/NotificationBell'
 import { ProfileModal } from '@/components/app/ProfileModal'
@@ -21,6 +24,11 @@ import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { useI18n } from '@/hooks/useI18n'
+import {
+  FileTooLargeError,
+  formatAttachmentMessage,
+  uploadChatAttachment,
+} from '@/lib/chat-upload'
 import { errorMessage } from '@/lib/error-message'
 import { formatMessageClock, formatMessageDateTime } from '@/lib/format'
 import {
@@ -71,6 +79,9 @@ export function DirectMessagesPage() {
   const [messages, setMessages] = useState<DmMessage[]>([])
   const [draft, setDraft] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [gifOpen, setGifOpen] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [fileLimitInfo, setFileLimitInfo] = useState<FileLimitInfo | null>(null)
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
@@ -79,6 +90,7 @@ export function DirectMessagesPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const longPressTimerRef = useRef<number | null>(null)
 
   const loadServers = useCallback(async () => {
@@ -352,9 +364,42 @@ export function DirectMessagesPage() {
     setDraft((current) => current.replace(/(^|\s)@[a-z0-9_]*$/i, `$1@${handle} `))
   }
 
+  async function handleSendDirect(content: string) {
+    if (!dmId || !user || !content.trim() || busy) return
+    setBusy(true)
+    try {
+      const message = await sendDmMessage(dmId, user.id, content)
+      setMessages((current) =>
+        current.some((item) => item.id === message.id) ? current : [...current, message],
+      )
+    } catch (cause) {
+      setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorSend')) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUploadFile(file: File | null | undefined) {
+    if (!file || !dmId || !user || uploading) return
+    setUploading(true)
+    try {
+      const uploaded = await uploadChatAttachment(user.id, file)
+      await handleSendDirect(formatAttachmentMessage(uploaded))
+    } catch (cause) {
+      if (cause instanceof FileTooLargeError) {
+        setFileLimitInfo({ fileName: cause.fileName, fileSize: cause.fileSize })
+      } else {
+        setNotice({ kind: 'error', text: errorMessage(cause, 'Dosya yüklenemedi.') })
+      }
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
   return (
     <div className="dm-page" data-view={mobileView}>
-      <ServerRail {...railProps} showDmLabel />
+      <ServerRail {...railProps} />
 
       <div className="dm-mobile-rail">
         <ServerRail {...railProps} layout="horizontal" />
@@ -806,52 +851,104 @@ export function DirectMessagesPage() {
           )}
         </div>
 
-        <div className="composer">
-          <MentionPicker
-            query={mentionQuery}
-            candidates={dmMentionCandidates}
-            onSelect={insertMention}
-          />
-          <button
-            className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
-            type="button"
-            title={t('dm.emoji')}
-            aria-label={t('dm.emoji')}
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((open) => !open)}
-          >
-            <i className="fa-regular fa-face-smile" aria-hidden="true" />
-          </button>
-          <input
-            className="composer__input"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={active ? `${t('dm.placeholder')}...` : t('dm.title')}
-            aria-label={t('dm.messageLabel')}
-            disabled={!dmId}
-            maxLength={4000}
-          />
-          <button
-            className="composer__send"
-            type="button"
-            title={t('chat.send')}
-            aria-label={t('chat.send')}
-            disabled={!dmId || !draft.trim() || busy}
-            onClick={() => void handleSend()}
-          >
-            <i className="fa-solid fa-paper-plane" aria-hidden="true" />
-          </button>
-          {pickerOpen && (
-            <EmojiPicker
-              onSelect={(emoji) => {
-                setDraft((current) => current + emoji)
-                setPickerOpen(false)
-              }}
-              onClose={() => setPickerOpen(false)}
+        {active && (
+          <div className="composer">
+            <MentionPicker
+              query={mentionQuery}
+              candidates={dmMentionCandidates}
+              onSelect={insertMention}
             />
-          )}
-        </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="visually-hidden"
+              onChange={(event) => void handleUploadFile(event.target.files?.[0])}
+            />
+            <button
+              className="composer__tool"
+              type="button"
+              title="Resim veya dosya yükle (Maks. 10 MB)"
+              aria-label="Resim veya dosya yükle"
+              disabled={!dmId || uploading}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <i
+                className={uploading ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-paperclip'}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
+              type="button"
+              title={t('dm.emoji')}
+              aria-label={t('dm.emoji')}
+              aria-expanded={pickerOpen}
+              onClick={() => {
+                setGifOpen(false)
+                setPickerOpen((open) => !open)
+              }}
+            >
+              <i className="fa-regular fa-face-smile" aria-hidden="true" />
+            </button>
+            <button
+              className={`composer__tool composer__gif-btn ${gifOpen ? 'is-active' : ''}`}
+              type="button"
+              title="Klipy GIF gönder"
+              aria-label="GIF seç"
+              aria-expanded={gifOpen}
+              disabled={!dmId}
+              onClick={() => {
+                setPickerOpen(false)
+                setGifOpen((open) => !open)
+              }}
+            >
+              <i className="fa-solid fa-film" aria-hidden="true" />
+              <span>GIF</span>
+            </button>
+            <input
+              className="composer__input"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={handleKeyDown}
+              onPaste={(event) => {
+                const file = event.clipboardData?.files?.[0]
+                if (file) {
+                  event.preventDefault()
+                  void handleUploadFile(file)
+                }
+              }}
+              placeholder={`${t('dm.placeholder')}...`}
+              aria-label={t('dm.messageLabel')}
+              disabled={!dmId}
+              maxLength={4000}
+            />
+            <button
+              className="composer__send"
+              type="button"
+              title={t('chat.send')}
+              aria-label={t('chat.send')}
+              disabled={!dmId || !draft.trim() || busy}
+              onClick={() => void handleSend()}
+            >
+              <i className="fa-solid fa-paper-plane" aria-hidden="true" />
+            </button>
+            {pickerOpen && (
+              <EmojiPicker
+                onSelect={(emoji) => {
+                  setDraft((current) => current + emoji)
+                  setPickerOpen(false)
+                }}
+                onClose={() => setPickerOpen(false)}
+              />
+            )}
+            {gifOpen && (
+              <GifPicker
+                onSelect={(gifUrl) => void handleSendDirect(gifUrl)}
+                onClose={() => setGifOpen(false)}
+              />
+            )}
+          </div>
+        )}
       </section>
 
       <CreateServerModal
@@ -898,6 +995,7 @@ export function DirectMessagesPage() {
         }}
       />
       <RulesConsentModal />
+      <FileLimitModal info={fileLimitInfo} onClose={() => setFileLimitInfo(null)} />
     </div>
   )
 }

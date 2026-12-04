@@ -15,7 +15,7 @@ interface MemberListProps {
 
 const GROUP_KEYS = ['online', 'idle', 'dnd', 'invisible'] as const
 type GroupKey = (typeof GROUP_KEYS)[number]
-type GroupIcon = 'fa-circle' | 'fa-circle-half-stroke' | 'fa-circle-minus'
+type GroupIcon = 'fa-circle' | 'fa-moon' | 'fa-circle-minus' | 'fa-circle-dot'
 
 const GROUP_LABEL_KEYS: Record<GroupKey, TranslationKey> = {
   online: 'status.groupOnline',
@@ -26,9 +26,9 @@ const GROUP_LABEL_KEYS: Record<GroupKey, TranslationKey> = {
 
 const GROUP_ICONS: Record<GroupKey, GroupIcon> = {
   online: 'fa-circle',
-  idle: 'fa-circle-half-stroke',
+  idle: 'fa-moon',
   dnd: 'fa-circle-minus',
-  invisible: 'fa-circle',
+  invisible: 'fa-circle-dot',
 }
 
 function groupOf(status: MemberStatus): GroupKey {

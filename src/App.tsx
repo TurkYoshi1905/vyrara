@@ -1,7 +1,8 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
 import { initPreferences } from '@/lib/preferences'
 import { GuestOnly, RequireVerified } from '@/routes/guards'
+import { LandingPage } from '@/pages/LandingPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage'
@@ -21,7 +22,7 @@ initPreferences()
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to={AUTH_ROUTES.app} replace />} />
+      <Route path="/" element={<LandingPage />} />
 
       <Route element={<GuestOnly />}>
         <Route path={AUTH_ROUTES.login} element={<LoginPage />} />
