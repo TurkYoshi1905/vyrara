@@ -56,6 +56,8 @@ export function Avatar({
   showStatus = false,
   className,
 }: AvatarProps) {
+  const badgeSize = size >= 64 ? 22 : size >= 40 ? 16 : 15
+
   return (
     <span
       className={`avatar avatar--${shape}${showStatus ? ' avatar--status' : ''} ${className ?? ''}`}
@@ -69,7 +71,11 @@ export function Avatar({
         </span>
       )}
       {showStatus && status && (
-        <span className={`avatar__status avatar__status--icon status-${status}`} aria-hidden="true">
+        <span
+          className={`avatar__status avatar__status--icon status-${status}`}
+          style={{ width: badgeSize, height: badgeSize }}
+          aria-hidden="true"
+        >
           <StatusBadgeSvg status={status} />
         </span>
       )}

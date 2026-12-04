@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
@@ -23,7 +24,7 @@ import {
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
 import { UPDATE_NOTES } from '@/updates'
-import { APP_VERSION, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
+import { APP_VERSION, FOUNDED_DATE, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
 import type { MemberStatus } from '@/types/workspace'
 
 type TabKey = 'account' | 'profile' | 'appearance' | 'security' | 'about'
@@ -42,6 +43,7 @@ interface SettingsModalProps {
 }
 
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
+  const navigate = useNavigate()
   const { profile, user, configured, refreshProfile, signOut } = useAuth()
   const { t, language, setLanguage } = useI18n()
   const [tab, setTab] = useState<TabKey>('account')
@@ -783,12 +785,29 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   <span>Yayın tarihi</span>
                   <strong>{RELEASE_DATE}</strong>
                 </div>
+                <div className="settings-row">
+                  <span>Kuruluş tarihi</span>
+                  <strong>{FOUNDED_DATE}</strong>
+                </div>
               </div>
 
               <div className="settings-changelog">
-                <h4>Sürüm Notları</h4>
+                <div className="settings-changelog__top">
+                  <h4>Sürüm Notları</h4>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => {
+                      onClose()
+                      navigate('/changelog')
+                    }}
+                  >
+                    <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" /> Bütün Sürüm
+                    Geçmişine Git
+                  </button>
+                </div>
                 <div className="settings-changelog__list">
-                  {UPDATE_NOTES.slice(0, 5).map((entry) => (
+                  {UPDATE_NOTES.slice(0, 3).map((entry) => (
                     <article key={entry.version} className="settings-changelog__card">
                       <div className="settings-changelog__head">
                         <strong>v{entry.version}</strong>

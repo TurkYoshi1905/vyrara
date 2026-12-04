@@ -1,0 +1,340 @@
+/* ---------- Sürüm Geçmişi Sayfası (/changelog) ---------- */
+
+.changelog-page {
+  min-height: 100dvh;
+  padding: 36px 20px 64px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.changelog-shell {
+  display: grid;
+  gap: 20px;
+  width: min(920px, 100%);
+  margin: 0 auto;
+}
+
+.changelog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.changelog-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.changelog-header h1 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.changelog-intro {
+  display: grid;
+  gap: 14px;
+}
+
+.changelog-intro p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+  max-width: 68ch;
+}
+
+.changelog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.changelog-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.changelog-meta strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.changelog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.changelog-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+}
+
+.changelog-search > i {
+  position: absolute;
+  left: 13px;
+  color: var(--text-muted);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.changelog-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 36px 0 38px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.changelog-search input:focus {
+  border-color: var(--accent-electric);
+}
+
+.changelog-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.changelog-search__clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.changelog-search__clear:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.changelog-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.changelog-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.changelog-filter small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.changelog-filter:hover {
+  color: var(--text-primary);
+}
+
+.changelog-filter.is-active {
+  background: var(--accent-electric);
+  color: #ffffff;
+}
+
+.changelog-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.changelog-list {
+  display: grid;
+  gap: 14px;
+}
+
+.changelog-card {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.changelog-card__rail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.changelog-card__version {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.changelog-card__phase {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.changelog-card__phase.is-release {
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--accent-electric);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.changelog-card__phase.is-beta {
+  background: rgba(163, 230, 53, 0.12);
+  color: var(--accent-acid);
+  border: 1px solid rgba(163, 230, 53, 0.28);
+}
+
+.changelog-card__latest {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.32);
+  color: #4ade80;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.changelog-card__date {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.changelog-card__body h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.changelog-card__body ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.changelog-card__body li {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.changelog-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 44px 20px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  text-align: center;
+}
+
+.changelog-empty i {
+  font-size: 24px;
+  color: var(--text-muted);
+}
+
+.changelog-empty h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.changelog-empty p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.changelog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.changelog-footer strong {
+  color: var(--text-primary);
+}
+
+.changelog-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.changelog-footer__links a {
+  color: var(--accent-electric);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.changelog-footer__links a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .changelog-card {
+    padding: 16px;
+  }
+
+  .changelog-card__date {
+    margin-left: 0;
+    width: 100%;
+  }
+}

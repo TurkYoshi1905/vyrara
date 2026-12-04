@@ -113,7 +113,10 @@ export function UserProfileModal({
             size={80}
           />
           <span className={`user-profile__status status-${member.status}`}>
-            <span className="user-profile__status-dot" aria-hidden="true" />
+            <i
+              className={`fa-solid ${status?.icon ?? 'fa-circle'} user-profile__status-icon`}
+              aria-hidden="true"
+            />
             <span>{status?.label ?? 'Çevrimiçi'}</span>
           </span>
         </div>

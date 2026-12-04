@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
-import { VERSION_LABEL } from '@/version'
+import { FOUNDED_DATE, VERSION_LABEL } from '@/version'
 import '@/styles/landing.css'
 
 const AUDIENCES = [
@@ -245,10 +245,12 @@ export function LandingPage() {
           <div className="landing-footer__brand">
             <BrandMark size={24} />
             <span>
-              Vyrara · <strong>{VERSION_LABEL}</strong> · Where the energy gathers.
+              Vyrara · <strong>{VERSION_LABEL}</strong> · Kuruluş: {FOUNDED_DATE} · Where the energy
+              gathers.
             </span>
           </div>
           <div className="landing-footer__links">
+            <Link to="/changelog">Sürüm Geçmişi</Link>
             <Link to="/rules">Platform Kuralları</Link>
             <Link to="/login">Giriş Yap</Link>
             <Link to="/register">Kayıt Ol</Link>

@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
+import { FriendListSkeleton, MessageListSkeleton } from '@/components/ui/Skeleton'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
 import { FileLimitModal } from '@/components/app/FileLimitModal'
 import type { FileLimitInfo } from '@/components/app/FileLimitModal'
@@ -67,6 +68,8 @@ export function DirectMessagesPage() {
   const [profileTarget, setProfileTarget] = useState<FriendView | null>(null)
   const [listFilter, setListFilter] = useState<'all' | 'online' | 'requests'>('all')
   const [friends, setFriends] = useState<FriendView[]>([])
+  const [loadingFriends, setLoadingFriends] = useState(true)
+  const [loadingDm, setLoadingDm] = useState(false)
   const [requests, setRequests] = useState<RequestView[]>([])
   const [query, setQuery] = useState('')
   const [username, setUsername] = useState('')
@@ -146,9 +149,12 @@ export function DirectMessagesPage() {
 
   useEffect(() => {
     if (!user) return
-    void refresh().catch((cause) =>
-      setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorFriends')) }),
-    )
+    setLoadingFriends(true)
+    void refresh()
+      .catch((cause) =>
+        setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorFriends')) }),
+      )
+      .finally(() => setLoadingFriends(false))
   }, [user, refresh, t])
 
   useEffect(() => {
@@ -157,12 +163,14 @@ export function DirectMessagesPage() {
     let unsubscribe: (() => void) | undefined
     setDmId(null)
     setMessages([])
+    setLoadingDm(true)
     void ensureDmChannel(user.id, active.id)
       .then(async (id) => {
         const rows = await loadDmMessages(id)
         if (!alive) return
         setDmId(id)
         setMessages(rows)
+        setLoadingDm(false)
         unsubscribe = subscribeDmMessages(id, {
           onInsert: (message) => {
             if (!alive) return
@@ -186,7 +194,10 @@ export function DirectMessagesPage() {
           unsubscribe = undefined
         }
       })
-      .catch((cause) => setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorOpen')) }))
+      .catch((cause) => {
+        setLoadingDm(false)
+        setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorOpen')) })
+      })
     return () => {
       alive = false
       unsubscribe?.()
@@ -503,7 +514,9 @@ export function DirectMessagesPage() {
         </div>
 
         <div className="dm-page__list">
-          {listFilter !== 'requests' && (
+          {loadingFriends ? (
+            <FriendListSkeleton />
+          ) : listFilter !== 'requests' && (
             <>
               <h3 className="dm-list__section-title">
                 {listFilter === 'online' ? 'Çevrimiçi arkadaşlar' : t('friends.title')}{' '}
@@ -693,6 +706,8 @@ export function DirectMessagesPage() {
                 </button>
               </div>
             </div>
+          ) : loadingDm ? (
+            <MessageListSkeleton />
           ) : (
             <>
               {messages.length === 0 && !dmId && (

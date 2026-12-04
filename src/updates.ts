@@ -9,6 +9,20 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.2',
+    date: '2026-12-04',
+    phase: 'release',
+    title: 'Tam ekran blur Lightbox, Sürüm Geçmişi sayfası, üye arama ve skeleton yükleme',
+    notes: [
+      'Resim inceleyici (Lightbox) portal ile tam ekran kaplayacak şekilde yenilendi; arka plan yumuşak blur efektine geçti ve tüm kontrol butonları üst çubuğa taşındı.',
+      'Avatarlardaki Discord tarzı durum ikonları (yeşil nokta, sarı ay, kırmızı eksi, gri halka) büyütülüp keskinleştirildi; profil kartındaki durum rozetine de gerçek ikonlar eklendi.',
+      'Sunucu Ayarları → Üyeler sekmesinde ad ile @kullaniciadi’nın birleşik görünme hatası giderildi ve ad, kullanıcı adı veya role göre anlık Üye Aratma çubuğu eklendi.',
+      'Kanallar ve Direkt Mesajlar için özgün, sakin skeleton yükleme (shimmer) ekranları eklendi.',
+      'Tüm sürümlerin aranabildiği ve Kararlı / Beta olarak filtrelenebildiği bağımsız Sürüm Geçmişi (/changelog) sayfası oluşturuldu; Ayarlar → Hakkında sekmesine “Bütün Sürüm Geçmişine Git” bağlantısı eklendi.',
+      'Uygulamanın kuruluş tarihi (28 Kasım 2026) Ayarlar, Karşılama, Sürüm Geçmişi ve Platform Kuralları sayfalarına eklendi.',
+    ],
+  },
+  {
     version: '0.1.1',
     date: '2026-12-04',
     phase: 'release',

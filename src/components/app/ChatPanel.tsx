@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
+import { MessageListSkeleton } from '@/components/ui/Skeleton'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
@@ -64,6 +65,7 @@ export function ChatPanel({
   configured,
 }: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [loadingMessages, setLoadingMessages] = useState(false)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -97,9 +99,14 @@ export function ChatPanel({
     if (!channelId) return
 
     let active = true
-    void loadMessages(channelId).then((rows) => {
-      if (active) setMessages(rows)
-    })
+    setLoadingMessages(true)
+    void loadMessages(channelId)
+      .then((rows) => {
+        if (active) setMessages(rows)
+      })
+      .finally(() => {
+        if (active) setLoadingMessages(false)
+      })
 
     const unsubscribe = subscribeToMessages(channelId, {
       onInsert: (message) => {
@@ -333,7 +340,9 @@ export function ChatPanel({
 
         {channel && (
           <div className="message-list" aria-live="polite">
-            {messages.length === 0 ? (
+            {loadingMessages ? (
+              <MessageListSkeleton />
+            ) : messages.length === 0 ? (
               <div className="message-empty">
                 <BrandMark size={42} />
                 <span>

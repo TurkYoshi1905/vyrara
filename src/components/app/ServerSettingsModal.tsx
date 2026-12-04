@@ -119,6 +119,7 @@ export function ServerSettingsModal({
   const [description, setDescription] = useState(server?.description ?? '')
   const [iconUrl, setIconUrl] = useState(server?.icon_url ?? '')
   const [members, setMembers] = useState<ServerMemberView[]>([])
+  const [memberQuery, setMemberQuery] = useState('')
   const [roles, setRoles] = useState<CustomRole[]>([])
   const [memberRoles, setMemberRoles] = useState<ServerMemberRole[]>([])
   const [newName, setNewName] = useState('')
@@ -569,15 +570,61 @@ export function ServerSettingsModal({
             </section>
           )}
 
-          {tab === 'members' && (
-            <section className="settings-section">
-              <h3>Üyeler ({members.length})</h3>
-              <p className="settings-lead">
-                Üyelerin yetkisini yönetebilir, özel rol verebilir veya tek tıkla geri alabilirsin.
-              </p>
+          {tab === 'members' && (() => {
+            const q = memberQuery.trim().toLocaleLowerCase('tr')
+            const filteredMembers = q
+              ? members.filter((member) => {
+                  const assignedIds = new Set(
+                    memberRoles
+                      .filter((row) => row.user_id === member.user_id)
+                      .map((row) => row.role_id),
+                  )
+                  const assignedNames = roles
+                    .filter((role) => assignedIds.has(role.id))
+                    .map((role) => role.name.toLocaleLowerCase('tr'))
+                  return (
+                    member.display_name.toLocaleLowerCase('tr').includes(q) ||
+                    member.username.toLocaleLowerCase('tr').includes(q) ||
+                    member.role.toLocaleLowerCase('tr').includes(q) ||
+                    assignedNames.some((roleName) => roleName.includes(q))
+                  )
+                })
+              : members
 
-              <div className="settings-member-list">
-                {members.map((member) => {
+            return (
+              <section className="settings-section">
+                <h3>
+                  Üyeler ({filteredMembers.length}
+                  {q ? ` / ${members.length}` : ''})
+                </h3>
+                <p className="settings-lead">
+                  Üyelerin yetkisini yönetebilir, özel rol verebilir veya tek tıkla geri
+                  alabilirsin.
+                </p>
+
+                <label className="settings-member-search">
+                  <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={memberQuery}
+                    onChange={(event) => setMemberQuery(event.target.value)}
+                    placeholder="Üye ara (ad, @kullaniciadi veya rol)..."
+                    aria-label="Sunucu üyelerinde ara"
+                  />
+                  {memberQuery && (
+                    <button
+                      type="button"
+                      className="member-search__clear"
+                      aria-label="Aramayı temizle"
+                      onClick={() => setMemberQuery('')}
+                    >
+                      <i className="fa-solid fa-xmark" aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+
+                <div className="settings-member-list">
+                  {filteredMembers.map((member) => {
                   const assignedIds = new Set(
                     memberRoles
                       .filter((row) => row.user_id === member.user_id)
@@ -701,9 +748,13 @@ export function ServerSettingsModal({
                     </div>
                   )
                 })}
-              </div>
-            </section>
-          )}
+                  {filteredMembers.length === 0 && (
+                    <p className="settings-footnote">Aramayla eşleşen üye bulunamadı.</p>
+                  )}
+                </div>
+              </section>
+            )
+          })()}
 
           {tab === 'roles' && (
             <section className="settings-section">

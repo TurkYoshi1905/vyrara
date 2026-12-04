@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { markRulesVisited, RULES_VERSION } from '@/lib/rules'
-import { VERSION_LABEL } from '@/version'
+import { FOUNDED_DATE, VERSION_LABEL } from '@/version'
 import '@/styles/auth.css'
 
 const RULE_SECTIONS = [
@@ -89,9 +89,11 @@ export function RulesPage() {
 
         <footer className="rules-footer">
           <span>
-            Yürürlük sürümü: <strong>{RULES_VERSION}</strong> · {VERSION_LABEL}
+            Yürürlük sürümü: <strong>{RULES_VERSION}</strong> · {VERSION_LABEL} · Kuruluş:{' '}
+            <strong>{FOUNDED_DATE}</strong>
           </span>
           <div className="rules-footer__links">
+            <Link to="/changelog">Sürüm geçmişi</Link>
             <Link to="/login">Giriş yap</Link>
             <Link to="/register">Kayıt ol</Link>
             <Link to="/app">Uygulamaya geç</Link>

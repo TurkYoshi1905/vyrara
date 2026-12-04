@@ -1285,11 +1285,10 @@
   font-weight: 600;
 }
 
-.user-profile__status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--status-color, var(--status-online));
+.user-profile__status-dot,
+.user-profile__status-icon {
+  color: var(--status-color, var(--status-online));
+  font-size: 11px;
   flex: 0 0 auto;
 }
 
@@ -1624,9 +1623,64 @@
 }
 
 .settings-member-card .settings-member-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+.settings-member-row__names {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.25;
+}
+
+.settings-member-row__names strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-member-row__names small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.settings-member-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+}
+
+.settings-member-search:focus-within {
+  border-color: var(--accent-electric);
+  box-shadow: 0 0 0 3px var(--accent-electric-soft);
+}
+
+.settings-member-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
 }
 
 .member-roles-strip {
@@ -2836,6 +2890,18 @@
   .dm-message {
     max-width: 100%;
   }
+}
+
+.settings-changelog__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.settings-changelog__top h4 {
+  margin: 0;
 }
 
 /* ---------- Açık tema: modal ince ayarları ---------- */
