@@ -1,8 +1,10 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type {
+  AuditLogCategory,
   ChannelDraft,
   CustomRole,
   RolePermission,
+  ServerAuditLogEntry,
   ServerMemberRole,
   ServerMemberView,
 } from '@/types/server-settings'
@@ -292,4 +294,89 @@ export async function revokeRoleFromMember(
     .eq('user_id', userId)
     .eq('role_id', roleId)
   if (error) throw error
+}
+
+export async function reorderServerRoles(orderedIds: string[]): Promise<void> {
+  requireConfigured()
+  await Promise.all(
+    orderedIds.map(async (id, index) => {
+      const { error } = await supabase
+        .from('server_roles')
+        .update({ position: index })
+        .eq('id', id)
+      if (error) throw error
+    }),
+  )
+}
+
+export async function recordAuditLog(input: {
+  serverId: string
+  actorId: string | null | undefined
+  action: string
+  category: AuditLogCategory
+  targetLabel: string
+  details?: Record<string, unknown>
+}): Promise<void> {
+  if (!isSupabaseConfigured || !input.actorId) return
+  try {
+    await supabase.from('server_audit_logs').insert({
+      server_id: input.serverId,
+      actor_id: input.actorId,
+      action: input.action,
+      category: input.category,
+      target_label: input.targetLabel,
+      details: input.details ?? {},
+    })
+  } catch {
+    // Denetim kaydı yazılamasa bile ana işlem kesintiye uğramaz.
+  }
+}
+
+export async function loadServerAuditLogs(
+  serverId: string,
+  limit = 80,
+): Promise<ServerAuditLogEntry[]> {
+  requireConfigured()
+  const { data, error } = await supabase
+    .from('server_audit_logs')
+    .select(
+      'id, server_id, actor_id, action, category, target_label, details, created_at, actor:profiles(display_name, username, avatar_url)',
+    )
+    .eq('server_id', serverId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) throw error
+
+  type RawRow = {
+    id: string
+    server_id: string
+    actor_id: string | null
+    action: string
+    category: AuditLogCategory
+    target_label: string
+    details: Record<string, unknown> | null
+    created_at: string
+    actor:
+      | { display_name?: string; username?: string; avatar_url?: string | null }
+      | Array<{ display_name?: string; username?: string; avatar_url?: string | null }>
+      | null
+  }
+
+  return ((data ?? []) as RawRow[]).map((row) => {
+    const actorObj = Array.isArray(row.actor) ? row.actor[0] : row.actor
+    return {
+      id: row.id,
+      server_id: row.server_id,
+      actor_id: row.actor_id,
+      actor_name: actorObj?.display_name || 'Bilinmeyen üye',
+      actor_username: actorObj?.username || null,
+      actor_avatar: actorObj?.avatar_url ?? null,
+      action: row.action,
+      category: row.category,
+      target_label: row.target_label,
+      details: row.details ?? {},
+      created_at: row.created_at,
+    }
+  })
 }

@@ -7,6 +7,7 @@ export type RolePermission =
   | 'manage_server'
   | 'manage_channels'
   | 'manage_roles'
+  | 'view_audit_log'
   | 'create_invites'
   | 'kick_members'
   | 'send_messages'
@@ -42,4 +43,20 @@ export interface ChannelDraft {
   name: string
   topic: string | null
   kind: 'text' | 'voice'
+}
+
+export type AuditLogCategory = 'server' | 'channel' | 'role' | 'member'
+
+export interface ServerAuditLogEntry {
+  id: string
+  server_id: string
+  actor_id: string | null
+  actor_name: string
+  actor_username: string | null
+  actor_avatar: string | null
+  action: string
+  category: AuditLogCategory
+  target_label: string
+  details: Record<string, unknown>
+  created_at: string
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AuditLogPanel } from '@/components/app/AuditLogPanel'
 import { Avatar } from '@/components/ui/Avatar'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Overlay } from '@/components/ui/Overlay'
@@ -15,8 +16,10 @@ import {
   loadServerMemberRoles,
   loadServerMembers,
   loadServerRoles,
+  recordAuditLog,
   removeMember,
   reorderChannels,
+  reorderServerRoles,
   revokeRoleFromMember,
   updateCategory,
   updateChannel,
@@ -32,13 +35,15 @@ import type {
 } from '@/types/server-settings'
 import type { Channel, ChannelCategory, Server } from '@/types/workspace'
 
-type Tab = 'general' | 'channels' | 'members' | 'roles'
+type Tab = 'general' | 'channels' | 'members' | 'roles' | 'audit'
+type RoleSubTab = 'display' | 'permissions' | 'members'
 
 const TABS: Array<{ key: Tab; label: string; icon: string }> = [
   { key: 'general', label: 'Genel', icon: 'fa-sliders' },
   { key: 'channels', label: 'Kanallar', icon: 'fa-hashtag' },
   { key: 'members', label: 'Üyeler', icon: 'fa-users' },
   { key: 'roles', label: 'Roller', icon: 'fa-shield-halved' },
+  { key: 'audit', label: 'Denetim Kaydı', icon: 'fa-clipboard-list' },
 ]
 
 const ROLE_COLORS = [
@@ -72,6 +77,11 @@ const PERMISSION_GROUPS: Array<{
       { key: 'manage_server', label: 'Sunucuyu Yönet', desc: 'Sunucu adını, açıklamasını ve ikonunu değiştirir.' },
       { key: 'manage_channels', label: 'Kanalları Yönet', desc: 'Kanal ve kategori oluşturur, sıralar ve siler.' },
       { key: 'manage_roles', label: 'Rolleri Yönet', desc: 'Yeni roller oluşturur, düzenler ve üyelere dağıtır.' },
+      {
+        key: 'view_audit_log',
+        label: 'Denetim Kaydını Görüntüle',
+        desc: 'Sunucuda yapılan değişikliklerin ve yönetim işlemlerinin geçmişini inceler.',
+      },
       { key: 'create_invites', label: 'Davet Oluştur', desc: 'Sunucuya katılım davet bağlantıları üretir.' },
     ],
   },
@@ -130,6 +140,11 @@ export function ServerSettingsModal({
 
   // 2-pane Role Studio state
   const [selectedRoleId, setSelectedRoleId] = useState<string | 'new'>('new')
+  const [roleSubTab, setRoleSubTab] = useState<RoleSubTab>('display')
+  const [roleSearch, setRoleSearch] = useState('')
+  const [permSearch, setPermSearch] = useState('')
+  const [dragRoleId, setDragRoleId] = useState<string | null>(null)
+  const [dragOverRoleId, setDragOverRoleId] = useState<string | null>(null)
   const [roleName, setRoleName] = useState('')
   const [roleColor, setRoleColor] = useState(ROLE_COLORS[0])
   const [rolePerms, setRolePerms] = useState<RolePermission[]>(['send_messages', 'attach_links'])
@@ -190,9 +205,54 @@ export function ServerSettingsModal({
 
   function startNewRole() {
     setSelectedRoleId('new')
+    setRoleSubTab('display')
     setRoleName('')
     setRoleColor(ROLE_COLORS[0])
     setRolePerms(['send_messages', 'attach_links'])
+  }
+
+  async function persistRoleOrder(nextRoles: CustomRole[]) {
+    if (!server) return
+    setRoles(nextRoles)
+    await run(async () => {
+      await reorderServerRoles(nextRoles.map((r) => r.id))
+      await recordAuditLog({
+        serverId: server.id,
+        actorId: user?.id,
+        action: 'role.reorder',
+        category: 'role',
+        targetLabel: `${nextRoles.length} rol`,
+        details: { order: nextRoles.map((r) => r.name) },
+      })
+      await refreshRolesAndMembers(server.id)
+    }, 'Rol sırası güncellendi.')
+  }
+
+  function handleDropRole(targetId: string) {
+    if (!dragRoleId || dragRoleId === targetId) {
+      setDragRoleId(null)
+      setDragOverRoleId(null)
+      return
+    }
+    const ordered = [...roles]
+    const fromIndex = ordered.findIndex((r) => r.id === dragRoleId)
+    const toIndex = ordered.findIndex((r) => r.id === targetId)
+    if (fromIndex < 0 || toIndex < 0) return
+    const [moved] = ordered.splice(fromIndex, 1)
+    ordered.splice(toIndex, 0, moved)
+    setDragRoleId(null)
+    setDragOverRoleId(null)
+    void persistRoleOrder(ordered)
+  }
+
+  function moveRole(roleId: string, delta: -1 | 1) {
+    const ordered = [...roles]
+    const index = ordered.findIndex((r) => r.id === roleId)
+    const target = index + delta
+    if (index < 0 || target < 0 || target >= ordered.length) return
+    const [moved] = ordered.splice(index, 1)
+    ordered.splice(target, 0, moved)
+    void persistRoleOrder(ordered)
   }
 
   async function refreshRolesAndMembers(id: string) {
@@ -248,7 +308,19 @@ export function ServerSettingsModal({
     }))
     setDragChannelId(null)
     setDragOverChannelId(null)
-    void run(() => reorderChannels(updates), 'Kanal sırası güncellendi.')
+    void run(async () => {
+      await reorderChannels(updates)
+      if (server) {
+        await recordAuditLog({
+          serverId: server.id,
+          actorId: user?.id,
+          action: 'channel.reorder',
+          category: 'channel',
+          targetLabel: `${ordered.length} kanal`,
+          details: { order: ordered.map((c) => `#${c.name}`) },
+        })
+      }
+    }, 'Kanal sırası güncellendi.')
   }
 
   function moveChannel(channelId: string, delta: -1 | 1) {
@@ -263,7 +335,19 @@ export function ServerSettingsModal({
       position: idx,
       category_id: c.category_id ?? null,
     }))
-    void run(() => reorderChannels(updates), 'Kanal sırası güncellendi.')
+    void run(async () => {
+      await reorderChannels(updates)
+      if (server) {
+        await recordAuditLog({
+          serverId: server.id,
+          actorId: user?.id,
+          action: 'channel.reorder',
+          category: 'channel',
+          targetLabel: `${ordered.length} kanal`,
+          details: { order: ordered.map((c) => `#${c.name}`) },
+        })
+      }
+    }, 'Kanal sırası güncellendi.')
   }
 
   if (!canManage) {
@@ -290,6 +374,21 @@ export function ServerSettingsModal({
     )
   }
 
+  const currentMember = members.find((m) => m.user_id === user?.id)
+  const myRoleIds = new Set(
+    memberRoles.filter((mr) => mr.user_id === user?.id).map((mr) => mr.role_id),
+  )
+  const canViewAuditLog =
+    !currentMember ||
+    currentMember.role === 'owner' ||
+    currentMember.role === 'admin' ||
+    roles.some(
+      (r) =>
+        myRoleIds.has(r.id) &&
+        (r.permissions.includes('administrator') || r.permissions.includes('view_audit_log')),
+    )
+
+  const visibleTabs = TABS.filter((item) => item.key !== 'audit' || canViewAuditLog)
   const orderedChannels = [...channels].sort((a, b) => a.position - b.position)
 
   return (
@@ -311,7 +410,7 @@ export function ServerSettingsModal({
 
       <div className="settings-layout">
         <nav className="settings-tabs" aria-label="Sunucu ayarları bölümleri">
-          {TABS.map((item) => (
+          {visibleTabs.map((item) => (
             <button
               key={item.key}
               className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
@@ -354,15 +453,20 @@ export function ServerSettingsModal({
                 onUploaded={(url) => {
                   setIconUrl(url)
                   if (!server) return
-                  void run(
-                    () =>
-                      updateServer(server.id, {
-                        name: name.trim() || server.name,
-                        description: description.trim() || null,
-                        icon_url: url,
-                      }),
-                    'Sunucu ikonu güncellendi ve canlı yayınlandı.',
-                  )
+                  void run(async () => {
+                    await updateServer(server.id, {
+                      name: name.trim() || server.name,
+                      description: description.trim() || null,
+                      icon_url: url,
+                    })
+                    await recordAuditLog({
+                      serverId: server.id,
+                      actorId: user?.id,
+                      action: 'server.icon_update',
+                      category: 'server',
+                      targetLabel: server.name,
+                    })
+                  }, 'Sunucu ikonu güncellendi ve canlı yayınlandı.')
                 }}
               />
 
@@ -403,15 +507,25 @@ export function ServerSettingsModal({
                 type="button"
                 disabled={busy || !server || name.trim().length < 2}
                 onClick={() =>
-                  void run(
-                    () =>
-                      updateServer(server!.id, {
-                        name: name.trim(),
-                        description: description.trim() || null,
-                        icon_url: iconUrl.trim() || null,
-                      }),
-                    'Sunucu güncellendi.',
-                  )
+                  void run(async () => {
+                    const nextName = name.trim()
+                    await updateServer(server!.id, {
+                      name: nextName,
+                      description: description.trim() || null,
+                      icon_url: iconUrl.trim() || null,
+                    })
+                    await recordAuditLog({
+                      serverId: server!.id,
+                      actorId: user?.id,
+                      action: 'server.update',
+                      category: 'server',
+                      targetLabel: nextName,
+                      details: {
+                        previousName: server!.name !== nextName ? server!.name : undefined,
+                        name: nextName,
+                      },
+                    })
+                  }, 'Sunucu güncellendi.')
                 }
               >
                 <i className="fa-solid fa-check" aria-hidden="true" /> Kaydet
@@ -450,10 +564,33 @@ export function ServerSettingsModal({
                     category={category}
                     busy={busy}
                     onSave={(catName) =>
-                      void run(() => updateCategory(category.id, catName), 'Kategori güncellendi.')
+                      void run(async () => {
+                        await updateCategory(category.id, catName)
+                        if (server) {
+                          await recordAuditLog({
+                            serverId: server.id,
+                            actorId: user?.id,
+                            action: 'category.update',
+                            category: 'channel',
+                            targetLabel: catName,
+                            details: { previousName: category.name, name: catName },
+                          })
+                        }
+                      }, 'Kategori güncellendi.')
                     }
                     onDelete={() =>
-                      void run(() => deleteCategory(category.id), 'Kategori silindi.')
+                      void run(async () => {
+                        await deleteCategory(category.id)
+                        if (server) {
+                          await recordAuditLog({
+                            serverId: server.id,
+                            actorId: user?.id,
+                            action: 'category.delete',
+                            category: 'channel',
+                            targetLabel: category.name,
+                          })
+                        }
+                      }, 'Kategori silindi.')
                     }
                   />
                 ))}
@@ -481,7 +618,15 @@ export function ServerSettingsModal({
                     onClick={() =>
                       void run(async () => {
                         if (!server) return
-                        await createCategory(server.id, newCategoryName)
+                        const label = newCategoryName.trim()
+                        await createCategory(server.id, label)
+                        await recordAuditLog({
+                          serverId: server.id,
+                          actorId: user?.id,
+                          action: 'category.create',
+                          category: 'channel',
+                          targetLabel: label,
+                        })
                         setNewCategoryName('')
                       }, 'Kategori kuruldu.')
                     }
@@ -516,9 +661,38 @@ export function ServerSettingsModal({
                     }}
                     onMove={(delta) => moveChannel(channel.id, delta)}
                     onSave={(patch) =>
-                      void run(() => updateChannel(channel.id, patch), 'Kanal ve konusu kaydedildi.')
+                      void run(async () => {
+                        await updateChannel(channel.id, patch)
+                        if (server) {
+                          await recordAuditLog({
+                            serverId: server.id,
+                            actorId: user?.id,
+                            action: 'channel.update',
+                            category: 'channel',
+                            targetLabel: `#${patch.name ?? channel.name}`,
+                            details: {
+                              previousName:
+                                patch.name && patch.name !== channel.name ? channel.name : undefined,
+                              name: patch.name ?? channel.name,
+                            },
+                          })
+                        }
+                      }, 'Kanal ve konusu kaydedildi.')
                     }
-                    onDelete={() => void run(() => deleteChannel(channel.id), 'Kanal silindi.')}
+                    onDelete={() =>
+                      void run(async () => {
+                        await deleteChannel(channel.id)
+                        if (server) {
+                          await recordAuditLog({
+                            serverId: server.id,
+                            actorId: user?.id,
+                            action: 'channel.delete',
+                            category: 'channel',
+                            targetLabel: `#${channel.name}`,
+                          })
+                        }
+                      }, 'Kanal silindi.')
+                    }
                   />
                 ))}
                 {orderedChannels.length === 0 && (
@@ -554,10 +728,19 @@ export function ServerSettingsModal({
                     onClick={() =>
                       void run(async () => {
                         if (!server) return
+                        const cleanName = newName.trim()
                         await createChannel(server.id, {
-                          name: newName,
+                          name: cleanName,
                           kind: newKind,
                           topic: null,
+                        })
+                        await recordAuditLog({
+                          serverId: server.id,
+                          actorId: user?.id,
+                          action: 'channel.create',
+                          category: 'channel',
+                          targetLabel: `#${cleanName}`,
+                          details: { kind: newKind === 'voice' ? 'Sesli' : 'Yazılı' },
                         })
                         setNewName('')
                       }, 'Kanal açıldı.')
@@ -662,6 +845,16 @@ export function ServerSettingsModal({
                                 const nextRole = e.target.value as ServerMemberView['role']
                                 void run(async () => {
                                   await updateMemberRole(server.id, member.user_id, nextRole)
+                                  await recordAuditLog({
+                                    serverId: server.id,
+                                    actorId: user?.id,
+                                    action: 'member.role_update',
+                                    category: 'member',
+                                    targetLabel: member.display_name,
+                                    details: {
+                                      role: nextRole === 'admin' ? 'Yönetici' : 'Üye',
+                                    },
+                                  })
                                   await refreshRolesAndMembers(server.id)
                                 }, 'Üye yetkisi güncellendi.')
                               }}
@@ -679,6 +872,13 @@ export function ServerSettingsModal({
                                 if (!server) return
                                 void run(async () => {
                                   await removeMember(server.id, member.user_id)
+                                  await recordAuditLog({
+                                    serverId: server.id,
+                                    actorId: user?.id,
+                                    action: 'member.kick',
+                                    category: 'member',
+                                    targetLabel: member.display_name,
+                                  })
                                   await refreshRolesAndMembers(server.id)
                                 }, 'Üye sunucudan çıkarıldı.')
                               }}
@@ -711,6 +911,14 @@ export function ServerSettingsModal({
                                 if (!server) return
                                 void run(async () => {
                                   await revokeRoleFromMember(server.id, member.user_id, role.id)
+                                  await recordAuditLog({
+                                    serverId: server.id,
+                                    actorId: user?.id,
+                                    action: 'role.revoke',
+                                    category: 'role',
+                                    targetLabel: `${role.name} ← ${member.display_name}`,
+                                    details: { role: role.name, member: member.display_name },
+                                  })
                                   await refreshRolesAndMembers(server.id)
                                 }, `${role.name} rolü geri alındı.`)
                               }}
@@ -732,6 +940,17 @@ export function ServerSettingsModal({
                               const picked = roles.find((r) => r.id === roleId)
                               void run(async () => {
                                 await assignRoleToMember(server.id, member.user_id, roleId)
+                                await recordAuditLog({
+                                  serverId: server.id,
+                                  actorId: user?.id,
+                                  action: 'role.assign',
+                                  category: 'role',
+                                  targetLabel: `${picked?.name ?? 'Rol'} → ${member.display_name}`,
+                                  details: {
+                                    role: picked?.name ?? 'Rol',
+                                    member: member.display_name,
+                                  },
+                                })
                                 await refreshRolesAndMembers(server.id)
                               }, `${picked?.name ?? 'Rol'} verildi.`)
                             }}
@@ -756,185 +975,490 @@ export function ServerSettingsModal({
             )
           })()}
 
-          {tab === 'roles' && (
-            <section className="settings-section">
-              <div className="role-studio-head">
-                <div>
-                  <h3>Rol Stüdyosu ({roles.length})</h3>
-                  <p className="settings-lead">
-                    Özel roller tasarla, detaylı yetkilerini aç/kapat ve üyelere dağıt.
-                  </p>
-                </div>
-                <button
-                  className="btn btn--primary"
-                  type="button"
-                  onClick={startNewRole}
-                  disabled={busy}
-                >
-                  <i className="fa-solid fa-plus" aria-hidden="true" /> Yeni rol
-                </button>
-              </div>
+          {tab === 'roles' && (() => {
+            const rq = roleSearch.trim().toLocaleLowerCase('tr')
+            const visibleRoles = rq
+              ? roles.filter((r) => r.name.toLocaleLowerCase('tr').includes(rq))
+              : roles
+            const pq = permSearch.trim().toLocaleLowerCase('tr')
+            const filteredPermGroups = PERMISSION_GROUPS.map((group) => ({
+              ...group,
+              items: pq
+                ? group.items.filter(
+                    (perm) =>
+                      perm.label.toLocaleLowerCase('tr').includes(pq) ||
+                      perm.desc.toLocaleLowerCase('tr').includes(pq),
+                  )
+                : group.items,
+            })).filter((group) => group.items.length > 0)
 
-              <div className="role-studio">
-                <aside className="role-studio__list" aria-label="Roller listesi">
+            const activeRoleMemberIds =
+              selectedRoleId === 'new'
+                ? new Set<string>()
+                : new Set(
+                    memberRoles
+                      .filter((mr) => mr.role_id === selectedRoleId)
+                      .map((mr) => mr.user_id),
+                  )
+            const activeRoleMembers = members.filter((m) => activeRoleMemberIds.has(m.user_id))
+            const assignableMembers = members.filter((m) => !activeRoleMemberIds.has(m.user_id))
+
+            return (
+              <section className="settings-section">
+                <div className="role-studio-head">
+                  <div>
+                    <h3>Roller ({roles.length})</h3>
+                    <p className="settings-lead">
+                      Rolleri sürükleyip bırakarak sırasını belirle; sağdaki sekmelerden görünüm,
+                      yetki ve üyeleri sade bir şekilde yönet.
+                    </p>
+                  </div>
                   <button
+                    className="btn btn--primary"
                     type="button"
-                    className={`role-studio__item ${selectedRoleId === 'new' ? 'is-active' : ''}`}
                     onClick={startNewRole}
+                    disabled={busy}
                   >
-                    <i className="fa-solid fa-plus" aria-hidden="true" />
-                    <span>Yeni rol oluştur</span>
+                    <i className="fa-solid fa-plus" aria-hidden="true" /> Yeni rol
                   </button>
-                  {roles.map((role) => {
-                    const count = memberRoles.filter((mr) => mr.role_id === role.id).length
-                    return (
-                      <button
-                        key={role.id}
-                        type="button"
-                        className={`role-studio__item ${selectedRoleId === role.id ? 'is-active' : ''}`}
-                        onClick={() => selectRole(role)}
+                </div>
+
+                <div className="role-studio">
+                  <aside className="role-studio__list" aria-label="Roller listesi">
+                    <label className="role-studio__search">
+                      <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                      <input
+                        type="text"
+                        value={roleSearch}
+                        onChange={(e) => setRoleSearch(e.target.value)}
+                        placeholder="Rol ara..."
+                        aria-label="Rollerde ara"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      className={`role-studio__item role-studio__item--new ${selectedRoleId === 'new' ? 'is-active' : ''}`}
+                      onClick={startNewRole}
+                    >
+                      <i className="fa-solid fa-plus" aria-hidden="true" />
+                      <span>Yeni rol oluştur</span>
+                    </button>
+
+                    <div className="role-studio__items">
+                      {visibleRoles.map((role) => {
+                        const count = memberRoles.filter((mr) => mr.role_id === role.id).length
+                        const realIndex = roles.findIndex((r) => r.id === role.id)
+                        const isDragging = dragRoleId === role.id
+                        const isDragOver = dragOverRoleId === role.id
+                        return (
+                          <div
+                            key={role.id}
+                            draggable={!rq && !busy}
+                            onDragStart={() => setDragRoleId(role.id)}
+                            onDragOver={(e) => {
+                              e.preventDefault()
+                              if (dragRoleId && dragRoleId !== role.id) {
+                                setDragOverRoleId(role.id)
+                              }
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault()
+                              handleDropRole(role.id)
+                            }}
+                            onDragEnd={() => {
+                              setDragRoleId(null)
+                              setDragOverRoleId(null)
+                            }}
+                            className={`role-studio__row ${selectedRoleId === role.id ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
+                          >
+                            <span
+                              className="role-studio__grip"
+                              title="Sürükleyerek sırayı değiştir"
+                              aria-hidden="true"
+                            >
+                              <i className="fa-solid fa-grip-vertical" />
+                            </span>
+                            <button
+                              type="button"
+                              className="role-studio__select"
+                              onClick={() => selectRole(role)}
+                            >
+                              <span
+                                className="custom-role-chip__dot"
+                                style={{ background: role.color }}
+                              />
+                              <span className="role-studio__item-name">{role.name}</span>
+                              <span className="role-studio__item-count" title={`${count} üye`}>
+                                {count}
+                              </span>
+                            </button>
+                            {!rq && (
+                              <div className="role-studio__order-btns">
+                                <button
+                                  type="button"
+                                  title="Yukarı taşı"
+                                  aria-label={`${role.name} rolünü yukarı taşı`}
+                                  disabled={busy || realIndex <= 0}
+                                  onClick={() => moveRole(role.id, -1)}
+                                >
+                                  <i className="fa-solid fa-chevron-up" aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Aşağı taşı"
+                                  aria-label={`${role.name} rolünü aşağı taşı`}
+                                  disabled={busy || realIndex >= roles.length - 1}
+                                  onClick={() => moveRole(role.id, 1)}
+                                >
+                                  <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                      {visibleRoles.length === 0 && (
+                        <p className="settings-footnote" style={{ padding: '8px 6px' }}>
+                          {rq ? 'Eşleşen rol yok.' : 'Henüz özel rol oluşturulmadı.'}
+                        </p>
+                      )}
+                    </div>
+                  </aside>
+
+                  <div className="role-studio__editor">
+                    <div className="role-studio__editor-head">
+                      <span
+                        className="custom-role-chip"
+                        style={{ borderColor: roleColor, color: roleColor }}
                       >
                         <span
                           className="custom-role-chip__dot"
-                          style={{ background: role.color }}
+                          style={{ background: roleColor }}
                         />
-                        <span className="role-studio__item-name">{role.name}</span>
-                        <span className="role-studio__item-count">{count}</span>
-                      </button>
-                    )
-                  })}
-                </aside>
-
-                <div className="role-studio__editor">
-                  <div className="role-studio__preview">
-                    <span className="field__label">Canlı önizleme</span>
-                    <span
-                      className="custom-role-chip"
-                      style={{ borderColor: roleColor, color: roleColor }}
-                    >
-                      <span className="custom-role-chip__dot" style={{ background: roleColor }} />
-                      <span>{roleName.trim() || 'Örnek Rol'}</span>
-                    </span>
-                  </div>
-
-                  <div className="role-creator__top">
-                    <label className="field">
-                      <span className="field__label">Rol adı</span>
-                      <span className="field__control">
-                        <i className="fa-solid fa-tag" aria-hidden="true" />
-                        <input
-                          value={roleName}
-                          onChange={(e) => setRoleName(e.target.value)}
-                          placeholder="Örneğin: Moderatör, VIP, Geliştirici"
-                          maxLength={32}
-                        />
+                        <span>{roleName.trim() || 'Yeni Rol'}</span>
                       </span>
-                    </label>
-                    <label className="field role-creator__color-field">
-                      <span className="field__label">Renk</span>
-                      <input
-                        type="color"
-                        className="role-color-input"
-                        value={roleColor}
-                        onChange={(e) => setRoleColor(e.target.value)}
-                        aria-label="Özel rol rengi"
-                      />
-                    </label>
-                  </div>
 
-                  <div className="role-color-swatches">
-                    {ROLE_COLORS.map((swatch) => (
-                      <button
-                        key={swatch}
-                        type="button"
-                        className={`role-color-swatch ${roleColor.toLowerCase() === swatch.toLowerCase() ? 'is-active' : ''}`}
-                        style={{ background: swatch }}
-                        aria-label={`Renk ${swatch}`}
-                        onClick={() => setRoleColor(swatch)}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="role-perm-sections">
-                    {PERMISSION_GROUPS.map((group) => (
-                      <div key={group.title} className="role-perm-group">
-                        <h5>{group.title}</h5>
-                        {group.items.map((perm) => (
-                          <label
-                            key={perm.key}
-                            className={`role-perm-switch ${perm.danger ? 'is-danger' : ''}`}
+                      <div className="role-subtabs" role="tablist" aria-label="Rol düzenleme sekmeleri">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={roleSubTab === 'display'}
+                          className={`role-subtab ${roleSubTab === 'display' ? 'is-active' : ''}`}
+                          onClick={() => setRoleSubTab('display')}
+                        >
+                          <i className="fa-solid fa-palette" aria-hidden="true" /> Görünüm
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={roleSubTab === 'permissions'}
+                          className={`role-subtab ${roleSubTab === 'permissions' ? 'is-active' : ''}`}
+                          onClick={() => setRoleSubTab('permissions')}
+                        >
+                          <i className="fa-solid fa-key" aria-hidden="true" /> Yetkiler
+                          <small>{rolePerms.length}</small>
+                        </button>
+                        {selectedRoleId !== 'new' && (
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={roleSubTab === 'members'}
+                            className={`role-subtab ${roleSubTab === 'members' ? 'is-active' : ''}`}
+                            onClick={() => setRoleSubTab('members')}
                           >
-                            <div>
-                              <strong>{perm.label}</strong>
-                              <small>{perm.desc}</small>
-                            </div>
+                            <i className="fa-solid fa-users" aria-hidden="true" /> Üyeler
+                            <small>{activeRoleMembers.length}</small>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {roleSubTab === 'display' && (
+                      <div className="role-studio__pane">
+                        <div className="role-creator__top">
+                          <label className="field">
+                            <span className="field__label">Rol adı</span>
+                            <span className="field__control">
+                              <i className="fa-solid fa-tag" aria-hidden="true" />
+                              <input
+                                value={roleName}
+                                onChange={(e) => setRoleName(e.target.value)}
+                                placeholder="Örneğin: Moderatör, VIP, Geliştirici"
+                                maxLength={32}
+                              />
+                            </span>
+                          </label>
+                          <label className="field role-creator__color-field">
+                            <span className="field__label">Özel renk</span>
                             <input
-                              type="checkbox"
-                              checked={rolePerms.includes(perm.key)}
-                              onChange={() => toggleRolePerm(perm.key)}
+                              type="color"
+                              className="role-color-input"
+                              value={roleColor}
+                              onChange={(e) => setRoleColor(e.target.value)}
+                              aria-label="Özel rol rengi"
                             />
                           </label>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
+                        </div>
 
-                  <div className="role-studio__actions">
-                    {selectedRoleId !== 'new' && (
+                        <div className="field">
+                          <span className="field__label">Hazır renkler</span>
+                          <div className="role-color-swatches">
+                            {ROLE_COLORS.map((swatch) => (
+                              <button
+                                key={swatch}
+                                type="button"
+                                className={`role-color-swatch ${roleColor.toLowerCase() === swatch.toLowerCase() ? 'is-active' : ''}`}
+                                style={{ background: swatch }}
+                                aria-label={`Renk ${swatch}`}
+                                onClick={() => setRoleColor(swatch)}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {roleSubTab === 'permissions' && (
+                      <div className="role-studio__pane">
+                        <div className="role-perm-toolbar">
+                          <label className="role-studio__search">
+                            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                            <input
+                              type="text"
+                              value={permSearch}
+                              onChange={(e) => setPermSearch(e.target.value)}
+                              placeholder="Yetki ara... (örn. denetim, kanal, mesaj)"
+                              aria-label="Yetkilerde ara"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="btn btn--quiet"
+                            onClick={() => setRolePerms([])}
+                            disabled={rolePerms.length === 0}
+                          >
+                            Tümünü kapat
+                          </button>
+                        </div>
+
+                        <div className="role-perm-sections">
+                          {filteredPermGroups.map((group) => (
+                            <div key={group.title} className="role-perm-group">
+                              <h5>{group.title}</h5>
+                              {group.items.map((perm) => {
+                                const enabled = rolePerms.includes(perm.key)
+                                return (
+                                  <div
+                                    key={perm.key}
+                                    className={`role-perm-switch ${perm.danger ? 'is-danger' : ''}`}
+                                  >
+                                    <div>
+                                      <strong>{perm.label}</strong>
+                                      <small>{perm.desc}</small>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      role="switch"
+                                      aria-checked={enabled}
+                                      aria-label={perm.label}
+                                      className={`settings-toggle ${enabled ? 'is-on' : ''}`}
+                                      onClick={() => toggleRolePerm(perm.key)}
+                                    >
+                                      <span />
+                                    </button>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          ))}
+                          {filteredPermGroups.length === 0 && (
+                            <p className="settings-footnote">Aramayla eşleşen yetki bulunamadı.</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {roleSubTab === 'members' && selectedRoleId !== 'new' && (
+                      <div className="role-studio__pane">
+                        {assignableMembers.length > 0 && (
+                          <div className="role-member-add">
+                            <select
+                              className="settings-select"
+                              value=""
+                              disabled={busy}
+                              aria-label="Bu role üye ekle"
+                              onChange={(e) => {
+                                const uid = e.target.value
+                                if (!server || !uid) return
+                                const targetMember = members.find((m) => m.user_id === uid)
+                                void run(async () => {
+                                  await assignRoleToMember(server.id, uid, selectedRoleId)
+                                  await recordAuditLog({
+                                    serverId: server.id,
+                                    actorId: user?.id,
+                                    action: 'role.assign',
+                                    category: 'role',
+                                    targetLabel: `${roleName} → ${targetMember?.display_name ?? 'Üye'}`,
+                                    details: {
+                                      role: roleName,
+                                      member: targetMember?.display_name ?? 'Üye',
+                                    },
+                                  })
+                                  await refreshRolesAndMembers(server.id)
+                                }, 'Üye bu role eklendi.')
+                              }}
+                            >
+                              <option value="">+ Bu role üye ekle...</option>
+                              {assignableMembers.map((m) => (
+                                <option key={m.user_id} value={m.user_id}>
+                                  {m.display_name} (@{m.username})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
+                        <div className="role-member-list">
+                          {activeRoleMembers.map((member) => (
+                            <div key={member.user_id} className="role-member-item">
+                              <Avatar
+                                src={member.avatar_url}
+                                name={member.display_name}
+                                status={member.status}
+                                showStatus
+                                size={30}
+                              />
+                              <div className="settings-member-row__names">
+                                <strong>{member.display_name}</strong>
+                                <small>@{member.username}</small>
+                              </div>
+                              <button
+                                type="button"
+                                className="icon-button icon-button--danger"
+                                title="Rolden çıkar"
+                                aria-label={`${member.display_name} kişisini rolden çıkar`}
+                                disabled={busy}
+                                onClick={() => {
+                                  if (!server) return
+                                  void run(async () => {
+                                    await revokeRoleFromMember(
+                                      server.id,
+                                      member.user_id,
+                                      selectedRoleId,
+                                    )
+                                    await recordAuditLog({
+                                      serverId: server.id,
+                                      actorId: user?.id,
+                                      action: 'role.revoke',
+                                      category: 'role',
+                                      targetLabel: `${roleName} ← ${member.display_name}`,
+                                      details: { role: roleName, member: member.display_name },
+                                    })
+                                    await refreshRolesAndMembers(server.id)
+                                  }, 'Üye rolden çıkarıldı.')
+                                }}
+                              >
+                                <i className="fa-solid fa-xmark" aria-hidden="true" />
+                              </button>
+                            </div>
+                          ))}
+                          {activeRoleMembers.length === 0 && (
+                            <p className="settings-footnote">Bu role henüz üye atanmamış.</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="role-studio__actions">
+                      {selectedRoleId !== 'new' && (
+                        <button
+                          className="btn btn--danger"
+                          type="button"
+                          disabled={busy || !server}
+                          onClick={() => {
+                            if (!server) return
+                            const idToDelete = selectedRoleId
+                            const deletedName = roleName
+                            void run(async () => {
+                              await deleteServerRole(idToDelete)
+                              await recordAuditLog({
+                                serverId: server.id,
+                                actorId: user?.id,
+                                action: 'role.delete',
+                                category: 'role',
+                                targetLabel: deletedName,
+                              })
+                              const next = await refreshRolesAndMembers(server.id)
+                              if (next.length > 0) selectRole(next[0])
+                              else startNewRole()
+                            }, 'Rol silindi.')
+                          }}
+                        >
+                          <i className="fa-solid fa-trash" aria-hidden="true" /> Rolü sil
+                        </button>
+                      )}
                       <button
-                        className="btn btn--danger"
+                        className="btn btn--primary"
                         type="button"
-                        disabled={busy || !server}
+                        disabled={busy || !server || !roleName.trim()}
                         onClick={() => {
                           if (!server) return
-                          const idToDelete = selectedRoleId
-                          void run(async () => {
-                            await deleteServerRole(idToDelete)
-                            const next = await refreshRolesAndMembers(server.id)
-                            if (next.length > 0) selectRole(next[0])
-                            else startNewRole()
-                          }, 'Rol silindi.')
+                          if (selectedRoleId === 'new') {
+                            void run(async () => {
+                              const created = await createServerRole(server.id, {
+                                name: roleName,
+                                color: roleColor,
+                                permissions: rolePerms,
+                              })
+                              await recordAuditLog({
+                                serverId: server.id,
+                                actorId: user?.id,
+                                action: 'role.create',
+                                category: 'role',
+                                targetLabel: created.name,
+                                details: {
+                                  color: created.color,
+                                  permissionsCount: created.permissions.length,
+                                },
+                              })
+                              await refreshRolesAndMembers(server.id)
+                              selectRole(created)
+                            }, 'Yeni rol oluşturuldu.')
+                          } else {
+                            void run(async () => {
+                              await updateServerRole(selectedRoleId, {
+                                name: roleName,
+                                color: roleColor,
+                                permissions: rolePerms,
+                              })
+                              await recordAuditLog({
+                                serverId: server.id,
+                                actorId: user?.id,
+                                action: 'role.update',
+                                category: 'role',
+                                targetLabel: roleName.trim(),
+                                details: {
+                                  color: roleColor,
+                                  permissionsCount: rolePerms.length,
+                                },
+                              })
+                              await refreshRolesAndMembers(server.id)
+                            }, 'Rol değişiklikleri kaydedildi.')
+                          }
                         }}
                       >
-                        <i className="fa-solid fa-trash" aria-hidden="true" /> Rolü sil
+                        <i className="fa-solid fa-check" aria-hidden="true" />{' '}
+                        {selectedRoleId === 'new' ? 'Rolü oluştur' : 'Değişiklikleri kaydet'}
                       </button>
-                    )}
-                    <button
-                      className="btn btn--primary"
-                      type="button"
-                      disabled={busy || !server || !roleName.trim()}
-                      onClick={() => {
-                        if (!server) return
-                        if (selectedRoleId === 'new') {
-                          void run(async () => {
-                            const created = await createServerRole(server.id, {
-                              name: roleName,
-                              color: roleColor,
-                              permissions: rolePerms,
-                            })
-                            await refreshRolesAndMembers(server.id)
-                            selectRole(created)
-                          }, 'Yeni rol oluşturuldu.')
-                        } else {
-                          void run(async () => {
-                            await updateServerRole(selectedRoleId, {
-                              name: roleName,
-                              color: roleColor,
-                              permissions: rolePerms,
-                            })
-                            await refreshRolesAndMembers(server.id)
-                          }, 'Rol yetkileri kaydedildi.')
-                        }
-                      }}
-                    >
-                      <i className="fa-solid fa-check" aria-hidden="true" />{' '}
-                      {selectedRoleId === 'new' ? 'Rolü oluştur' : 'Değişiklikleri kaydet'}
-                    </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </section>
-          )}
+              </section>
+            )
+          })()}
+
+          {tab === 'audit' && server && canViewAuditLog && <AuditLogPanel serverId={server.id} />}
         </div>
       </div>
     </Overlay>

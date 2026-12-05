@@ -2904,6 +2904,424 @@
   margin: 0;
 }
 
+/* ---------- Yenilenen Rol Stüdyosu (Sürükle-Bırak + Sekmeli) ---------- */
+
+.role-studio__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+}
+
+.role-studio__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.role-studio__items {
+  display: grid;
+  gap: 4px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.role-studio__item--new {
+  border-style: dashed;
+  justify-content: center;
+}
+
+.role-studio__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  transition: border-color 140ms var(--ease), background 140ms var(--ease), opacity 140ms var(--ease);
+}
+
+.role-studio__row:hover {
+  border-color: var(--border-strong);
+}
+
+.role-studio__row.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric-soft);
+}
+
+.role-studio__row.is-dragging {
+  opacity: 0.45;
+}
+
+.role-studio__row.is-drag-over {
+  border-color: var(--accent-acid);
+  box-shadow: inset 0 2px 0 var(--accent-acid);
+}
+
+.role-studio__grip {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 28px;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: grab;
+  flex: 0 0 auto;
+}
+
+.role-studio__select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.role-studio__order-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+
+.role-studio__order-btns button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.role-studio__order-btns button:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.role-studio__order-btns button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.role-studio__editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.role-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.role-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.role-subtab small {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.role-subtab:hover {
+  color: var(--text-primary);
+}
+
+.role-subtab.is-active {
+  background: var(--accent-electric);
+  color: #ffffff;
+}
+
+.role-subtab.is-active small {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.role-studio__pane {
+  display: grid;
+  gap: 14px;
+}
+
+.role-perm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-perm-toolbar .role-studio__search {
+  flex: 1 1 auto;
+}
+
+.role-member-add {
+  display: flex;
+}
+
+.role-member-add .settings-select {
+  width: 100%;
+}
+
+.role-member-list {
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.role-member-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+/* ---------- Denetim Kaydı (Audit Log) ---------- */
+
+.audit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.audit-head h3 {
+  margin: 0;
+}
+
+.audit-toolbar {
+  display: grid;
+  gap: 10px;
+}
+
+.audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.audit-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.audit-filter:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.audit-filter.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+}
+
+.audit-search {
+  margin: 0;
+}
+
+.audit-empty {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 36px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.audit-empty i {
+  font-size: 20px;
+}
+
+.audit-list {
+  display: grid;
+  gap: 8px;
+}
+
+.audit-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  overflow: hidden;
+  transition: border-color 140ms var(--ease);
+}
+
+.audit-row:hover,
+.audit-row.is-expanded {
+  border-color: var(--border-strong);
+}
+
+.audit-row__main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.audit-row__badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.audit-row__badge.is-add {
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+}
+
+.audit-row__badge.is-danger {
+  background: rgba(255, 77, 94, 0.14);
+  color: #ff6b78;
+}
+
+.audit-row__body {
+  display: grid;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.audit-row__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.audit-row__summary span {
+  color: var(--text-secondary);
+}
+
+.audit-row__target {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.audit-row__time {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-row__chevron {
+  color: var(--text-muted);
+  font-size: 11px;
+  flex: 0 0 auto;
+}
+
+.audit-row__details {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px 50px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-base);
+}
+
+.audit-detail {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.audit-detail span {
+  color: var(--text-muted);
+}
+
+.audit-detail strong {
+  color: var(--text-primary);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Açık tema: modal ince ayarları ---------- */
 
 [data-theme='light'] .settings-notice--ok {
