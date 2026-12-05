@@ -14,7 +14,14 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
   const [copied, setCopied] = useState(false)
-  const dragOriginRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null)
+  const dragOriginRef = useRef<{
+    x: number
+    y: number
+    panX: number
+    panY: number
+    moved: boolean
+  } | null>(null)
+  const justDraggedRef = useRef(false)
 
   function applyZoom(updater: (current: number) => number) {
     setZoom((current) => {
@@ -29,6 +36,8 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
     setPan({ x: 0, y: 0 })
     setDragging(false)
     setCopied(false)
+    dragOriginRef.current = null
+    justDraggedRef.current = false
     if (!src) return
 
     const previousOverflow = document.body.style.overflow
@@ -77,13 +86,29 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
     }
   }
 
+  function finishDrag() {
+    if (dragOriginRef.current) {
+      if (dragOriginRef.current.moved) {
+        justDraggedRef.current = true
+      }
+      dragOriginRef.current = null
+      setDragging(false)
+    }
+  }
+
   return createPortal(
     <div
       className="lightbox-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="Görsel inceleyici"
-      onClick={onClose}
+      onClick={() => {
+        if (justDraggedRef.current) {
+          justDraggedRef.current = false
+          return
+        }
+        onClose()
+      }}
     >
       <header className="lightbox-topbar" onClick={(event) => event.stopPropagation()}>
         <div className="lightbox-topbar__info">
@@ -170,6 +195,11 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
       <div
         className={`lightbox-stage ${zoom > 1 ? 'is-zoomed' : ''} ${dragging ? 'is-dragging' : ''}`}
         onClick={(event) => {
+          event.stopPropagation()
+          if (justDraggedRef.current) {
+            justDraggedRef.current = false
+            return
+          }
           if (event.target === event.currentTarget) onClose()
         }}
         onWheel={(event) => {
@@ -187,16 +217,8 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
           }
           setPan({ x: origin.panX + dx, y: origin.panY + dy })
         }}
-        onPointerUp={() => {
-          if (dragOriginRef.current) {
-            dragOriginRef.current = null
-            setDragging(false)
-          }
-        }}
-        onPointerCancel={() => {
-          dragOriginRef.current = null
-          setDragging(false)
-        }}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
       >
         <img
           src={src}
@@ -209,7 +231,13 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
           onPointerDown={(event) => {
             if (event.button !== 0) return
             event.stopPropagation()
+            justDraggedRef.current = false
             if (zoom > 1) {
+              try {
+                event.currentTarget.setPointerCapture(event.pointerId)
+              } catch {
+                // Pointer capture desteklenmiyorsa yoksayılır.
+              }
               dragOriginRef.current = {
                 x: event.clientX,
                 y: event.clientY,
@@ -220,9 +248,22 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
               setDragging(true)
             }
           }}
+          onPointerUp={(event) => {
+            try {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId)
+              }
+            } catch {
+              // Yoksayılır.
+            }
+            finishDrag()
+          }}
           onClick={(event) => {
             event.stopPropagation()
-            if (dragOriginRef.current?.moved) return
+            if (justDraggedRef.current) {
+              justDraggedRef.current = false
+              return
+            }
             if (zoom === 1) {
               applyZoom(() => 1.75)
             } else {
