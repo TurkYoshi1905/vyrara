@@ -565,6 +565,7 @@ export function ChatPanel({
         <button
           className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
           type="button"
+          data-picker-trigger="emoji"
           title="Emoji seç"
           aria-label="Emoji seç"
           aria-expanded={pickerOpen}
@@ -578,6 +579,7 @@ export function ChatPanel({
         <button
           className={`composer__tool composer__gif-btn ${gifOpen ? 'is-active' : ''}`}
           type="button"
+          data-picker-trigger="gif"
           title="Klipy GIF gönder"
           aria-label="GIF seç"
           aria-expanded={gifOpen}

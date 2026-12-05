@@ -9,6 +9,22 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.3',
+    date: '2026-12-05',
+    phase: 'release',
+    title: 'Favori GIF’ler, Twemoji SVG emojiler, Lightbox sürükle-gezdir ve medya düzeltmeleri',
+    notes: [
+      'GIF Seçiciye Popüler ve Favorilerim sekmeleri eklendi; GIF’lerin üzerine gelince yıldız ikonuyla tek tıkla favorileyip geri alma ve resmi Klipy logosu eklendi.',
+      'Sohbete (kanallar ve DM’ler) atılan GIF’lerin üzerine gelince de sağ üstte yıldız butonuyla doğrudan favorileme ve geri alma desteği eklendi.',
+      'GIF Seçici artık her açılışta farklı popüler GIF sayfalarını karıştırarak getiriyor; üst çubukta tek tıkla yenileme butonu eklendi.',
+      'jsDelivr Twemoji SVG CDN entegrasyonu eklendi: Emoji Seçici arama ve 5 kategori sekmesiyle yenilendi, sohbet mesajlarındaki emojiler ve Ayarlar → Dil seçimindeki 🇹🇷 / 🇬🇧 bayrakları tüm tarayıcılarda net SVG olarak görünmeye başladı.',
+      'Dikey resimlerin sohbet kutusunda sağ tarafında boş siyah alan bırakma sorunu düzeltildi; çerçeve artık tam görsel boyutuna oturuyor.',
+      'Tam ekran Lightbox yakınlaştırmasında üst çubuğa taşma ve kesilme sorunu giderildi; yakınlaştırma açıkken fareyle sürükle-gezdir (drag-to-pan) ve tekerlekle yumuşak yakınlaştırma eklendi.',
+      'Ayarlar → Şifreyi sıfırla akışına doğru /reset-password yönlendirmesi, 60 saniye tekrar gönderim koruması ve anlaşılır Türkçe hata çevirileri eklendi.',
+      'Emoji ve GIF seçicilerine dışarı tıklayınca otomatik kapanma ve uzun mesajlarda taşma koruması eklendi.',
+    ],
+  },
+  {
     version: '0.1.2',
     date: '2026-12-04',
     phase: 'release',

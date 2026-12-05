@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
+import { Twemoji } from '@/components/ui/Twemoji'
 import { DeleteAccountModal } from '@/components/app/DeleteAccountModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { useAuth } from '@/context/auth-context'
@@ -51,6 +52,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [status, setStatus] = useState<MemberStatus>(profile?.status ?? 'online')
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [resetCooldown, setResetCooldown] = useState(0)
   const [density, setDensity] = useState<'comfortable' | 'compact'>(() =>
     localStorage.getItem('vyrara.density') === 'compact' ? 'compact' : 'comfortable',
   )
@@ -163,19 +165,33 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   }
 
   async function handlePasswordReset() {
-    if (!user?.email) return
+    if (!user?.email || resetCooldown > 0) return
     setBusy(true)
     setNotice(null)
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(user.email)
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
       if (error) throw error
-      setNotice({ kind: 'ok', text: `Sıfırlama bağlantısı ${user.email} adresine gitti.` })
+      setResetCooldown(60)
+      setNotice({
+        kind: 'ok',
+        text: `Şifre sıfırlama bağlantısı ${user.email} adresine gönderildi. Gelen kutunu (ve gereksiz klasörünü) kontrol et.`,
+      })
     } catch (cause) {
       setNotice({ kind: 'error', text: errorMessage(cause, 'Bağlantı gönderilemedi.') })
     } finally {
       setBusy(false)
     }
   }
+
+  useEffect(() => {
+    if (resetCooldown <= 0) return
+    const timer = window.setInterval(() => {
+      setResetCooldown((sec) => (sec <= 1 ? 0 : sec - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resetCooldown])
 
   async function handleGlobalSignOut() {
     setBusy(true)
@@ -304,10 +320,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   className="btn btn--ghost"
                   type="button"
                   onClick={() => void handlePasswordReset()}
-                  disabled={busy || !configured}
+                  disabled={busy || !configured || resetCooldown > 0}
                 >
                   <i className="fa-solid fa-envelope" aria-hidden="true" />
-                  {t('settings.passwordReset')}
+                  {resetCooldown > 0
+                    ? `Tekrar gönder (${resetCooldown} sn)`
+                    : t('settings.passwordReset')}
                 </button>
                 <button
                   className="btn btn--ghost"
@@ -635,7 +653,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     onClick={() => setLanguage('tr')}
                   >
                     <span className="settings-flag" aria-hidden="true">
-                      🇹🇷
+                      <Twemoji emoji="🇹🇷" size={18} />
                     </span>
                     {t('settings.turkish')}
                   </button>
@@ -645,7 +663,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     onClick={() => setLanguage('en')}
                   >
                     <span className="settings-flag" aria-hidden="true">
-                      🇬🇧
+                      <Twemoji emoji="🇬🇧" size={18} />
                     </span>
                     {t('settings.english')}
                   </button>

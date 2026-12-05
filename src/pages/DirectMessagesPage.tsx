@@ -895,6 +895,7 @@ export function DirectMessagesPage() {
             <button
               className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
               type="button"
+              data-picker-trigger="emoji"
               title={t('dm.emoji')}
               aria-label={t('dm.emoji')}
               aria-expanded={pickerOpen}
@@ -908,6 +909,7 @@ export function DirectMessagesPage() {
             <button
               className={`composer__tool composer__gif-btn ${gifOpen ? 'is-active' : ''}`}
               type="button"
+              data-picker-trigger="gif"
               title="Klipy GIF gönder"
               aria-label="GIF seç"
               aria-expanded={gifOpen}

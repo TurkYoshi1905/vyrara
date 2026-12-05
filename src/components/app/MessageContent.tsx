@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ImageLightbox } from '@/components/app/ImageLightbox'
+import { TwemojiText } from '@/components/ui/Twemoji'
+import { useAuth } from '@/context/auth-context'
+import { useFavoriteGifs } from '@/lib/favorite-gifs'
 import { extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
 import type { LinkPreviewData } from '@/lib/links'
 
 const IMAGE_URL_REGEX = /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i
+const GIF_URL_REGEX = /\.gif(\?.*)?$/i
 const FILE_TOKEN_REGEX = /^\[file:([^|\]]+)\|([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/
 
 function isDirectMediaUrl(url: string): boolean {
@@ -11,6 +15,18 @@ function isDirectMediaUrl(url: string): boolean {
   try {
     const parsed = new URL(url)
     if (parsed.hostname.includes('klipy.com')) return true
+  } catch {
+    return false
+  }
+  return false
+}
+
+function isGifMediaUrl(url: string): boolean {
+  if (GIF_URL_REGEX.test(url)) return true
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname.includes('klipy.com')) return true
+    if (parsed.hostname.includes('tenor.com') || parsed.hostname.includes('giphy.com')) return true
   } catch {
     return false
   }
@@ -99,7 +115,11 @@ function renderTextWithMentions(
         </span>
       )
     }
-    return <span key={`${keyPrefix}-t-${idx}`}>{part}</span>
+    return (
+      <span key={`${keyPrefix}-t-${idx}`}>
+        <TwemojiText text={part} />
+      </span>
+    )
   })
 }
 
@@ -110,6 +130,8 @@ export function MessageContent({
   content: string
   onMentionClick?: (username: string) => void
 }) {
+  const { user } = useAuth()
+  const { isFavorite, toggle } = useFavoriteGifs(user?.id)
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
 
   const trimmed = content.trim()
@@ -125,7 +147,7 @@ export function MessageContent({
           <i className={`fa-solid ${fileIconFor(fileName)}`} aria-hidden="true" />
         </span>
         <div className="message-file-card__meta">
-          <strong>{fileName}</strong>
+          <strong title={fileName}>{fileName}</strong>
           <small>{fileSize}</small>
         </div>
         <a
@@ -148,7 +170,7 @@ export function MessageContent({
   return (
     <>
       {!isOnlySingleMedia && (
-        <p>
+        <p className="message-text">
           {segments.map((segment, index) =>
             segment.type === 'link' ? (
               <a
@@ -169,18 +191,41 @@ export function MessageContent({
         </p>
       )}
 
-      {mediaUrls.map((url) => (
-        <button
-          key={url}
-          type="button"
-          className="message-media-btn"
-          title="Görseli büyüt"
-          aria-label="Görseli büyüt"
-          onClick={() => setLightboxSrc(url)}
-        >
-          <img className="message-media-img" src={url} alt="Sohbet görseli" loading="lazy" />
-        </button>
-      ))}
+      {mediaUrls.map((url) => {
+        const isGif = isGifMediaUrl(url)
+        const starred = isGif && isFavorite(url)
+        return (
+          <div key={url} className="message-media-wrap">
+            <button
+              type="button"
+              className="message-media-btn"
+              title="Görseli büyüt"
+              aria-label="Görseli büyüt"
+              onClick={() => setLightboxSrc(url)}
+            >
+              <img className="message-media-img" src={url} alt="Sohbet görseli" loading="lazy" />
+            </button>
+            {isGif && (
+              <button
+                type="button"
+                className={`gif-star-btn message-media-star ${starred ? 'is-starred' : ''}`}
+                title={starred ? 'Favorilerden çıkar' : 'GIF’i favorilere ekle'}
+                aria-label={starred ? 'Favorilerden çıkar' : 'GIF’i favorilere ekle'}
+                aria-pressed={starred}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  toggle({ url, previewUrl: url, title: 'Sohbet GIF' })
+                }}
+              >
+                <i
+                  className={starred ? 'fa-solid fa-star' : 'fa-regular fa-star'}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
+        )
+      })}
 
       {linkPreviewUrls.map((url) => (
         <LinkPreviewCard key={url} url={url} />

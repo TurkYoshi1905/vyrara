@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 interface ImageLightboxProps {
@@ -6,12 +6,28 @@ interface ImageLightboxProps {
   onClose: () => void
 }
 
+const MIN_ZOOM = 0.5
+const MAX_ZOOM = 3.5
+
 export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
   const [zoom, setZoom] = useState(1)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [dragging, setDragging] = useState(false)
   const [copied, setCopied] = useState(false)
+  const dragOriginRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null)
+
+  function applyZoom(updater: (current: number) => number) {
+    setZoom((current) => {
+      const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +updater(current).toFixed(2)))
+      if (next <= 1) setPan({ x: 0, y: 0 })
+      return next
+    })
+  }
 
   useEffect(() => {
     setZoom(1)
+    setPan({ x: 0, y: 0 })
+    setDragging(false)
     setCopied(false)
     if (!src) return
 
@@ -21,12 +37,15 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
       if (event.key === '+' || event.key === '=') {
-        setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))
+        applyZoom((z) => z + 0.25)
       }
       if (event.key === '-') {
-        setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))
+        applyZoom((z) => z - 0.25)
       }
-      if (event.key === '0') setZoom(1)
+      if (event.key === '0') {
+        setZoom(1)
+        setPan({ x: 0, y: 0 })
+      }
     }
 
     window.addEventListener('keydown', handleKey)
@@ -70,6 +89,7 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
         <div className="lightbox-topbar__info">
           <i className="fa-regular fa-image" aria-hidden="true" />
           <span title={fileLabel}>{fileLabel}</span>
+          {zoom > 1 && <small className="lightbox-topbar__hint">Sürükleyerek gezinebilirsin</small>}
         </div>
 
         <div className="lightbox-toolbar">
@@ -78,15 +98,18 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
             className="lightbox-btn"
             title="Uzaklaştır (-)"
             aria-label="Uzaklaştır"
-            onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}
+            onClick={() => applyZoom((z) => z - 0.25)}
           >
             <i className="fa-solid fa-magnifying-glass-minus" aria-hidden="true" />
           </button>
           <button
             type="button"
             className="lightbox-btn lightbox-btn--zoom"
-            title="Boyutu sıfırla (0)"
-            onClick={() => setZoom(1)}
+            title="Boyutu ve konumu sıfırla (0)"
+            onClick={() => {
+              setZoom(1)
+              setPan({ x: 0, y: 0 })
+            }}
           >
             {Math.round(zoom * 100)}%
           </button>
@@ -95,7 +118,7 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
             className="lightbox-btn"
             title="Yakınlaştır (+)"
             aria-label="Yakınlaştır"
-            onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
+            onClick={() => applyZoom((z) => z + 0.25)}
           >
             <i className="fa-solid fa-magnifying-glass-plus" aria-hidden="true" />
           </button>
@@ -145,24 +168,67 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
       </header>
 
       <div
-        className="lightbox-stage"
-        onClick={onClose}
+        className={`lightbox-stage ${zoom > 1 ? 'is-zoomed' : ''} ${dragging ? 'is-dragging' : ''}`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose()
+        }}
         onWheel={(event) => {
-          if (event.ctrlKey || event.metaKey) {
-            event.preventDefault()
-            const delta = event.deltaY < 0 ? 0.15 : -0.15
-            setZoom((z) => Math.min(3, Math.max(0.5, +(z + delta).toFixed(2))))
+          event.preventDefault()
+          const delta = event.deltaY < 0 ? 0.2 : -0.2
+          applyZoom((z) => z + delta)
+        }}
+        onPointerMove={(event) => {
+          const origin = dragOriginRef.current
+          if (!origin || zoom <= 1) return
+          const dx = event.clientX - origin.x
+          const dy = event.clientY - origin.y
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            origin.moved = true
           }
+          setPan({ x: origin.panX + dx, y: origin.panY + dy })
+        }}
+        onPointerUp={() => {
+          if (dragOriginRef.current) {
+            dragOriginRef.current = null
+            setDragging(false)
+          }
+        }}
+        onPointerCancel={() => {
+          dragOriginRef.current = null
+          setDragging(false)
         }}
       >
         <img
           src={src}
           alt="Sohbet görseli"
-          className="lightbox-image"
-          style={{ transform: `scale(${zoom})` }}
+          draggable={false}
+          className={`lightbox-image ${zoom > 1 ? 'is-zoomed' : ''} ${dragging ? 'is-dragging' : ''}`}
+          style={{
+            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+          }}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return
+            event.stopPropagation()
+            if (zoom > 1) {
+              dragOriginRef.current = {
+                x: event.clientX,
+                y: event.clientY,
+                panX: pan.x,
+                panY: pan.y,
+                moved: false,
+              }
+              setDragging(true)
+            }
+          }}
           onClick={(event) => {
             event.stopPropagation()
-            setZoom((z) => (z === 1 ? 1.75 : 1))
+            if (dragOriginRef.current?.moved) return
+            if (zoom === 1) {
+              applyZoom(() => 1.75)
+            } else {
+              setZoom(1)
+              setPan({ x: 0, y: 0 })
+            }
           }}
         />
       </div>
