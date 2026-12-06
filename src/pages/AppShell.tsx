@@ -9,6 +9,7 @@ import { DmModal } from '@/components/app/DmModal'
 import { FriendsModal } from '@/components/app/FriendsModal'
 import { MemberList } from '@/components/app/MemberList'
 import { MobileNav } from '@/components/app/MobileNav'
+import { NotificationPromptModal } from '@/components/app/NotificationPromptModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { ServerRail } from '@/components/app/ServerRail'
@@ -114,8 +115,9 @@ export function AppShell() {
           member.id === user?.id ? { ...member, status, last_device: device } : member,
         ),
       }))
+      void refreshProfile()
     },
-    [user?.id],
+    [user?.id, refreshProfile],
   )
 
   useAutoPresence(user?.id, profile?.status, handleAutoStatus)
@@ -167,12 +169,50 @@ export function AppShell() {
           void loadWorkspace(userId, true).then(setWorkspace)
         },
       )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles' },
+        (payload) => {
+          const updated = payload.new as {
+            id?: string
+            status?: MemberStatus
+            last_device?: 'desktop' | 'mobile' | null
+            display_name?: string
+            avatar_url?: string | null
+            banner_url?: string | null
+            bio?: string | null
+          }
+          if (!updated?.id) return
+          setWorkspace((current) => ({
+            ...current,
+            members: current.members.map((member) =>
+              member.id === updated.id
+                ? {
+                    ...member,
+                    status: updated.status ?? member.status,
+                    last_device:
+                      updated.last_device !== undefined ? updated.last_device : member.last_device,
+                    display_name: updated.display_name ?? member.display_name,
+                    avatar_url:
+                      updated.avatar_url !== undefined ? updated.avatar_url : member.avatar_url,
+                    banner_url:
+                      updated.banner_url !== undefined ? updated.banner_url : member.banner_url,
+                    bio: updated.bio !== undefined ? updated.bio : member.bio,
+                  }
+                : member,
+            ),
+          }))
+          if (updated.id === userId) {
+            void refreshProfile()
+          }
+        },
+      )
       .subscribe()
 
     return () => {
       void supabase.removeChannel(channel)
     }
-  }, [user?.id, configured])
+  }, [user?.id, configured, refreshProfile])
 
   const activeServer = workspace.servers.find((server) => server.id === activeServerId) ?? null
   const serverChannels = workspace.channels.filter(
@@ -359,7 +399,7 @@ export function AppShell() {
         memberCount={workspace.members.length}
         membersOpen={membersOpen}
         onToggleMembers={() => {
-          if (window.innerWidth <= 960) {
+          if (window.innerWidth <= 1180) {
             setDrawer((curr) => (curr === 'members' ? null : 'members'))
           } else {
             setMembersOpen((open) => !open)
@@ -525,6 +565,7 @@ export function AppShell() {
         currentUserId={user?.id ?? null}
       />
       <RulesConsentModal />
+      <NotificationPromptModal />
     </div>
   )
 }

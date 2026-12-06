@@ -4,7 +4,7 @@ import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
-import { loadFriends, sendFriendRequest } from '@/lib/social'
+import { hasPendingOutgoingRequest, loadFriends, sendFriendRequest } from '@/lib/social'
 import { STATUS_OPTIONS } from '@/lib/status'
 import type { CustomRole } from '@/types/server-settings'
 import type { WorkspaceMember } from '@/types/workspace'
@@ -50,9 +50,14 @@ export function UserProfileModal({
     if (!open || !user || !member || member.id === user.id) return
 
     let active = true
-    void loadFriends(user.id)
-      .then((friends) => {
-        if (active) setIsFriend(friends.some((friend) => friend.id === member.id))
+    void Promise.all([
+      loadFriends(user.id),
+      hasPendingOutgoingRequest(user.id, member.id),
+    ])
+      .then(([friends, pending]) => {
+        if (!active) return
+        setIsFriend(friends.some((friend) => friend.id === member.id))
+        setRequestSent(pending)
       })
       .catch(() => undefined)
 
@@ -219,7 +224,11 @@ export function UserProfileModal({
                   }
                   aria-hidden="true"
                 />{' '}
-                {isFriend ? 'Arkadaşsınız' : requestSent ? 'İstek gönderildi' : t('profile.addFriend')}
+                {isFriend
+                  ? 'Arkadaşsınız'
+                  : requestSent
+                    ? 'Arkadaşlık İsteği Gönderildi'
+                    : t('profile.addFriend')}
               </button>
             </>
           )}

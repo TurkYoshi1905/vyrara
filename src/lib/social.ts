@@ -7,6 +7,7 @@ export interface FriendView {
   username: string
   avatar_url: string | null
   status: MemberStatus
+  last_device?: 'desktop' | 'mobile' | null
 }
 
 export interface RequestView {
@@ -37,6 +38,7 @@ interface ProfileProjection {
   username: string
   avatar_url: string | null
   status: MemberStatus
+  last_device?: 'desktop' | 'mobile' | null
 }
 
 interface FriendLinkRow {
@@ -71,6 +73,7 @@ function toFriendView(profile: ProfileProjection | null): FriendView | null {
     username: profile.username,
     avatar_url: profile.avatar_url,
     status: profile.status,
+    last_device: profile.last_device ?? null,
   }
 }
 
@@ -82,7 +85,7 @@ function orderedPair(a: string, b: string): [string, string] {
   return a < b ? [a, b] : [b, a]
 }
 
-const PROFILE_FIELDS = 'id, display_name, username, avatar_url, status'
+const PROFILE_FIELDS = 'id, display_name, username, avatar_url, status, last_device'
 
 /**
  * Bağlantı profilleri gömülü select ile tek istekte gelir; RLS zaten yalnızca
@@ -140,6 +143,106 @@ export async function loadRequests(userId: string): Promise<RequestView[]> {
       created_at: row.created_at,
     }
   })
+}
+
+/** Kullanıcının gönderdiği bekleyen arkadaşlık isteklerini yükler. */
+export async function loadOutgoingRequests(userId: string): Promise<RequestView[]> {
+  requireConfigured()
+  const { data, error } = await supabase
+    .from('friend_requests')
+    .select(
+      `id, addressee_id, status, created_at,
+       addressee:profiles!friend_requests_addressee_id_fkey(id, display_name, username, avatar_url, status)`,
+    )
+    .eq('requester_id', userId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(100)
+  if (error) throw error
+
+  type OutgoingRow = {
+    id: string
+    addressee_id: string
+    status: RequestView['status']
+    created_at: string
+    addressee: ProfileProjection | ProfileProjection[] | null
+  }
+
+  return ((data ?? []) as OutgoingRow[]).map((row) => {
+    const addressee = firstOf(row.addressee)
+    return {
+      id: row.id,
+      user_id: row.addressee_id,
+      display_name: addressee?.display_name ?? 'Üye',
+      username: addressee?.username ?? 'uye',
+      avatar_url: addressee?.avatar_url ?? null,
+      memberStatus: addressee?.status ?? 'online',
+      status: row.status,
+      created_at: row.created_at,
+    }
+  })
+}
+
+export async function cancelFriendRequest(requestId: string, userId: string): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase
+    .from('friend_requests')
+    .delete()
+    .eq('id', requestId)
+    .eq('requester_id', userId)
+  if (error) throw error
+}
+
+export async function hasPendingOutgoingRequest(fromId: string, toId: string): Promise<boolean> {
+  if (!isSupabaseConfigured) return false
+  const { data, error } = await supabase
+    .from('friend_requests')
+    .select('id')
+    .eq('requester_id', fromId)
+    .eq('addressee_id', toId)
+    .eq('status', 'pending')
+    .maybeSingle()
+  if (error) return false
+  return Boolean(data?.id)
+}
+
+/**
+ * Kullanıcının mevcut tüm DM kanallarındaki karşı kişileri döner.
+ * Arkadaş kaldırılsa bile dm_channels kaydı durduğu için sohbet geçmişi korunur.
+ */
+export async function loadDmConversations(userId: string): Promise<FriendView[]> {
+  requireConfigured()
+  const { data, error } = await supabase
+    .from('dm_channels')
+    .select(
+      `user_a, user_b,
+       profile_a:profiles!dm_channels_user_a_fkey(${PROFILE_FIELDS}),
+       profile_b:profiles!dm_channels_user_b_fkey(${PROFILE_FIELDS})`,
+    )
+    .or(`user_a.eq.${userId},user_b.eq.${userId}`)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) throw error
+
+  const rows = (data ?? []) as FriendLinkRow[]
+  return rows.flatMap((link) => {
+    const profile = firstOf(link.user_a === userId ? link.profile_b : link.profile_a)
+    const peer = toFriendView(profile)
+    return peer ? [peer] : []
+  })
+}
+
+/** DM sohbetini ve içindeki mesajları kalıcı olarak siler. */
+export async function deleteDmConversation(dmChannelId: string): Promise<void> {
+  requireConfigured()
+  const { error: msgError } = await supabase
+    .from('dm_messages')
+    .delete()
+    .eq('dm_channel_id', dmChannelId)
+  if (msgError) throw msgError
+
+  const { error: chError } = await supabase.from('dm_channels').delete().eq('id', dmChannelId)
+  if (chError) throw chError
 }
 
 export async function sendFriendRequest(fromId: string, username: string): Promise<void> {

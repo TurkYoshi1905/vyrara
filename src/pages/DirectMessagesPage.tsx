@@ -5,11 +5,13 @@ import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { FriendListSkeleton, MessageListSkeleton } from '@/components/ui/Skeleton'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
+import { DeleteDmModal } from '@/components/app/DeleteDmModal'
 import { FileLimitModal } from '@/components/app/FileLimitModal'
 import type { FileLimitInfo } from '@/components/app/FileLimitModal'
 import { GifPicker } from '@/components/app/GifPicker'
 import { MentionPicker } from '@/components/app/MentionPicker'
 import { NotificationBell } from '@/components/app/NotificationBell'
+import { NotificationPromptModal } from '@/components/app/NotificationPromptModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { UserPanel } from '@/components/app/UserPanel'
@@ -41,10 +43,14 @@ import {
   extractMentionUsernames,
 } from '@/lib/notifications'
 import {
+  cancelFriendRequest,
+  deleteDmConversation,
   deleteDmMessage,
   ensureDmChannel,
+  loadDmConversations,
   loadDmMessages,
   loadFriends,
+  loadOutgoingRequests,
   loadRequests,
   removeFriend,
   respondFriendRequest,
@@ -72,9 +78,13 @@ export function DirectMessagesPage() {
   const [profileTarget, setProfileTarget] = useState<FriendView | null>(null)
   const [listFilter, setListFilter] = useState<'all' | 'online' | 'requests'>('all')
   const [friends, setFriends] = useState<FriendView[]>([])
+  const [dmPeers, setDmPeers] = useState<FriendView[]>([])
   const [loadingFriends, setLoadingFriends] = useState(true)
   const [loadingDm, setLoadingDm] = useState(false)
   const [requests, setRequests] = useState<RequestView[]>([])
+  const [outgoingRequests, setOutgoingRequests] = useState<RequestView[]>([])
+  const [deleteDmTarget, setDeleteDmTarget] = useState<FriendView | null>(null)
+  const [deleteDmBusy, setDeleteDmBusy] = useState(false)
   const [query, setQuery] = useState('')
   const [username, setUsername] = useState('')
   const [addOpen, setAddOpen] = useState(false)
@@ -134,22 +144,113 @@ export function DirectMessagesPage() {
 
   const refresh = useCallback(async () => {
     if (!user) return
-    const [nextFriends, nextRequests] = await Promise.all([
+    const [nextFriends, nextDmPeers, nextRequests, nextOutgoing] = await Promise.all([
       loadFriends(user.id),
+      loadDmConversations(user.id),
       loadRequests(user.id),
+      loadOutgoingRequests(user.id),
     ])
     setFriends(nextFriends)
+    setDmPeers(nextDmPeers)
     setRequests(nextRequests)
+    setOutgoingRequests(nextOutgoing)
+
+    const merged = new Map<string, FriendView>()
+    for (const f of nextFriends) merged.set(f.id, f)
+    for (const p of nextDmPeers) {
+      if (!merged.has(p.id)) merged.set(p.id, p)
+    }
 
     const handle = searchParams.get('user')
     if (handle) {
-      const found = nextFriends.find((friend) => friend.username === handle.toLowerCase())
+      const found = Array.from(merged.values()).find(
+        (friend) => friend.username === handle.toLowerCase(),
+      )
       if (found) {
         setActive(found)
         setMobileView('chat')
       }
     }
   }, [user, searchParams])
+
+  // Arkadaşlık istekleri, arkadaşlıklar, DM kanalları ve profil durumları canlı güncellenir.
+  useEffect(() => {
+    if (!user) return
+    const channel = supabase
+      .channel(`vyrara-social-live:${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'friend_requests' },
+        () => {
+          void refresh().catch(() => undefined)
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'friendships' },
+        () => {
+          void refresh().catch(() => undefined)
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'dm_channels' },
+        () => {
+          void refresh().catch(() => undefined)
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles' },
+        (payload) => {
+          const updated = payload.new as {
+            id?: string
+            status?: MemberStatus
+            last_device?: 'desktop' | 'mobile' | null
+            display_name?: string
+            avatar_url?: string | null
+          }
+          if (!updated?.id) return
+          const patchList = (list: FriendView[]) =>
+            list.map((item) =>
+              item.id === updated.id
+                ? {
+                    ...item,
+                    status: updated.status ?? item.status,
+                    last_device:
+                      updated.last_device !== undefined ? updated.last_device : item.last_device,
+                    display_name: updated.display_name ?? item.display_name,
+                    avatar_url:
+                      updated.avatar_url !== undefined ? updated.avatar_url : item.avatar_url,
+                  }
+                : item,
+            )
+          setFriends(patchList)
+          setDmPeers(patchList)
+          setActive((curr) =>
+            curr && curr.id === updated.id
+              ? {
+                  ...curr,
+                  status: updated.status ?? curr.status,
+                  last_device:
+                    updated.last_device !== undefined ? updated.last_device : curr.last_device,
+                  display_name: updated.display_name ?? curr.display_name,
+                  avatar_url:
+                    updated.avatar_url !== undefined ? updated.avatar_url : curr.avatar_url,
+                }
+              : curr,
+          )
+          if (updated.id === user.id) {
+            void refreshProfile()
+          }
+        },
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [user, refresh, refreshProfile])
 
   useEffect(() => {
     if (!user) return
@@ -337,11 +438,25 @@ export function DirectMessagesPage() {
     await loadServers()
   }
 
-  const filtered = friends.filter(
+  const friendIds = new Set(friends.map((f) => f.id))
+  const allContacts: FriendView[] = (() => {
+    const map = new Map<string, FriendView>()
+    for (const f of friends) map.set(f.id, f)
+    for (const p of dmPeers) {
+      if (!map.has(p.id)) map.set(p.id, p)
+    }
+    return Array.from(map.values())
+  })()
+
+  const filtered = allContacts.filter(
     (friend) =>
       friend.display_name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')) ||
       friend.username.includes(query.toLowerCase()),
   )
+
+  const handleAutoStatus = useCallback(() => {
+    void refreshProfile()
+  }, [refreshProfile])
 
   const railProps = {
     servers,
@@ -352,7 +467,7 @@ export function DirectMessagesPage() {
     homeActive: true,
   }
 
-  useAutoPresence(user?.id, profile?.status)
+  useAutoPresence(user?.id, profile?.status, handleAutoStatus)
 
   const { typingNames, notifyTyping, stopTyping } = useTypingIndicator(
     dmId ? `dm:${dmId}` : null,
@@ -510,7 +625,7 @@ export function DirectMessagesPage() {
             className={`dm-filter-tab ${listFilter === 'all' ? 'is-active' : ''}`}
             onClick={() => setListFilter('all')}
           >
-            Tümü <span>{friends.length}</span>
+            Tümü <span>{allContacts.length}</span>
           </button>
           <button
             type="button"
@@ -519,7 +634,7 @@ export function DirectMessagesPage() {
             className={`dm-filter-tab ${listFilter === 'online' ? 'is-active' : ''}`}
             onClick={() => setListFilter('online')}
           >
-            Çevrimiçi <span>{friends.filter((f) => f.status !== 'invisible').length}</span>
+            Çevrimiçi <span>{allContacts.filter((f) => f.status !== 'invisible').length}</span>
           </button>
           <button
             type="button"
@@ -528,7 +643,12 @@ export function DirectMessagesPage() {
             className={`dm-filter-tab ${listFilter === 'requests' ? 'is-active' : ''}`}
             onClick={() => setListFilter('requests')}
           >
-            İstekler {requests.length > 0 && <span className="is-alert">{requests.length}</span>}
+            İstekler{' '}
+            {requests.length + outgoingRequests.length > 0 && (
+              <span className={requests.length > 0 ? 'is-alert' : ''}>
+                {requests.length + outgoingRequests.length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -583,7 +703,7 @@ export function DirectMessagesPage() {
           {(listFilter === 'requests' || requests.length > 0) && (
             <>
               <h3 className="dm-list__section-title dm-list__section-title--spaced">
-                {t('friends.requests')} <span className="dm-list__count">{requests.length}</span>
+                Gelen istekler <span className="dm-list__count">{requests.length}</span>
               </h3>
               {requests.length === 0 && listFilter === 'requests' && (
                 <p className="settings-footnote">{t('friends.noRequests')}</p>
@@ -636,6 +756,48 @@ export function DirectMessagesPage() {
               ))}
             </>
           )}
+
+          {(listFilter === 'requests' || outgoingRequests.length > 0) && (
+            <>
+              <h3 className="dm-list__section-title dm-list__section-title--spaced">
+                Gönderilen istekler <span className="dm-list__count">{outgoingRequests.length}</span>
+              </h3>
+              {outgoingRequests.length === 0 && listFilter === 'requests' && (
+                <p className="settings-footnote">Gönderdiğin bekleyen istek yok.</p>
+              )}
+              {outgoingRequests.map((request) => (
+                <div key={request.id} className="dm-list__item dm-list__item--static">
+                  <Avatar
+                    className={`dm-list__avatar status-${request.memberStatus}`}
+                    src={request.avatar_url}
+                    name={request.display_name}
+                    status={request.memberStatus}
+                    showStatus
+                    size={36}
+                  />
+                  <span className="dm-list__names">
+                    <strong>{request.display_name}</strong>
+                    <small>@{request.username} · Bekliyor</small>
+                  </span>
+                  <button
+                    className="icon-button icon-button--danger"
+                    type="button"
+                    title="İsteği geri çek"
+                    aria-label={`${request.display_name} isteğini geri çek`}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(
+                        () => cancelFriendRequest(request.id, user!.id),
+                        'Arkadaşlık isteği geri çekildi.',
+                      )
+                    }
+                  >
+                    <i className="fa-solid fa-rotate-left" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
         </div>
 
         <UserPanel
@@ -683,7 +845,19 @@ export function DirectMessagesPage() {
           )}
           <span className="chat-pane__head-right">
             <NotificationBell />
-            {active && (
+            {active && dmId && (
+              <button
+                className="icon-button icon-button--danger"
+                type="button"
+                title="DM sohbetini sil"
+                aria-label="DM sohbetini sil"
+                disabled={busy}
+                onClick={() => setDeleteDmTarget(active)}
+              >
+                <i className="fa-solid fa-trash-can" aria-hidden="true" />
+              </button>
+            )}
+            {active && friendIds.has(active.id) && (
               <button
                 className="icon-button icon-button--danger"
                 type="button"
@@ -691,8 +865,9 @@ export function DirectMessagesPage() {
                 aria-label={t('friends.remove')}
                 disabled={busy}
                 onClick={() =>
-                  void run(() => removeFriend(user!.id, active.id), t('friends.remove')).then(() =>
-                    setActive(null),
+                  void run(
+                    () => removeFriend(user!.id, active.id),
+                    'Arkadaşlıktan çıkarıldı; DM mesajların korundu.',
                   )
                 }
               >
@@ -1060,7 +1235,32 @@ export function DirectMessagesPage() {
           setProfileOpen(true)
         }}
       />
+      <DeleteDmModal
+        target={deleteDmTarget}
+        messageCount={messages.length}
+        busy={deleteDmBusy}
+        onCancel={() => setDeleteDmTarget(null)}
+        onConfirm={() => {
+          if (!dmId || !deleteDmTarget) return
+          setDeleteDmBusy(true)
+          void deleteDmConversation(dmId)
+            .then(async () => {
+              setDeleteDmTarget(null)
+              setMessages([])
+              setDmId(null)
+              setActive(null)
+              setMobileView('list')
+              setNotice({ kind: 'ok', text: 'DM sohbeti kalıcı olarak silindi.' })
+              await refresh()
+            })
+            .catch((cause) => {
+              setNotice({ kind: 'error', text: errorMessage(cause, 'Sohbet silinemedi.') })
+            })
+            .finally(() => setDeleteDmBusy(false))
+        }}
+      />
       <RulesConsentModal />
+      <NotificationPromptModal />
       <FileLimitModal info={fileLimitInfo} onClose={() => setFileLimitInfo(null)} />
     </div>
   )

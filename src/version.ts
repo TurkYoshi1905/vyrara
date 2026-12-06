@@ -1,5 +1,5 @@
 /** Sürüm kimliği — arayüzdeki sürüm göstergelerinin kaynağı. */
-export const APP_VERSION = '0.1.4'
+export const APP_VERSION = '0.1.5'
 
 /** Yayın kanalı. */
 export const PHASE = 'release'
@@ -10,5 +10,5 @@ export const RELEASE_DATE = '2026-12-06'
 /** Uygulamanın kuruluş tarihi. */
 export const FOUNDED_DATE = '28 Kasım 2026'
 
-/** Kısa etiket: örn. "v0.1.4". */
+/** Kısa etiket: örn. "v0.1.5". */
 export const VERSION_LABEL = `v${APP_VERSION}` as const

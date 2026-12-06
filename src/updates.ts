@@ -9,6 +9,22 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.5',
+    date: '2026-12-06',
+    phase: 'release',
+    title: 'Anlık durum & arkadaşlık, kalıcı DM’ler, bildirim izni ve tablet yatay arayüzü',
+    notes: [
+      'Durum ve cihaz değişiklikleri Supabase Realtime (profiles) ile anında tüm panellere (Kullanıcı Paneli, Üye Listesi, Sohbet ve DM) eşzamanlı yansımaya başladı.',
+      'Arkadaşlık istekleri artık tamamen gerçek zamanlı; sayfa yenilemeden anında geliyor ve İstekler sekmesinde Gelen İstekler ile Gönderilen İstekler (tek tıkla geri çekme) birlikte yönetiliyor.',
+      'Kullanıcı profil kartında (UserProfileModal) bekleyen gönderilmiş istekler kalıcı olarak “Arkadaşlık İsteği Gönderildi” şeklinde gösteriliyor.',
+      'Mobilde kullanıcı profil kartının ekran dışına taşma sorunu çözüldü; tüm kart kaydırılabilir ve kompakt hale getirildi.',
+      'Arkadaşlıktan çıkarılan kişilerle olan DM mesajları artık silinmiyor ve DM geçmişi korunuyor; istendiğinde DM sohbetini kalıcı silmek için özgün onay modalı eklendi.',
+      'Masaüstü bildirim izni henüz verilmemiş kullanıcılar için “Bir daha sorma” seçenekli, boşluksuz ve sade Bildirim İzni modalı eklendi.',
+      'Tablet yatay (961px–1180px) ve dikey (768px–960px) ekranlar için 3 sütunlu özel tablet arayüzü ve kaydırılabilir Üye Listesi çekmecesi eklendi.',
+      'Google Search Console doğrulaması, 1200×630 PNG sosyal paylaşım kartı (og-image.png), PNG favicon seti ve rota bazlı dinamik SEO tamamlandı.',
+    ],
+  },
+  {
     version: '0.1.4',
     date: '2026-12-06',
     phase: 'release',

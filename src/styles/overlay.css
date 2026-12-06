@@ -3545,6 +3545,197 @@
   }
 }
 
+/* ---------- 0.1.5: Mobil Profil Modalı, Kompakt DM Silme ve Bildirim İzni Modalı ---------- */
+
+.user-profile-modal {
+  display: flex !important;
+  flex-direction: column;
+  max-height: min(90dvh, 640px) !important;
+  overflow: hidden !important;
+}
+
+.user-profile__banner {
+  flex: 0 0 auto;
+}
+
+.user-profile__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.compact-modal {
+  width: min(440px, 94vw) !important;
+  height: auto !important;
+  max-height: 90dvh !important;
+  padding: 0 !important;
+}
+
+.compact-modal__body {
+  display: grid;
+  gap: 14px;
+  padding: 16px 20px 20px;
+}
+
+.compact-modal__text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.compact-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.delete-dm-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.delete-dm-preview__meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.delete-dm-preview__meta strong {
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.delete-dm-preview__meta small {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.notif-prompt {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.notif-prompt__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notif-prompt__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: var(--accent-electric-soft);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: var(--accent-electric);
+  font-size: 17px;
+}
+
+.notif-prompt__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  line-height: 1.25;
+}
+
+.notif-prompt__head p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.notif-prompt__list {
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.notif-prompt__list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.notif-prompt__list i {
+  width: 15px;
+  text-align: center;
+  color: var(--accent-acid);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.notif-prompt__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.notif-prompt__check input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent-electric);
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .user-profile-modal {
+    width: min(94vw, 420px) !important;
+    max-height: 88dvh !important;
+  }
+
+  .user-profile__banner {
+    min-height: 92px;
+    max-height: 108px;
+  }
+
+  .user-profile__body {
+    padding: 0 14px 16px !important;
+    gap: 10px !important;
+  }
+
+  .user-profile__actions {
+    flex-direction: column;
+  }
+
+  .user-profile__actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1180px) {
+  .settings-modal--wide,
+  .server-settings-modal {
+    width: min(92vw, 900px) !important;
+    height: min(86dvh, 720px) !important;
+  }
+}
+
 /* ---------- Açık tema: modal ince ayarları ---------- */
 
 [data-theme='light'] .settings-notice--ok {
