@@ -6,6 +6,9 @@ export interface FriendView {
   display_name: string
   username: string
   avatar_url: string | null
+  banner_url?: string | null
+  bio?: string | null
+  created_at?: string
   status: MemberStatus
   last_device?: 'desktop' | 'mobile' | null
 }
@@ -37,6 +40,9 @@ interface ProfileProjection {
   display_name: string
   username: string
   avatar_url: string | null
+  banner_url?: string | null
+  bio?: string | null
+  created_at?: string
   status: MemberStatus
   last_device?: 'desktop' | 'mobile' | null
 }
@@ -72,6 +78,9 @@ function toFriendView(profile: ProfileProjection | null): FriendView | null {
     display_name: profile.display_name,
     username: profile.username,
     avatar_url: profile.avatar_url,
+    banner_url: profile.banner_url ?? null,
+    bio: profile.bio ?? null,
+    created_at: profile.created_at,
     status: profile.status,
     last_device: profile.last_device ?? null,
   }
@@ -85,7 +94,8 @@ function orderedPair(a: string, b: string): [string, string] {
   return a < b ? [a, b] : [b, a]
 }
 
-const PROFILE_FIELDS = 'id, display_name, username, avatar_url, status, last_device'
+const PROFILE_FIELDS =
+  'id, display_name, username, avatar_url, banner_url, bio, created_at, status, last_device'
 
 /**
  * Bağlantı profilleri gömülü select ile tek istekte gelir; RLS zaten yalnızca

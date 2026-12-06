@@ -64,6 +64,7 @@ import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspac
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
 import type { MemberStatus, Server } from '@/types/workspace'
 import '@/styles/workspace.css'
+import '@/styles/overlay.css'
 
 export function DirectMessagesPage() {
   const { user, profile, refreshProfile } = useAuth()
@@ -938,16 +939,26 @@ export function DirectMessagesPage() {
                     onTouchMove={clearLongPress}
                     onTouchCancel={clearLongPress}
                   >
-                    <Avatar
-                      className={`message__avatar status-${authorStatus}`}
-                      src={own ? profile?.avatar_url : active.avatar_url}
-                      name={
-                        own ? (profile?.display_name ?? user?.email ?? 'S') : active.display_name
-                      }
-                      status={authorStatus}
-                      showStatus
-                      size={40}
-                    />
+                    <button
+                      type="button"
+                      className="message__avatar-btn"
+                      aria-label={`${own ? (profile?.display_name ?? t('dm.you')) : active.display_name} profilini aç`}
+                      onClick={() => {
+                        const target = own ? profile : active
+                        if (target) setProfileTarget(target)
+                      }}
+                    >
+                      <Avatar
+                        className={`message__avatar status-${authorStatus}`}
+                        src={own ? profile?.avatar_url : active.avatar_url}
+                        name={
+                          own ? (profile?.display_name ?? user?.email ?? 'S') : active.display_name
+                        }
+                        status={authorStatus}
+                        showStatus
+                        size={40}
+                      />
+                    </button>
                     {grouped && (
                       <time
                         className="message__hover-time"
@@ -961,7 +972,16 @@ export function DirectMessagesPage() {
                     <div className="message__content">
                       {!grouped && (
                         <header className="message__meta">
-                          <strong>{own ? t('dm.you') : active.display_name}</strong>
+                          <button
+                            type="button"
+                            className="message__author-btn"
+                            onClick={() => {
+                              const target = own ? profile : active
+                              if (target) setProfileTarget(target)
+                            }}
+                          >
+                            {own ? t('dm.you') : active.display_name}
+                          </button>
                           <time dateTime={message.created_at}>
                             {formatMessageDateTime(message.created_at)}
                           </time>
@@ -1227,7 +1247,7 @@ export function DirectMessagesPage() {
         onClose={() => setProfileTarget(null)}
         member={profileTarget}
         onMessage={(member) => {
-          const found = friends.find((f) => f.id === member.id)
+          const found = allContacts.find((f) => f.id === member.id)
           if (found) setActive(found)
         }}
         onEditSelf={() => {

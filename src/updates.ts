@@ -18,6 +18,7 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Arkadaşlık istekleri artık tamamen gerçek zamanlı; sayfa yenilemeden anında geliyor ve İstekler sekmesinde Gelen İstekler ile Gönderilen İstekler (tek tıkla geri çekme) birlikte yönetiliyor.',
       'Kullanıcı profil kartında (UserProfileModal) bekleyen gönderilmiş istekler kalıcı olarak “Arkadaşlık İsteği Gönderildi” şeklinde gösteriliyor.',
       'Mobilde kullanıcı profil kartının ekran dışına taşma sorunu çözüldü; tüm kart kaydırılabilir ve kompakt hale getirildi.',
+      'DM sohbetlerinde kullanıcı avatarına ve adına tıklandığında UserProfileModal’ın açılmama sorunu giderildi; DM profil kartları kapak, biyografi ve katılım tarihiyle eksiksiz yükleniyor.',
       'Arkadaşlıktan çıkarılan kişilerle olan DM mesajları artık silinmiyor ve DM geçmişi korunuyor; istendiğinde DM sohbetini kalıcı silmek için özgün onay modalı eklendi.',
       'Masaüstü bildirim izni henüz verilmemiş kullanıcılar için “Bir daha sorma” seçenekli, boşluksuz ve sade Bildirim İzni modalı eklendi.',
       'Tablet yatay (961px–1180px) ve dikey (768px–960px) ekranlar için 3 sütunlu özel tablet arayüzü ve kaydırılabilir Üye Listesi çekmecesi eklendi.',
