@@ -205,6 +205,14 @@
 .server-rail__brand {
   color: var(--accent-electric);
   border-color: var(--border-strong);
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.server-rail__brand .brand-mark {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
 }
 
 /* Sunucu kimlii squircle, marka kutusu keskin kalır; daire yalnızca kişilere. */

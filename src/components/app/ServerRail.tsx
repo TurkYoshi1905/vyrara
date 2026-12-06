@@ -34,7 +34,7 @@ export function ServerRail({
         aria-current={homeActive ? 'true' : undefined}
         onClick={onHome}
       >
-        <BrandMark size={26} />
+        <BrandMark size={44} />
       </button>
 
       <span className="server-rail__divider" aria-hidden="true" />
