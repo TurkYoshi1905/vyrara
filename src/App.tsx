@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import { RouteSeo } from '@/components/RouteSeo'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
 import { initPreferences } from '@/lib/preferences'
 import { GuestOnly, RequireVerified } from '@/routes/guards'
@@ -22,7 +23,9 @@ initPreferences()
 
 export function App() {
   return (
-    <Routes>
+    <>
+      <RouteSeo />
+      <Routes>
       <Route path="/" element={<LandingPage />} />
 
       <Route element={<GuestOnly />}>
@@ -48,6 +51,7 @@ export function App() {
       {import.meta.env.DEV && <Route path="/__preview" element={<DevPreviewPage />} />}
 
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </>
   )
 }

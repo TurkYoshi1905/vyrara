@@ -1,8 +1,9 @@
 {
   "name": "Vyrara",
   "short_name": "Vyrara",
-  "description": "Gerçek zamanlı topluluk ve sohbet platformu.",
+  "description": "Arkadaş grupları, oyun toplulukları ve ekipler için gerçek zamanlı sohbet platformu.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0B0E12",
   "theme_color": "#0B0E12",
@@ -12,6 +13,18 @@
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0B0E12" />
     <meta name="color-scheme" content="dark light" />
+    <meta name="format-detection" content="telephone=no" />
 
     <title>Vyrara — Gerçek Zamanlı Topluluk ve Sohbet Platformu</title>
     <meta
       name="description"
-      content="Vyrara; arkadaş grupları, oyun toplulukları ve ekipler için hızlı, sade ve gerçek zamanlı sohbet platformudur. Sunucu kur, kanal aç, özel roller ver, GIF ve medya paylaş."
+      content="Vyrara; arkadaş grupları, oyun toplulukları ve ekipler için hızlı, sade ve gerçek zamanlı sohbet platformudur. Ücretsiz sunucu kur, kanal aç, özel roller ver, GIF ve dosya paylaş."
     />
     <meta
       name="keywords"
@@ -18,10 +19,11 @@
     <meta name="author" content="Vyrara" />
     <meta name="application-name" content="Vyrara" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-    <link rel="canonical" href="https://vyrara.vercel.app/" />
+    <meta name="google-site-verification" content="ADfi0P4-05I36LwO4ijnlfyvVoNF2F6-0p61zEuf14I" />
 
-    <!-- Google Search Console doğrulama kodunu aldığında content içine yapıştırabilirsin -->
-    <!-- <meta name="google-site-verification" content="DOGRULAMA_KODU" /> -->
+    <link rel="canonical" href="https://vyrara.vercel.app/" />
+    <link rel="alternate" hreflang="tr" href="https://vyrara.vercel.app/" />
+    <link rel="alternate" hreflang="x-default" href="https://vyrara.vercel.app/" />
 
     <!-- Open Graph / WhatsApp / Discord / LinkedIn -->
     <meta property="og:type" content="website" />
@@ -33,7 +35,9 @@
       property="og:description"
       content="Sunucular, kanallar, özel roller, direkt mesajlar ve anlık medya paylaşımıyla hızlı ve sade topluluk sohbeti."
     />
-    <meta property="og:image" content="https://vyrara.vercel.app/og-image.svg" />
+    <meta property="og:image" content="https://vyrara.vercel.app/og-image.png" />
+    <meta property="og:image:secure_url" content="https://vyrara.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Vyrara — Gerçek Zamanlı Topluluk ve Sohbet Platformu" />
@@ -46,9 +50,14 @@
       name="twitter:description"
       content="Sunucular, kanallar, özel roller, direkt mesajlar ve anlık medya paylaşımıyla hızlı ve sade topluluk sohbeti."
     />
-    <meta name="twitter:image" content="https://vyrara.vercel.app/og-image.svg" />
+    <meta name="twitter:image" content="https://vyrara.vercel.app/og-image.png" />
+    <meta name="twitter:image:alt" content="Vyrara — Gerçek Zamanlı Topluluk ve Sohbet Platformu" />
 
+    <!-- Favicon & Mobil İkonlar -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -65,23 +74,66 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Vyrara",
-        "url": "https://vyrara.vercel.app/",
-        "applicationCategory": "CommunicationApplication",
-        "operatingSystem": "Web",
-        "inLanguage": "tr",
-        "description": "Arkadaş grupları, oyun toplulukları ve ekipler için gerçek zamanlı sunucu, kanal ve direkt mesaj sohbet platformu.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "TRY"
-        }
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Vyrara",
+            "url": "https://vyrara.vercel.app/",
+            "image": "https://vyrara.vercel.app/og-image.png",
+            "applicationCategory": "CommunicationApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "tr",
+            "softwareVersion": "0.1.4",
+            "description": "Arkadaş grupları, oyun toplulukları ve ekipler için gerçek zamanlı sunucu, kanal ve direkt mesaj sohbet platformu.",
+            "featureList": [
+              "Gerçek zamanlı sunucu ve kanal sohbeti",
+              "Özel renkli roller, yetkiler ve denetim kaydı",
+              "Direkt mesajlar ve arkadaş sistemi",
+              "Klipy GIF arama, favorileme ve 10 MB medya paylaşımı",
+              "Canlı yazıyor göstergesi ve cihaz tabanlı durum takibi"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "TRY"
+            }
+          },
+          {
+            "@type": "Organization",
+            "name": "Vyrara",
+            "url": "https://vyrara.vercel.app/",
+            "logo": "https://vyrara.vercel.app/icon-512.png",
+            "foundingDate": "2026-11-28"
+          },
+          {
+            "@type": "WebSite",
+            "name": "Vyrara",
+            "url": "https://vyrara.vercel.app/",
+            "inLanguage": "tr"
+          }
+        ]
       }
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:sans-serif;color:#e6edf3;background:#0b0e12;">
+        <h1>Vyrara — Gerçek Zamanlı Topluluk ve Sohbet Platformu</h1>
+        <p>
+          Vyrara; arkadaş grupları, oyun toplulukları ve yazılım ekipleri için tasarlanmış hızlı,
+          sade ve gerçek zamanlı web sohbet uygulamasıdır. Sunucu kur, kategorili kanallar aç,
+          özel roller ve yetkiler tanımla, direkt mesaj gönder, GIF ve dosya paylaş.
+        </p>
+        <p>Vyrara’yı kullanmak için tarayıcında JavaScript’i etkinleştirmen gerekir.</p>
+        <nav aria-label="Temel bağlantılar">
+          <a href="/login" style="color:#60a5fa;margin-right:16px;">Giriş Yap</a>
+          <a href="/register" style="color:#60a5fa;margin-right:16px;">Kayıt Ol</a>
+          <a href="/changelog" style="color:#60a5fa;margin-right:16px;">Sürüm Geçmişi</a>
+          <a href="/rules" style="color:#60a5fa;">Platform Kuralları</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
