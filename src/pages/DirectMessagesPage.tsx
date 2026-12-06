@@ -941,7 +941,7 @@ export function DirectMessagesPage() {
                   >
                     <button
                       type="button"
-                      className="message__avatar-btn"
+                      className="message__avatar-trigger"
                       aria-label={`${own ? (profile?.display_name ?? t('dm.you')) : active.display_name} profilini aç`}
                       onClick={() => {
                         const target = own ? profile : active

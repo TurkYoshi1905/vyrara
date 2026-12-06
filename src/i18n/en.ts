@@ -142,7 +142,7 @@ export const en = {
   'status.groupOnline': 'ONLINE',
   'status.groupIdle': 'IDLE',
   'status.groupDnd': 'DO NOT DISTURB',
-  'status.groupInvisible': 'INVISIBLE',
+  'status.groupInvisible': 'OFFLINE',
 
   'profile.title': 'Profile',
   'profile.subtitle': 'This is what everyone sees.',

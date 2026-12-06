@@ -3550,8 +3550,11 @@
 .user-profile-modal {
   display: flex !important;
   flex-direction: column;
-  max-height: min(90dvh, 640px) !important;
-  overflow: hidden !important;
+  height: auto !important;
+  max-height: min(90dvh, 660px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
 }
 
 .user-profile__banner {
@@ -3559,10 +3562,8 @@
 }
 
 .user-profile__body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  flex: 0 0 auto;
+  overflow: visible !important;
 }
 
 .compact-modal {

@@ -143,7 +143,7 @@ export const tr = {
   'status.groupOnline': 'ÇEVRİMİÇİ',
   'status.groupIdle': 'BOŞTA',
   'status.groupDnd': 'RAHATSIZ ETME',
-  'status.groupInvisible': 'GÖRÜNMEZ',
+  'status.groupInvisible': 'ÇEVRİMDIŞI',
 
   'profile.title': 'Profil',
   'profile.subtitle': 'Herkesin göreceği alan.',
