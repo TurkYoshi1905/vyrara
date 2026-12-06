@@ -3,7 +3,9 @@ import type { KeyboardEvent } from 'react'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { MessageListSkeleton } from '@/components/ui/Skeleton'
+import { EmojiAutocomplete } from '@/components/app/EmojiAutocomplete'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { TypingIndicator } from '@/components/app/TypingIndicator'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
 import { FileLimitModal } from '@/components/app/FileLimitModal'
@@ -26,6 +28,8 @@ import {
   extractMentionUsernames,
 } from '@/lib/notifications'
 import { useI18n } from '@/hooks/useI18n'
+import { useTypingIndicator } from '@/hooks/useTypingIndicator'
+import type { EmojiEntry } from '@/lib/emojis'
 import {
   deleteMessage,
   loadMessages,
@@ -86,8 +90,14 @@ export function ChatPanel({
   const longPressTimerRef = useRef<number | null>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
+  const currentAuthor = currentUserId ? authors.get(currentUserId) : null
   const isVoice = channel?.kind === 'voice'
   const channelId = channel?.id ?? null
+  const { typingNames, notifyTyping, stopTyping } = useTypingIndicator(
+    channelId ? `channel:${channelId}` : null,
+    currentUserId,
+    currentAuthor?.display_name ?? currentUsername ?? 'Üye',
+  )
 
   useEffect(() => {
     setMessages([])
@@ -159,6 +169,7 @@ export function ChatPanel({
       })
       setDraft('')
       setPickerOpen(false)
+      stopTyping()
     } catch (cause) {
       setError(errorMessage(cause, 'Mesaj gönderilemedi.'))
     } finally {
@@ -168,9 +179,17 @@ export function ChatPanel({
 
   const mentionMatch = draft.match(/(?:^|\s)@([a-z0-9_]*)$/i)
   const mentionQuery = mentionMatch ? mentionMatch[1] : null
+  const emojiMatch = !mentionQuery ? draft.match(/(?:^|\s):([a-z0-9_çğıöşü]{1,24})$/i) : null
+  const emojiQuery = emojiMatch ? emojiMatch[1] : null
 
   function insertMention(username: string) {
     setDraft((current) => current.replace(/(^|\s)@[a-z0-9_]*$/i, `$1@${username} `))
+  }
+
+  function insertEmojiShortcode(entry: EmojiEntry) {
+    setDraft((current) =>
+      current.replace(/(^|\s):[a-z0-9_çğıöşü]{1,24}$/i, `$1${entry.emoji} `),
+    )
   }
 
   async function handleSendDirect(content: string) {
@@ -479,6 +498,14 @@ export function ChatPanel({
                         <>
                           <MessageContent
                             content={message.content}
+                            mediaMeta={{
+                              authorName: author?.display_name ?? 'Üye',
+                              authorUsername: author?.username ?? null,
+                              authorAvatar: author?.avatar_url ?? null,
+                              createdAt: message.created_at,
+                              onAuthorClick:
+                                author && onOpenProfile ? () => onOpenProfile(author) : undefined,
+                            }}
                             onMentionClick={(handle) => {
                               const found = members.find(
                                 (item) => item.username.toLowerCase() === handle,
@@ -537,7 +564,14 @@ export function ChatPanel({
         )}
       </div>
 
+      <TypingIndicator names={typingNames} />
+
       <div className="composer">
+        <EmojiAutocomplete
+          query={emojiQuery}
+          onSelect={insertEmojiShortcode}
+          onClose={() => setDraft((current) => current.replace(/:[a-z0-9_çğıöşü]{1,24}$/i, ''))}
+        />
         <MentionPicker
           query={mentionQuery}
           candidates={members}
@@ -596,7 +630,12 @@ export function ChatPanel({
           className="composer__input"
           type="text"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            const val = event.target.value
+            setDraft(val)
+            if (val.trim()) notifyTyping()
+            else stopTyping()
+          }}
           onKeyDown={handleKeyDown}
           onPaste={(event) => {
             const file = event.clipboardData?.files?.[0]

@@ -1,19 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Avatar } from '@/components/ui/Avatar'
+import { formatMessageDateTime } from '@/lib/format'
+
+export interface LightboxMediaMeta {
+  authorName?: string | null
+  authorUsername?: string | null
+  authorAvatar?: string | null
+  createdAt?: string | null
+  onAuthorClick?: () => void
+}
 
 interface ImageLightboxProps {
   src: string | null
+  meta?: LightboxMediaMeta
   onClose: () => void
 }
 
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 3.5
 
-export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
+export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
   const [copied, setCopied] = useState(false)
+  const stageRef = useRef<HTMLDivElement | null>(null)
   const dragOriginRef = useRef<{
     x: number
     y: number
@@ -23,13 +35,13 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
   } | null>(null)
   const justDraggedRef = useRef(false)
 
-  function applyZoom(updater: (current: number) => number) {
+  const applyZoom = useCallback((updater: (current: number) => number) => {
     setZoom((current) => {
       const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +updater(current).toFixed(2)))
       if (next <= 1) setPan({ x: 0, y: 0 })
       return next
     })
-  }
+  }, [])
 
   useEffect(() => {
     setZoom(1)
@@ -62,7 +74,20 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKey)
     }
-  }, [src, onClose])
+  }, [src, onClose, applyZoom])
+
+  // Passive: false ile bağlanan yerel wheel dinleyicisi (konsoldaki passive hatasını önler).
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el || !src) return
+    function handleWheel(event: WheelEvent) {
+      event.preventDefault()
+      const delta = event.deltaY < 0 ? 0.2 : -0.2
+      applyZoom((z) => z + delta)
+    }
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [src, applyZoom])
 
   if (!src) return null
 
@@ -112,8 +137,40 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
     >
       <header className="lightbox-topbar" onClick={(event) => event.stopPropagation()}>
         <div className="lightbox-topbar__info">
-          <i className="fa-regular fa-image" aria-hidden="true" />
-          <span title={fileLabel}>{fileLabel}</span>
+          {meta?.authorName ? (
+            <button
+              type="button"
+              className="lightbox-author"
+              onClick={() => {
+                if (meta.onAuthorClick) {
+                  onClose()
+                  meta.onAuthorClick()
+                }
+              }}
+              disabled={!meta.onAuthorClick}
+              title={meta.onAuthorClick ? 'Profili görüntüle' : undefined}
+            >
+              <Avatar
+                src={meta.authorAvatar}
+                name={meta.authorName}
+                size={28}
+              />
+              <span className="lightbox-author__meta">
+                <strong>
+                  {meta.authorName}
+                  {meta.authorUsername && <small> @{meta.authorUsername}</small>}
+                </strong>
+                <time>
+                  {meta.createdAt ? formatMessageDateTime(meta.createdAt) : fileLabel}
+                </time>
+              </span>
+            </button>
+          ) : (
+            <>
+              <i className="fa-regular fa-image" aria-hidden="true" />
+              <span title={fileLabel}>{fileLabel}</span>
+            </>
+          )}
           {zoom > 1 && <small className="lightbox-topbar__hint">Sürükleyerek gezinebilirsin</small>}
         </div>
 
@@ -193,6 +250,7 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
       </header>
 
       <div
+        ref={stageRef}
         className={`lightbox-stage ${zoom > 1 ? 'is-zoomed' : ''} ${dragging ? 'is-dragging' : ''}`}
         onClick={(event) => {
           event.stopPropagation()
@@ -201,11 +259,6 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
             return
           }
           if (event.target === event.currentTarget) onClose()
-        }}
-        onWheel={(event) => {
-          event.preventDefault()
-          const delta = event.deltaY < 0 ? 0.2 : -0.2
-          applyZoom((z) => z + delta)
         }}
         onPointerMove={(event) => {
           const origin = dragOriginRef.current

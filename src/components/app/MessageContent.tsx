@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ImageLightbox } from '@/components/app/ImageLightbox'
+import type { LightboxMediaMeta } from '@/components/app/ImageLightbox'
 import { TwemojiText } from '@/components/ui/Twemoji'
 import { useAuth } from '@/context/auth-context'
 import { useFavoriteGifs } from '@/lib/favorite-gifs'
@@ -125,9 +126,11 @@ function renderTextWithMentions(
 
 export function MessageContent({
   content,
+  mediaMeta,
   onMentionClick,
 }: {
   content: string
+  mediaMeta?: LightboxMediaMeta
   onMentionClick?: (username: string) => void
 }) {
   const { user } = useAuth()
@@ -231,7 +234,7 @@ export function MessageContent({
         <LinkPreviewCard key={url} url={url} />
       ))}
 
-      <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
+      <ImageLightbox src={lightboxSrc} meta={mediaMeta} onClose={() => setLightboxSrc(null)} />
     </>
   )
 }

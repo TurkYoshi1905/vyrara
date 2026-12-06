@@ -8,7 +8,18 @@ import { Twemoji } from '@/components/ui/Twemoji'
 import { DeleteAccountModal } from '@/components/app/DeleteAccountModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { useAuth } from '@/context/auth-context'
+import { detectDeviceKind } from '@/hooks/useAutoPresence'
 import { useI18n } from '@/hooks/useI18n'
+import {
+  applyFontScale,
+  playSoftNotificationChime,
+  readFontScale,
+  readSoundEnabled,
+  readTimeFormat,
+  writeSoundEnabled,
+  writeTimeFormat,
+} from '@/lib/preferences'
+import type { FontScale, TimeFormat } from '@/lib/preferences'
 import type { TranslationKey } from '@/i18n'
 import {
   addAndSwitchAccount,
@@ -62,6 +73,10 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('vyrara.theme') === 'light' ? 'light' : 'dark',
   )
+  const [fontScale, setFontScale] = useState<FontScale>(() => readFontScale())
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => readSoundEnabled())
+  const [timeFormat, setTimeFormat] = useState<TimeFormat>(() => readTimeFormat())
+  const currentDevice = detectDeviceKind()
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
   const [bannerUrl, setBannerUrl] = useState(profile?.banner_url ?? '')
   const [bio, setBio] = useState(profile?.bio ?? '')
@@ -694,6 +709,107 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </div>
               <div className="settings-choice">
                 <span>
+                  <strong>Yazı boyutu</strong>
+                  <small>Sohbet ve arayüz metin ölçeği</small>
+                </span>
+                <div className="settings-segment">
+                  <button
+                    className={fontScale === 'sm' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => {
+                      setFontScale('sm')
+                      applyFontScale('sm')
+                    }}
+                  >
+                    Küçük
+                  </button>
+                  <button
+                    className={fontScale === 'md' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => {
+                      setFontScale('md')
+                      applyFontScale('md')
+                    }}
+                  >
+                    Normal
+                  </button>
+                  <button
+                    className={fontScale === 'lg' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => {
+                      setFontScale('lg')
+                      applyFontScale('lg')
+                    }}
+                  >
+                    Büyük
+                  </button>
+                </div>
+              </div>
+
+              <div className="settings-choice">
+                <span>
+                  <strong>Saat biçimi</strong>
+                  <small>Mesaj zaman damgaları</small>
+                </span>
+                <div className="settings-segment">
+                  <button
+                    className={timeFormat === '24h' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => {
+                      setTimeFormat('24h')
+                      writeTimeFormat('24h')
+                    }}
+                  >
+                    24 saat
+                  </button>
+                  <button
+                    className={timeFormat === '12h' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => {
+                      setTimeFormat('12h')
+                      writeTimeFormat('12h')
+                    }}
+                  >
+                    12 saat
+                  </button>
+                </div>
+              </div>
+
+              <div className="settings-choice">
+                <span>
+                  <strong>Bildirim sesi</strong>
+                  <small>Yeni etiket ve mesajlarda yumuşak uyarı sesi</small>
+                </span>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={() => playSoftNotificationChime()}
+                    disabled={!soundEnabled}
+                    title="Bildirim sesini test et"
+                  >
+                    <i className="fa-solid fa-volume-high" aria-hidden="true" />
+                  </button>
+                  <button
+                    className={`settings-toggle ${soundEnabled ? 'is-on' : ''}`}
+                    type="button"
+                    role="switch"
+                    aria-checked={soundEnabled}
+                    aria-label="Bildirim sesi"
+                    onClick={() => {
+                      const next = !soundEnabled
+                      setSoundEnabled(next)
+                      writeSoundEnabled(next)
+                      if (next) playSoftNotificationChime()
+                    }}
+                  >
+                    <span />
+                  </button>
+                </div>
+              </div>
+
+              <div className="settings-choice">
+                <span>
                   <strong>{t('settings.reduceMotion')}</strong>
                   <small>Nabız ve geçiş animasyonlarını durdur</small>
                 </span>
@@ -724,6 +840,16 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 <div className="settings-row">
                   <span>Koruma</span>
                   <strong>Row Level Security</strong>
+                </div>
+                <div className="settings-row">
+                  <span>Aktif cihaz</span>
+                  <strong>
+                    <i
+                      className={`fa-solid ${currentDevice === 'mobile' ? 'fa-mobile-screen' : 'fa-desktop'}`}
+                      aria-hidden="true"
+                    />{' '}
+                    {currentDevice === 'mobile' ? 'Mobil tarayıcı' : 'Masaüstü tarayıcı'}
+                  </strong>
                 </div>
               </div>
               <button
@@ -841,6 +967,28 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   ))}
                 </div>
               </div>
+              <div className="settings-shortcuts">
+                <h4>Klavye Kısayolları</h4>
+                <div className="settings-shortcuts__grid">
+                  <div>
+                    <kbd>@kullanici</kbd>
+                    <span>Üye etiketle</span>
+                  </div>
+                  <div>
+                    <kbd>:emoji</kbd>
+                    <span>Hızlı emoji önerisi</span>
+                  </div>
+                  <div>
+                    <kbd>+ / - / 0</kbd>
+                    <span>Lightbox yakınlaştır / sıfırla</span>
+                  </div>
+                  <div>
+                    <kbd>Esc</kbd>
+                    <span>Açık pencereyi kapat</span>
+                  </div>
+                </div>
+              </div>
+
               <p className="settings-footnote">Vyrara · {VERSION_LABEL}</p>
             </section>
           )}

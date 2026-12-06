@@ -2082,6 +2082,271 @@
   background: var(--border-strong);
 }
 
+/* ---------- 0.1.4: Yazıyor..., :emoji: Önerisi, Mobil Üyeler, Lightbox Yazar & Ölçek ---------- */
+
+[data-font-scale='sm'] .message p,
+[data-font-scale='sm'] .message-text {
+  font-size: 13px;
+}
+
+[data-font-scale='lg'] .message p,
+[data-font-scale='lg'] .message-text {
+  font-size: 15.5px;
+}
+
+.avatar__status.is-mobile-phone {
+  border-radius: 4px;
+  padding: 1px;
+  background: var(--bg-base);
+  color: #22c55e;
+}
+
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  padding: 2px 18px 4px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.typing-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-electric);
+  animation: typing-bounce 1.2s ease-in-out infinite;
+}
+
+.typing-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.typing-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes typing-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.emoji-autocomplete {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 36;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.emoji-autocomplete__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.emoji-autocomplete__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.emoji-autocomplete__row.is-active,
+.emoji-autocomplete__row:hover {
+  background: var(--accent-electric-soft);
+}
+
+.emoji-autocomplete__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+.emoji-autocomplete__code {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.emoji-autocomplete__name {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.lightbox-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #e6edf3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lightbox-author:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lightbox-author:disabled {
+  cursor: default;
+}
+
+.lightbox-author__meta {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.lightbox-author__meta strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lightbox-author__meta small {
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.lightbox-author__meta time {
+  font-size: 10.5px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-members-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  background: var(--bg-base);
+}
+
+.mobile-members-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.mobile-members-sheet__head h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.app-drawer--members .member-list {
+  display: flex !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  border-left: 0 !important;
+}
+
+@media (max-width: 720px) {
+  .lightbox-backdrop {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .lightbox-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .lightbox-topbar__hint {
+    display: none;
+  }
+
+  .lightbox-toolbar {
+    justify-content: space-between;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .lightbox-stage {
+    padding: 10px;
+  }
+
+  .lightbox-image {
+    max-width: 96vw;
+    max-height: calc(100dvh - 150px);
+  }
+
+  .gif-picker,
+  .emoji-picker {
+    left: 6px;
+    right: 6px;
+    width: auto;
+    max-width: none;
+  }
+
+  .composer {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .composer__gif-btn span {
+    display: none;
+  }
+}
+
 /* ---------- 0.1.2: Özgün Skeleton Loading ---------- */
 
 @keyframes sk-shimmer {
@@ -2798,7 +3063,7 @@
 
 .emoji-picker__tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 2px;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border);

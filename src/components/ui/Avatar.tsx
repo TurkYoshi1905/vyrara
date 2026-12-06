@@ -1,16 +1,34 @@
+import type { DeviceKind } from '@/types/profile'
 import type { MemberStatus } from '@/types/workspace'
 
 export interface AvatarProps {
   src?: string | null
   name: string
   status?: MemberStatus
+  device?: DeviceKind | null
+  showMobileIndicator?: boolean
   size?: number
   shape?: 'circle' | 'squircle'
   showStatus?: boolean
   className?: string
 }
 
-function StatusBadgeSvg({ status }: { status: MemberStatus }) {
+function StatusBadgeSvg({
+  status,
+  isMobileOnline,
+}: {
+  status: MemberStatus
+  isMobileOnline: boolean
+}) {
+  if (isMobileOnline) {
+    return (
+      <svg viewBox="0 0 12 16" width="100%" height="100%" aria-hidden="true">
+        <rect x="1.5" y="1" width="9" height="14" rx="2" fill="currentColor" />
+        <rect x="3" y="3" width="6" height="8.5" rx="0.6" fill="#0B0E12" />
+        <circle cx="6" cy="13.2" r="0.9" fill="#0B0E12" />
+      </svg>
+    )
+  }
   if (status === 'idle') {
     return (
       <svg viewBox="0 0 12 12" width="100%" height="100%" aria-hidden="true">
@@ -45,17 +63,20 @@ function StatusBadgeSvg({ status }: { status: MemberStatus }) {
 
 /**
  * Tek avatar sözleşmesi. Görsel yoksa harf fallback'i çalışır; Discord tarzı
- * durum ikonu (yeşil nokta, sarı ay, kırmızı eksi, gri halka) burada üretilir.
+ * durum ikonu (yeşil nokta, mobilde yeşil telefon, sarı ay, kırmızı eksi, gri halka) burada üretilir.
  */
 export function Avatar({
   src,
   name,
   status,
+  device,
+  showMobileIndicator = false,
   size = 36,
   shape = 'circle',
   showStatus = false,
   className,
 }: AvatarProps) {
+  const isMobileOnline = Boolean(showMobileIndicator && status === 'online' && device === 'mobile')
   const badgeSize = size >= 64 ? 22 : size >= 40 ? 16 : 15
 
   return (
@@ -72,11 +93,14 @@ export function Avatar({
       )}
       {showStatus && status && (
         <span
-          className={`avatar__status avatar__status--icon status-${status}`}
-          style={{ width: badgeSize, height: badgeSize }}
+          className={`avatar__status avatar__status--icon status-${status}${isMobileOnline ? ' is-mobile-phone' : ''}`}
+          style={{
+            width: isMobileOnline ? Math.round(badgeSize * 0.9) : badgeSize,
+            height: isMobileOnline ? Math.round(badgeSize * 1.15) : badgeSize,
+          }}
           aria-hidden="true"
         >
-          <StatusBadgeSvg status={status} />
+          <StatusBadgeSvg status={status} isMobileOnline={isMobileOnline} />
         </span>
       )}
     </span>

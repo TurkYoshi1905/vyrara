@@ -1,10 +1,25 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
+import type { DeviceKind } from '@/types/profile'
 import type { MemberStatus } from '@/types/workspace'
 
 const MANUAL_STATUS_KEY = 'vyrara.manual_status'
 const IDLE_TIMEOUT_MS = 3 * 60 * 1000
 const HIDDEN_DELAY_MS = 15 * 1000
+const HEARTBEAT_MS = 45 * 1000
+
+/** Kullanıcının mevcut cihaz türünü (mobil / masaüstü) güvenilir biçimde tespit eder. */
+export function detectDeviceKind(): DeviceKind {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'desktop'
+  const ua = navigator.userAgent || ''
+  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(
+    ua,
+  )
+  const isCoarsePointer =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+  const isNarrow = window.innerWidth <= 820
+  return isMobileUa || (isCoarsePointer && isNarrow) ? 'mobile' : 'desktop'
+}
 
 /** Kullanıcı elle Rahatsız Etme veya Görünmez seçtiyse otomatik durum bunu ezmez. */
 export function setManualStatusPreference(status: MemberStatus): void {
@@ -30,15 +45,16 @@ function getManualLock(): MemberStatus | null {
 }
 
 /**
- * Kullanıcı aktifse 'online', sekme arka plandaysa veya hareketsizse 'idle',
- * sekme kapanıyorsa 'invisible' olarak durumu otomatik günceller.
+ * Cihaz türünü (desktop/mobile) algılar; aktifken 'online', arka planda veya hareketsizken 'idle',
+ * ağ kesilirse/sekme kapanırsa 'invisible' olarak durumu ve heartbeat zamanını günceller.
  */
 export function useAutoPresence(
   userId: string | null | undefined,
   currentStatus: MemberStatus | undefined,
-  onStatusApplied?: (status: MemberStatus) => void,
+  onStatusApplied?: (status: MemberStatus, device: DeviceKind) => void,
 ) {
   const lastSentRef = useRef<MemberStatus | null>(currentStatus ?? null)
+  const lastDeviceRef = useRef<DeviceKind | null>(null)
   const accessTokenRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -51,18 +67,33 @@ export function useAutoPresence(
     let active = true
     let idleTimer: number | null = null
     let hiddenTimer: number | null = null
+    let heartbeatTimer: number | null = null
 
     void supabase.auth.getSession().then(({ data }) => {
       if (active) accessTokenRef.current = data.session?.access_token ?? null
     })
 
-    const applyStatus = async (next: MemberStatus) => {
+    const applyStatus = async (next: MemberStatus, force = false) => {
       if (!active) return
-      if (getManualLock()) return
-      if (lastSentRef.current === next) return
-      lastSentRef.current = next
-      onStatusApplied?.(next)
-      await supabase.from('profiles').update({ status: next }).eq('id', userId)
+      const device = detectDeviceKind()
+      const locked = getManualLock()
+      const targetStatus = locked ?? next
+
+      if (!force && lastSentRef.current === targetStatus && lastDeviceRef.current === device) {
+        return
+      }
+      lastSentRef.current = targetStatus
+      lastDeviceRef.current = device
+      onStatusApplied?.(targetStatus, device)
+
+      await supabase
+        .from('profiles')
+        .update({
+          status: targetStatus,
+          last_device: device,
+          last_seen_at: new Date().toISOString(),
+        })
+        .eq('id', userId)
     }
 
     const resetIdleTimer = () => {
@@ -78,7 +109,7 @@ export function useAutoPresence(
         hiddenTimer = null
       }
       resetIdleTimer()
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
         void applyStatus('online')
       }
     }
@@ -91,6 +122,21 @@ export function useAutoPresence(
         }, HIDDEN_DELAY_MS)
       } else {
         markActive()
+      }
+    }
+
+    const handleOffline = () => {
+      void applyStatus('invisible')
+    }
+
+    const handleOnline = () => {
+      markActive()
+    }
+
+    const handleResize = () => {
+      const device = detectDeviceKind()
+      if (device !== lastDeviceRef.current) {
+        void applyStatus(lastSentRef.current ?? 'online', true)
       }
     }
 
@@ -114,17 +160,32 @@ export function useAutoPresence(
             Authorization: `Bearer ${token}`,
             Prefer: 'return=minimal',
           },
-          body: JSON.stringify({ status: 'invisible' }),
+          body: JSON.stringify({
+            status: 'invisible',
+            last_device: detectDeviceKind(),
+            last_seen_at: new Date().toISOString(),
+          }),
         })
       } catch {
         // Kapanış anında ağ hatası yoksayılır.
       }
     }
 
-    markActive()
+    void applyStatus('online', true)
+    resetIdleTimer()
+
+    heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+        void applyStatus(lastSentRef.current ?? 'online', true)
+      }
+    }, HEARTBEAT_MS)
+
     window.addEventListener('pointerdown', markActive, { passive: true })
     window.addEventListener('keydown', markActive, { passive: true })
     window.addEventListener('focus', markActive)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    window.addEventListener('resize', handleResize, { passive: true })
     document.addEventListener('visibilitychange', handleVisibility)
     window.addEventListener('pagehide', handlePageHide)
 
@@ -132,9 +193,13 @@ export function useAutoPresence(
       active = false
       if (idleTimer !== null) window.clearTimeout(idleTimer)
       if (hiddenTimer !== null) window.clearTimeout(hiddenTimer)
+      if (heartbeatTimer !== null) window.clearInterval(heartbeatTimer)
       window.removeEventListener('pointerdown', markActive)
       window.removeEventListener('keydown', markActive)
       window.removeEventListener('focus', markActive)
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('resize', handleResize)
       document.removeEventListener('visibilitychange', handleVisibility)
       window.removeEventListener('pagehide', handlePageHide)
     }

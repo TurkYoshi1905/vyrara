@@ -109,15 +109,25 @@ export function UserProfileModal({
             src={member.avatar_url}
             name={member.display_name}
             status={member.status}
+            device={member.last_device}
+            showMobileIndicator
             showStatus
             size={80}
           />
           <span className={`user-profile__status status-${member.status}`}>
             <i
-              className={`fa-solid ${status?.icon ?? 'fa-circle'} user-profile__status-icon`}
+              className={`fa-solid ${
+                member.status === 'online' && member.last_device === 'mobile'
+                  ? 'fa-mobile-screen'
+                  : (status?.icon ?? 'fa-circle')
+              } user-profile__status-icon`}
               aria-hidden="true"
             />
-            <span>{status?.label ?? 'Çevrimiçi'}</span>
+            <span>
+              {member.status === 'online' && member.last_device === 'mobile'
+                ? 'Mobilde çevrimiçi'
+                : (status?.label ?? 'Çevrimiçi')}
+            </span>
           </span>
         </div>
 

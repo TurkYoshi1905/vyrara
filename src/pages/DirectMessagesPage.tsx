@@ -15,7 +15,9 @@ import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { UserPanel } from '@/components/app/UserPanel'
 import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { SettingsModal } from '@/components/settings/SettingsModal'
+import { EmojiAutocomplete } from '@/components/app/EmojiAutocomplete'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { TypingIndicator } from '@/components/app/TypingIndicator'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
@@ -25,6 +27,8 @@ import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { useI18n } from '@/hooks/useI18n'
+import { useTypingIndicator } from '@/hooks/useTypingIndicator'
+import type { EmojiEntry } from '@/lib/emojis'
 import {
   FileTooLargeError,
   formatAttachmentMessage,
@@ -300,6 +304,7 @@ export function DirectMessagesPage() {
       }
       setDraft('')
       setPickerOpen(false)
+      stopTyping()
     } catch (cause) {
       setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorSend')) })
     } finally {
@@ -349,6 +354,12 @@ export function DirectMessagesPage() {
 
   useAutoPresence(user?.id, profile?.status)
 
+  const { typingNames, notifyTyping, stopTyping } = useTypingIndicator(
+    dmId ? `dm:${dmId}` : null,
+    user?.id,
+    profile?.display_name ?? profile?.username ?? 'Üye',
+  )
+
   async function handleStatusChange(status: MemberStatus) {
     if (!user) return
     setManualStatusPreference(status)
@@ -369,10 +380,18 @@ export function DirectMessagesPage() {
 
   const mentionMatch = draft.match(/(?:^|\s)@([a-z0-9_]*)$/i)
   const mentionQuery = mentionMatch ? mentionMatch[1] : null
+  const emojiMatch = !mentionQuery ? draft.match(/(?:^|\s):([a-z0-9_çğıöşü]{1,24})$/i) : null
+  const emojiQuery = emojiMatch ? emojiMatch[1] : null
   const dmMentionCandidates = active ? [active] : []
 
   function insertMention(handle: string) {
     setDraft((current) => current.replace(/(^|\s)@[a-z0-9_]*$/i, `$1@${handle} `))
+  }
+
+  function insertEmojiShortcode(entry: EmojiEntry) {
+    setDraft((current) =>
+      current.replace(/(^|\s):[a-z0-9_çğıöşü]{1,24}$/i, `$1${entry.emoji} `),
+    )
   }
 
   async function handleSendDirect(content: string) {
@@ -815,7 +834,22 @@ export function DirectMessagesPage() {
                         </div>
                       ) : (
                         <>
-                          <MessageContent content={message.content} />
+                          <MessageContent
+                            content={message.content}
+                            mediaMeta={{
+                              authorName: own
+                                ? (profile?.display_name ?? user?.email ?? 'Sen')
+                                : active.display_name,
+                              authorUsername: own ? (profile?.username ?? null) : active.username,
+                              authorAvatar: own ? (profile?.avatar_url ?? null) : active.avatar_url,
+                              createdAt: message.created_at,
+                              onAuthorClick: own
+                                ? profile
+                                  ? () => setProfileTarget(profile)
+                                  : undefined
+                                : () => setProfileTarget(active),
+                            }}
+                          />
                           {grouped && message.edited_at && (
                             <span className="message__edited">(düzenlendi)</span>
                           )}
@@ -867,8 +901,17 @@ export function DirectMessagesPage() {
         </div>
 
         {active && (
-          <div className="composer">
-            <MentionPicker
+          <>
+            <TypingIndicator names={typingNames} />
+            <div className="composer">
+              <EmojiAutocomplete
+                query={emojiQuery}
+                onSelect={insertEmojiShortcode}
+                onClose={() =>
+                  setDraft((current) => current.replace(/:[a-z0-9_çğıöşü]{1,24}$/i, ''))
+                }
+              />
+              <MentionPicker
               query={mentionQuery}
               candidates={dmMentionCandidates}
               onSelect={insertMention}
@@ -925,7 +968,12 @@ export function DirectMessagesPage() {
             <input
               className="composer__input"
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => {
+                const val = event.target.value
+                setDraft(val)
+                if (val.trim()) notifyTyping()
+                else stopTyping()
+              }}
               onKeyDown={handleKeyDown}
               onPaste={(event) => {
                 const file = event.clipboardData?.files?.[0]
@@ -964,7 +1012,8 @@ export function DirectMessagesPage() {
                 onClose={() => setGifOpen(false)}
               />
             )}
-          </div>
+            </div>
+          </>
         )}
       </section>
 

@@ -37,6 +37,7 @@ export interface WorkspaceMember {
   bio?: string | null
   created_at?: string
   status: MemberStatus
+  last_device?: 'desktop' | 'mobile' | null
 }
 
 export interface Workspace {

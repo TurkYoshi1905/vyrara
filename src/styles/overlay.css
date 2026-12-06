@@ -3322,6 +3322,229 @@
   overflow-wrap: anywhere;
 }
 
+/* ---------- 0.1.4: Geniş Ayarlar, Kısayollar ve Görsel Kırpma Modalı ---------- */
+
+.settings-modal--wide {
+  width: min(1040px, 95vw) !important;
+  height: min(760px, 90dvh) !important;
+}
+
+.upload-button {
+  white-space: nowrap;
+}
+
+.settings-shortcuts {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.settings-shortcuts h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+
+.settings-shortcuts__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.settings-shortcuts__grid > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.settings-shortcuts kbd {
+  padding: 2px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.crop-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 9, 14, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.crop-modal {
+  display: grid;
+  gap: 14px;
+  width: min(440px, 100%);
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+}
+
+.crop-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.crop-modal__head h3 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.crop-stage {
+  position: relative;
+  margin: 0 auto;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #07090d;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.crop-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.crop-stage__image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  pointer-events: none;
+}
+
+.crop-mask {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 9999px rgba(5, 7, 11, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+
+.crop-mask--circle {
+  border-radius: 50%;
+}
+
+.crop-mask--banner {
+  border-radius: 8px;
+}
+
+.crop-hint {
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.crop-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.crop-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.crop-zoom-row input[type='range'] {
+  flex: 1 1 auto;
+  accent-color: var(--accent-electric);
+}
+
+.crop-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.crop-icon-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.crop-tool-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.crop-tool-btn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 7px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.crop-tool-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.crop-tool-btn.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+}
+
+.crop-modal__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .settings-shortcuts__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .crop-modal {
+    padding: 16px;
+  }
+}
+
 /* ---------- Açık tema: modal ince ayarları ---------- */
 
 [data-theme='light'] .settings-notice--ok {

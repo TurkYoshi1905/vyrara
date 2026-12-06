@@ -28,7 +28,7 @@ import type { MemberStatus, Workspace, WorkspaceMember } from '@/types/workspace
 import '@/styles/workspace.css'
 import '@/styles/overlay.css'
 
-type Drawer = 'servers' | 'channels' | null
+type Drawer = 'servers' | 'channels' | 'members' | null
 
 function serverKey(userId: string) {
   return `vyrara.server.${userId}`
@@ -107,11 +107,11 @@ export function AppShell() {
   }, [user?.id, navigate, searchParams, setSearchParams])
 
   const handleAutoStatus = useCallback(
-    (status: MemberStatus) => {
+    (status: MemberStatus, device: 'desktop' | 'mobile') => {
       setWorkspace((current) => ({
         ...current,
         members: current.members.map((member) =>
-          member.id === user?.id ? { ...member, status } : member,
+          member.id === user?.id ? { ...member, status, last_device: device } : member,
         ),
       }))
     },
@@ -358,7 +358,13 @@ export function AppShell() {
         channel={activeChannel}
         memberCount={workspace.members.length}
         membersOpen={membersOpen}
-        onToggleMembers={() => setMembersOpen((open) => !open)}
+        onToggleMembers={() => {
+          if (window.innerWidth <= 960) {
+            setDrawer((curr) => (curr === 'members' ? null : 'members'))
+          } else {
+            setMembersOpen((open) => !open)
+          }
+        }}
         onOpenChannels={() => setDrawer('channels')}
         onOpenProfile={setProfileMember}
         onNavigateServerChannel={handleNavigateServerChannel}
@@ -378,11 +384,11 @@ export function AppShell() {
       )}
 
       <MobileNav
-        membersOpen={membersOpen}
+        membersOpen={drawer === 'members'}
         onOpenServers={() => setDrawer('servers')}
         onOpenChannels={() => setDrawer('channels')}
         onOpenFriends={() => setFriendsOpen(true)}
-        onToggleMembers={() => setMembersOpen((open) => !open)}
+        onToggleMembers={() => setDrawer((curr) => (curr === 'members' ? null : 'members'))}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
@@ -391,26 +397,58 @@ export function AppShell() {
         onClose={() => setDrawer(null)}
         labelledBy="drawer-title"
         variant="side"
-        className="app-drawer"
+        className={`app-drawer${drawer === 'members' ? ' app-drawer--members' : ''}`}
       >
         <h2 id="drawer-title" className="visually-hidden">
-          {drawer === 'servers' ? 'Sunucular' : 'Kanallar'}
+          {drawer === 'servers' ? 'Sunucular' : drawer === 'members' ? 'Üyeler' : 'Kanallar'}
         </h2>
-        <ServerRail
-          servers={workspace.servers}
-          activeServerId={activeServer?.id ?? null}
-          onSelect={selectServer}
-          onAdd={() => {
-            setDrawer(null)
-            setCreateOpen(true)
-          }}
-          onHome={() => {
-            setDrawer(null)
-            navigate('/dm')
-          }}
-          layout="horizontal"
-        />
-        {sidebar}
+        {drawer === 'members' ? (
+          <div className="mobile-members-sheet">
+            <header className="mobile-members-sheet__head">
+              <div>
+                <span className="auth-eyebrow">// SUNUCU ÜYELERİ</span>
+                <h3>
+                  {activeServer?.name ?? 'Üyeler'} ({workspace.members.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Üyeleri kapat"
+                onClick={() => setDrawer(null)}
+              >
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </header>
+            <MemberList
+              members={workspace.members}
+              roles={workspace.roles.filter((r) => r.server_id === activeServer?.id)}
+              memberRoles={workspace.memberRoles.filter((mr) => mr.server_id === activeServer?.id)}
+              onOpenProfile={(member) => {
+                setDrawer(null)
+                setProfileMember(member)
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            <ServerRail
+              servers={workspace.servers}
+              activeServerId={activeServer?.id ?? null}
+              onSelect={selectServer}
+              onAdd={() => {
+                setDrawer(null)
+                setCreateOpen(true)
+              }}
+              onHome={() => {
+                setDrawer(null)
+                navigate('/dm')
+              }}
+              layout="horizontal"
+            />
+            {sidebar}
+          </>
+        )}
       </Overlay>
 
       {toast && (

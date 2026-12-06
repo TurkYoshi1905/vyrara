@@ -113,9 +113,12 @@ function uniqueSuffix(): string {
     : String(Date.now())
 }
 
-/** Kullanıcı kendi klasörüne yazar; public URL döner. RLS yalnızca auth.uid() klasörüne izin verir. */
-export async function uploadImage(file: File, userId: string, prefix: string): Promise<string> {
-  const blob = await cropImage(file, prefix)
+/** Önceden kırpılmış WebP Blob'unu yükler; public URL döner. */
+export async function uploadCroppedBlob(
+  blob: Blob,
+  userId: string,
+  prefix: string,
+): Promise<string> {
   const path = `${userId}/${prefix}-${uniqueSuffix()}.webp`
 
   const { error } = await supabase.storage
@@ -125,4 +128,10 @@ export async function uploadImage(file: File, userId: string, prefix: string): P
 
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path)
   return data.publicUrl
+}
+
+/** Kullanıcı kendi klasörüne yazar; public URL döner. RLS yalnızca auth.uid() klasörüne izin verir. */
+export async function uploadImage(file: File, userId: string, prefix: string): Promise<string> {
+  const blob = await cropImage(file, prefix)
+  return uploadCroppedBlob(blob, userId, prefix)
 }

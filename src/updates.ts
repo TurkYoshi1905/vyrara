@@ -9,6 +9,23 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.4',
+    date: '2026-12-06',
+    phase: 'release',
+    title: 'Mobil Üye Listesi, :emoji: önerisi, Yazıyor..., Kırpma Modalı ve Cihaz Durumu',
+    notes: [
+      'Mobil arayüz baştan iyileştirildi: mobilde alt menüden Üyeler açıldığında tam ekran ayrı Üyeler görünümü açılıyor; Lightbox, Emoji/GIF seçiciler ve mesaj çubuğu mobil ekranlara tam uyumlu hale getirildi.',
+      'Ayarlar modalı büyütülüp ferahlatıldı; Yazı Boyutu Ölçeği (Küçük / Normal / Büyük), Saat Biçimi (24s / 12s), test edilebilir Bildirim Sesi, Aktif Cihaz bilgisi ve Klavye Kısayolları rehberi eklendi.',
+      'Emoji Seçici 8 kategoride 180+ emojiyle genişletildi; Twemoji SVG’leri bellek ve oturum önbelleğine alınarak tekrar tekrar ağ isteği atması tamamen engellendi.',
+      'Mesaj yazarken :emojiadi: (Türkçe ve İngilizce) yazınca mesaj kutusunun hemen üstünde solda emoji ikonuyla canlı öneri çubuğu eklendi.',
+      'Hem kanallarda hem DM’lerde animasyonlu üç noktalı canlı “yazıyor...” göstergesi eklendi (3 kullanıcıya kadar adlarıyla, 4+ kişide “Birden fazla kullanıcı yazıyor...”).',
+      'Cihaz tabanlı durum takibi geliştirildi (last_device + heartbeat + ağ dinleyicisi): mobilde çevrimiçi olan kullanıcıların profil kartında ve Üye Listesinde yeşil telefon ikonu görünürken sol alt kullanıcı panelinde klasik yeşil nokta korundu.',
+      'Avatar ve kapak yüklemesi için etkileşimli Kırpma & Düzenleme Modalı eklendi: dairesel/17:6 siyah maske, sürükle-hizala, yakınlaştırma, 90° döndürme, yatay/dikey çevirme, sıfırlama, Geri ve Kaydet.',
+      'ImageLightbox içindeki passive wheel konsol hatası tamamen giderildi; görsele tıklayınca resmi atan kullanıcının avatarı, görünen adı, @kullaniciadi ve gönderim tarihi üst çubuğa eklendi.',
+      'Rol Stüdyosu 3 sekmeli ve sürükle-bırak sıralamalı hale getirildi; değiştirilemez Supabase Denetim Kaydı (view_audit_log yetkisiyle) ve yeni siyah V logosu eklendi.',
+    ],
+  },
+  {
     version: '0.1.3',
     date: '2026-12-05',
     phase: 'release',

@@ -3,8 +3,14 @@ import type { Language } from '@/i18n'
 const THEME_KEY = 'vyrara.theme'
 const DENSITY_KEY = 'vyrara.density'
 const REDUCE_MOTION_KEY = 'vyrara.reduceMotion'
+const FONT_SCALE_KEY = 'vyrara.fontScale'
+const SOUND_KEY = 'vyrara.soundEnabled'
+const TIME_FORMAT_KEY = 'vyrara.timeFormat'
 export const LANGUAGE_STORAGE_KEY = 'vyrara.language'
 export const DEFAULT_LANGUAGE: Language = 'tr'
+
+export type FontScale = 'sm' | 'md' | 'lg'
+export type TimeFormat = '24h' | '12h'
 
 /**
  * Dil tek kaynaktan okunur: bootstrap ve useI18n aynı anahtarı, aynı doğrulamayı kullanır.
@@ -18,12 +24,87 @@ export function readLanguage(): Language {
   }
 }
 
+export function readFontScale(): FontScale {
+  try {
+    const val = window.localStorage.getItem(FONT_SCALE_KEY)
+    return val === 'sm' || val === 'lg' ? val : 'md'
+  } catch {
+    return 'md'
+  }
+}
+
+export function applyFontScale(scale: FontScale): void {
+  try {
+    window.localStorage.setItem(FONT_SCALE_KEY, scale)
+  } catch {
+    // yoksay
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.fontScale = scale
+  }
+}
+
+export function readSoundEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
+export function writeSoundEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(SOUND_KEY, String(enabled))
+  } catch {
+    // yoksay
+  }
+}
+
+export function readTimeFormat(): TimeFormat {
+  try {
+    return window.localStorage.getItem(TIME_FORMAT_KEY) === '12h' ? '12h' : '24h'
+  } catch {
+    return '24h'
+  }
+}
+
+export function writeTimeFormat(format: TimeFormat): void {
+  try {
+    window.localStorage.setItem(TIME_FORMAT_KEY, format)
+  } catch {
+    // yoksay
+  }
+}
+
+/** Harici ses dosyası gerektirmeden yumuşak Web Audio test/bildirim sesi çalar. */
+export function playSoftNotificationChime(): void {
+  if (!readSoundEnabled() || typeof window === 'undefined') return
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(660, ctx.currentTime)
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09)
+    gain.gain.setValueAtTime(0.001, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start()
+    osc.stop(ctx.currentTime + 0.19)
+    window.setTimeout(() => void ctx.close(), 300)
+  } catch {
+    // Ses bağlamı engellendiyse yoksayılır.
+  }
+}
+
 /**
  * Tercihleri React ağacından önce, bir kez DOM'a uygular.
- *
- * localStorage tek sefer okunur; state tutmaz, abonelik kurmaz, listener tetiklemez.
- * StrictMode çift render'ı, visibilitychange veya yeniden render sonrası tekrar çalışmaz.
- * Böylece tercih yazımı oturum/hydrate akışını yeniden tetiklemez.
  */
 export function initPreferences(): void {
   if (typeof document === 'undefined') return
@@ -31,6 +112,7 @@ export function initPreferences(): void {
   let theme = 'dark'
   let density = 'comfortable'
   let reduceMotion = false
+  let fontScale: FontScale = 'md'
   let language: Language = DEFAULT_LANGUAGE
 
   try {
@@ -38,14 +120,16 @@ export function initPreferences(): void {
     theme = storage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'
     density = storage.getItem(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable'
     reduceMotion = storage.getItem(REDUCE_MOTION_KEY) === 'true'
+    fontScale = readFontScale()
     language = readLanguage()
   } catch {
-    // Depolama kapalıysa (özel mod / gizlilik) varsayılan değerlerle devam.
+    // Depolama kapalıysa varsayılan değerlerle devam.
   }
 
   const root = document.documentElement
   root.dataset.theme = theme
   root.dataset.density = density
   root.dataset.reduceMotion = String(reduceMotion)
+  root.dataset.fontScale = fontScale
   root.lang = language
 }

@@ -129,6 +129,8 @@ export function MemberList({
                       src={member.avatar_url}
                       name={member.display_name}
                       status={member.status}
+                      device={member.last_device}
+                      showMobileIndicator
                       showStatus
                       size={32}
                     />
