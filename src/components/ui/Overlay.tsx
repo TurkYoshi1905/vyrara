@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -15,6 +15,9 @@ interface OverlayProps {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** Açık overlay'lerin kayıt sırası; yalnızca en üstteki katman ESC/trap'e cevap verir. */
+const overlayStack: string[] = []
+
 /** Portal + blur arka plan + Escape + dış tıklama + focus trap + scroll kilidi. */
 export function Overlay({
   open,
@@ -26,18 +29,28 @@ export function Overlay({
 }: OverlayProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const restoreRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  const overlayId = useId()
 
   useEffect(() => {
     if (!open) return
 
-    restoreRef.current = document.activeElement as HTMLElement | null
+    const isFirst = overlayStack.length === 0
+    overlayStack.push(overlayId)
     const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (isFirst) {
+      restoreRef.current = document.activeElement as HTMLElement | null
+      document.body.style.overflow = 'hidden'
+    }
+
+    const isTop = () => overlayStack[overlayStack.length - 1] === overlayId
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (!isTop()) return
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab') return
@@ -61,14 +74,20 @@ export function Overlay({
     }
 
     document.addEventListener('keydown', handleKeyDown)
-    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+    if (isTop()) {
+      panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+    }
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = previousOverflow
-      restoreRef.current?.focus()
+      const index = overlayStack.indexOf(overlayId)
+      if (index !== -1) overlayStack.splice(index, 1)
+      if (overlayStack.length === 0) {
+        document.body.style.overflow = previousOverflow
+        restoreRef.current?.focus()
+      }
     }
-  }, [open, onClose])
+  }, [open, overlayId])
 
   if (!open) return null
 
@@ -76,7 +95,7 @@ export function Overlay({
     <div
       className={`overlay overlay--${variant}`}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) onCloseRef.current()
       }}
     >
       <div
