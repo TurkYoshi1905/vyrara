@@ -79,7 +79,15 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
   }
 
   async function handleUploaded(emoji: CustomEmoji) {
-    await refresh()
+    try {
+      await refresh()
+    } catch (cause) {
+      setNotice({
+        kind: 'error',
+        text: errorMessage(cause, `:${emoji.name}: eklendi ancak liste yenilenemedi.`),
+      })
+      return
+    }
     await recordAuditLog({
       serverId: server.id,
       actorId: user?.id,

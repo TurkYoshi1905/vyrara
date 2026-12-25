@@ -88,10 +88,14 @@ export async function createServerEmoji(
 
   if (insertError) {
     // Telafi: DB kaydı oluşmadıysa storage objesi yetim kalmasın.
-    await supabase.storage
-      .from(BUCKET)
-      .remove([storagePath])
-      .catch(() => undefined)
+    const { error: removeError } = await supabase.storage.from(BUCKET).remove([storagePath])
+    if (removeError) {
+      console.error(
+        '[Vyrara] Yetim emoji dosyası temizlenemedi:',
+        storagePath,
+        removeError.message,
+      )
+    }
     throw mapEmojiWriteError(insertError)
   }
 
@@ -105,19 +109,37 @@ export async function renameServerEmoji(emojiId: string, name: string): Promise<
   if (!/^[a-z0-9_]{2,32}$/.test(clean)) {
     throw new Error('Emoji adı 2-32 karakter; küçük harf, rakam ve alt çizgi olabilir.')
   }
-  const { error } = await supabase.from('server_emojis').update({ name: clean }).eq('id', emojiId)
+  const { data, error } = await supabase
+    .from('server_emojis')
+    .update({ name: clean })
+    .eq('id', emojiId)
+    .select('id')
   if (error) throw mapEmojiWriteError(error)
+  if (!data || data.length === 0) {
+    throw new Error('Emoji bulunamadı veya yeniden adlandırma yetkin yok.')
+  }
 }
 
 export async function deleteServerEmoji(emoji: CustomEmoji): Promise<void> {
   requireConfigured()
-  const { error } = await supabase.from('server_emojis').delete().eq('id', emoji.id)
+  const { data, error } = await supabase
+    .from('server_emojis')
+    .delete()
+    .eq('id', emoji.id)
+    .select('id')
   if (error) throw error
+  if (!data || data.length === 0) {
+    throw new Error('Emoji bulunamadı veya silme yetkin yok.')
+  }
   invalidateServerEmojis(emoji.server_id)
   // Satır silindi; dosya yetim kalırsa görünmez olur, hata kullanıcı akışını bloklamaz.
   const { error: storageError } = await supabase.storage.from(BUCKET).remove([emoji.storage_path])
   if (storageError) {
-    console.error('[Vyrara] Emoji dosyası silinemedi:', storageError.message)
+    console.error(
+      '[Vyrara] Emoji dosyası silinemedi (yetim dosya kalabilir):',
+      emoji.storage_path,
+      storageError.message,
+    )
   }
 }
 
