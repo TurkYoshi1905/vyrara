@@ -16,7 +16,11 @@ export interface Database {
           bio: string | null
           banner_url: string | null
           status: UserStatus
+          last_device: 'desktop' | 'mobile' | null
+          last_seen_at: string | null
           tester_approved: boolean
+          rules_accepted_at: string | null
+          rules_version: string | null
           created_at: string
         }
         Insert: {
@@ -27,7 +31,11 @@ export interface Database {
           bio?: string | null
           banner_url?: string | null
           status?: UserStatus
+          last_device?: 'desktop' | 'mobile' | null
+          last_seen_at?: string | null
           tester_approved?: boolean
+          rules_accepted_at?: string | null
+          rules_version?: string | null
           created_at?: string
         }
         Update: {
@@ -37,6 +45,10 @@ export interface Database {
           bio?: string | null
           banner_url?: string | null
           status?: UserStatus
+          last_device?: 'desktop' | 'mobile' | null
+          last_seen_at?: string | null
+          rules_accepted_at?: string | null
+          rules_version?: string | null
           created_at?: string
         }
         Relationships: []
@@ -238,19 +250,22 @@ export interface Database {
         Row: {
           message_id: string
           user_id: string
-          emoji: string
+          emoji: string | null
+          custom_emoji_id: string | null
           created_at: string
         }
         Insert: {
           message_id: string
           user_id: string
-          emoji: string
+          emoji?: string | null
+          custom_emoji_id?: string | null
           created_at?: string
         }
         Update: {
           message_id?: string
           user_id?: string
-          emoji?: string
+          emoji?: string | null
+          custom_emoji_id?: string | null
           created_at?: string
         }
         Relationships: [
@@ -263,6 +278,94 @@ export interface Database {
           },
           {
             foreignKeyName: 'reactions_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reactions_custom_emoji_id_fkey'
+            columns: ['custom_emoji_id']
+            isOneToOne: false
+            referencedRelation: 'server_emojis'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      server_emojis: {
+        Row: {
+          id: string
+          server_id: string
+          name: string
+          storage_path: string
+          image_url: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          server_id: string
+          name: string
+          storage_path: string
+          image_url: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          server_id?: string
+          name?: string
+          storage_path?: string
+          image_url?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'server_emojis_server_id_fkey'
+            columns: ['server_id']
+            isOneToOne: false
+            referencedRelation: 'servers'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'server_emojis_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      dm_reactions: {
+        Row: {
+          dm_message_id: string
+          user_id: string
+          emoji: string
+          created_at: string
+        }
+        Insert: {
+          dm_message_id: string
+          user_id: string
+          emoji: string
+          created_at?: string
+        }
+        Update: {
+          dm_message_id?: string
+          user_id?: string
+          emoji?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'dm_reactions_dm_message_id_fkey'
+            columns: ['dm_message_id']
+            isOneToOne: false
+            referencedRelation: 'dm_messages'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'dm_reactions_user_id_fkey'
             columns: ['user_id']
             isOneToOne: false
             referencedRelation: 'profiles'
@@ -486,6 +589,10 @@ export interface Database {
       }
       is_dm_participant: {
         Args: { p_dm_channel_id: string }
+        Returns: boolean
+      }
+      has_server_permission: {
+        Args: { p_server_id: string; p_permission: string }
         Returns: boolean
       }
     }
