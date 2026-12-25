@@ -25,6 +25,8 @@ import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
 import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
 import { MessageContent } from '@/components/app/MessageContent'
+import { ReactionPills, ReactionQuickBar } from '@/components/app/MessageReactions'
+import type { PickerAnchorRect } from '@/components/app/EmojiPicker'
 import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
@@ -59,6 +61,13 @@ import {
   subscribeDmMessages,
   updateDmMessage,
 } from '@/lib/social'
+import {
+  loadDmReactions,
+  setDmReaction,
+  subscribeDmReactions,
+} from '@/lib/reactions'
+import { applyReactionToggle, groupReactions } from '@/types/custom-emoji'
+import type { ReactionsByMessage } from '@/types/custom-emoji'
 import { supabase } from '@/lib/supabase'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
@@ -107,6 +116,12 @@ export function DirectMessagesPage() {
   const [deleteTarget, setDeleteTarget] = useState<DeleteMessageTarget | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
+  const [dmReactions, setDmReactions] = useState<ReactionsByMessage>({})
+  const [reactionPicker, setReactionPicker] = useState<{
+    messageId: string
+    anchor: PickerAnchorRect
+  } | null>(null)
+  const [dmReactionBusyKeys, setDmReactionBusyKeys] = useState<ReadonlySet<string>>(new Set())
   const endRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const longPressTimerRef = useRef<number | null>(null)
@@ -267,8 +282,11 @@ export function DirectMessagesPage() {
     if (!active || !user) return
     let alive = true
     let unsubscribe: (() => void) | undefined
+    let unsubscribeReactions: (() => void) | undefined
     setDmId(null)
     setMessages([])
+    setDmReactions({})
+    setReactionPicker(null)
     setLoadingDm(true)
     void ensureDmChannel(user.id, active.id)
       .then(async (id) => {
@@ -277,6 +295,33 @@ export function DirectMessagesPage() {
         setDmId(id)
         setMessages(rows)
         setLoadingDm(false)
+        if (rows.length > 0) {
+          void loadDmReactions(rows.map((row) => row.id))
+            .then((raw) => {
+              if (!alive) return
+              const grouped = groupReactions(raw)
+              const byMessage: ReactionsByMessage = {}
+              for (const group of grouped) {
+                const { messageId, ...rest } = group
+                byMessage[messageId] = [...(byMessage[messageId] ?? []), rest]
+              }
+              setDmReactions(byMessage)
+            })
+            .catch(() => undefined)
+        }
+        unsubscribeReactions = subscribeDmReactions((change) => {
+          if (!alive || !change.row) return
+          const row = change.row
+          setDmReactions((current) =>
+            applyReactionToggle(
+              current,
+              row.messageKeyId,
+              row.user_id,
+              { kind: 'unicode', emoji: row.emoji ?? '' },
+              change.eventType === 'INSERT',
+            ),
+          )
+        })
         unsubscribe = subscribeDmMessages(id, {
           onInsert: (message) => {
             if (!alive) return
@@ -298,6 +343,8 @@ export function DirectMessagesPage() {
         if (!alive) {
           unsubscribe()
           unsubscribe = undefined
+          unsubscribeReactions()
+          unsubscribeReactions = undefined
         }
       })
       .catch((cause) => {
@@ -307,6 +354,7 @@ export function DirectMessagesPage() {
     return () => {
       alive = false
       unsubscribe?.()
+      unsubscribeReactions?.()
     }
   }, [active, user, t])
 
@@ -334,6 +382,38 @@ export function DirectMessagesPage() {
       window.clearTimeout(longPressTimerRef.current)
       longPressTimerRef.current = null
     }
+  }
+
+  async function toggleDmReaction(messageId: string, emoji: string) {
+    if (!user) return
+    const key = `${messageId}|u:${emoji}`
+    if (dmReactionBusyKeys.has(key)) return
+    const mine = (dmReactions[messageId] ?? []).some(
+      (group) => group.emoji === emoji && group.userIds.includes(user.id),
+    )
+    const selection = { kind: 'unicode' as const, emoji }
+    setDmReactionBusyKeys((prev) => new Set(prev).add(key))
+    setDmReactions((prev) => applyReactionToggle(prev, messageId, user.id, selection, !mine))
+    try {
+      await setDmReaction(messageId, user.id, emoji, !mine)
+    } catch (cause) {
+      setDmReactions((prev) => applyReactionToggle(prev, messageId, user.id, selection, mine))
+      setNotice({ kind: 'error', text: errorMessage(cause, 'Tepki kaydedilemedi.') })
+    } finally {
+      setDmReactionBusyKeys((prev) => {
+        const next = new Set(prev)
+        next.delete(key)
+        return next
+      })
+    }
+  }
+
+  function openDmReactionPicker(messageId: string, event: { currentTarget: HTMLElement }) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setReactionPicker({
+      messageId,
+      anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+    })
   }
 
   function startEdit(message: DmMessage) {
@@ -430,6 +510,8 @@ export function DirectMessagesPage() {
     setActive(null)
     setDmId(null)
     setMessages([])
+    setDmReactions({})
+    setReactionPicker(null)
     setMobileView('list')
   }
 
@@ -927,12 +1009,24 @@ export function DirectMessagesPage() {
                     className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''} ${isMentioned ? 'is-mentioned' : ''}`}
                     onContextMenu={(event) => {
                       event.preventDefault()
-                      setSheetTarget({ id: message.id, content: message.content, own })
+                      const rect = event.currentTarget.getBoundingClientRect()
+                      setSheetTarget({
+                        id: message.id,
+                        content: message.content,
+                        own,
+                        anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+                      })
                     }}
-                    onTouchStart={() => {
+                    onTouchStart={(event) => {
+                      const rect = event.currentTarget.getBoundingClientRect()
                       clearLongPress()
                       longPressTimerRef.current = window.setTimeout(() => {
-                        setSheetTarget({ id: message.id, content: message.content, own })
+                        setSheetTarget({
+                          id: message.id,
+                          content: message.content,
+                          own,
+                          anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+                        })
                       }, 2000)
                     }}
                     onTouchEnd={clearLongPress}
@@ -1045,6 +1139,22 @@ export function DirectMessagesPage() {
                                 : () => setProfileTarget(active),
                             }}
                           />
+                          <ReactionPills
+                            groups={dmReactions[message.id] ?? []}
+                            currentUserId={user?.id ?? null}
+                            resolveCustomEmoji={() => null}
+                            resolveUserName={(userId) =>
+                              userId === user?.id
+                                ? 'Sen'
+                                : userId === active.id
+                                  ? active.display_name
+                                  : 'Üye'
+                            }
+                            onToggle={(selection) => {
+                              if (selection.kind === 'unicode')
+                                void toggleDmReaction(message.id, selection.emoji)
+                            }}
+                          />
                           {grouped && message.edited_at && (
                             <span className="message__edited">(düzenlendi)</span>
                           )}
@@ -1054,6 +1164,10 @@ export function DirectMessagesPage() {
 
                     {!isEditing && (
                       <div className="message__toolbar" role="toolbar" aria-label="Mesaj işlemleri">
+                        <ReactionQuickBar
+                          onQuickToggle={(emoji) => void toggleDmReaction(message.id, emoji)}
+                          onOpenPicker={(event) => openDmReactionPicker(message.id, event)}
+                        />
                         {own && (
                           <button
                             type="button"
@@ -1219,9 +1333,32 @@ export function DirectMessagesPage() {
         onJoined={handleJoinedServer}
       />
 
+      {reactionPicker && (
+        <EmojiPicker
+          anchorRect={reactionPicker.anchor}
+          onSelectUnicode={(emoji) => {
+            void toggleDmReaction(reactionPicker.messageId, emoji)
+            setReactionPicker(null)
+          }}
+          onClose={() => setReactionPicker(null)}
+        />
+      )}
+
       <MessageActionSheet
         target={sheetTarget}
         onClose={() => setSheetTarget(null)}
+        onReact={(target) => {
+          const anchor =
+            target.anchorRect ??
+            {
+              top: window.innerHeight * 0.4,
+              bottom: window.innerHeight * 0.4 + 40,
+              left: 16,
+              right: 376,
+              width: 360,
+            }
+          setReactionPicker({ messageId: target.id, anchor })
+        }}
         onEdit={(target) => {
           const msg = messages.find((item) => item.id === target.id)
           if (msg) startEdit(msg)

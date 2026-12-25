@@ -171,4 +171,18 @@ export const tr = {
   'errors.generic': 'Bir sorun oluştu. Tekrar dene.',
   'errors.usernameTaken': 'Bu kullanıcı adı alınmış.',
   'errors.rateLimit': 'Çok fazla deneme yaptın. Biraz bekle.',
+
+  'reactions.add': 'Tepki ekle',
+  'reactions.label': 'Tepkiler',
+  'reactions.saveFailed': 'Tepki kaydedilemedi.',
+  'emojis.tab': 'İfadeler',
+  'emojis.title': 'İfadeler',
+  'emojis.lead': 'Bu sunucuda herkesin kullanabildiği özel emojiler. Sunucu başına en fazla 50 emoji.',
+  'emojis.upload': 'Emoji Yükle',
+  'emojis.addTitle': 'Emoji Ekle',
+  'emojis.preview': 'Önizleme',
+  'emojis.name': 'Emoji Adı',
+  'emojis.target': 'Hedef Sunucu',
+  'emojis.complete': 'Tamamla',
+  'emojis.dragHint': 'Görseli yeniden konumlandırmak için sürükle',
 } as const

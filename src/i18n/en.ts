@@ -170,4 +170,18 @@ export const en = {
   'errors.generic': 'Something went wrong. Try again.',
   'errors.usernameTaken': 'That username is taken.',
   'errors.rateLimit': 'Too many attempts. Wait a moment.',
+
+  'reactions.add': 'Add reaction',
+  'reactions.label': 'Reactions',
+  'reactions.saveFailed': 'Reaction could not be saved.',
+  'emojis.tab': 'Expressions',
+  'emojis.title': 'Expressions',
+  'emojis.lead': 'Custom emojis everyone on this server can use. At most 50 per server.',
+  'emojis.upload': 'Upload Emoji',
+  'emojis.addTitle': 'Add Emoji',
+  'emojis.preview': 'Preview',
+  'emojis.name': 'Emoji Name',
+  'emojis.target': 'Target Server',
+  'emojis.complete': 'Complete',
+  'emojis.dragHint': 'Drag to reposition the image',
 } as const satisfies Record<keyof typeof tr, string>

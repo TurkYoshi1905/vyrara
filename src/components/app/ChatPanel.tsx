@@ -15,6 +15,7 @@ import { MentionPicker } from '@/components/app/MentionPicker'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
 import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
 import { MessageContent } from '@/components/app/MessageContent'
+import { ReactionPills, ReactionQuickBar } from '@/components/app/MessageReactions'
 import { NotificationBell } from '@/components/app/NotificationBell'
 import {
   FileTooLargeError,
@@ -37,6 +38,23 @@ import {
   subscribeToMessages,
   updateMessage,
 } from '@/lib/messages'
+import {
+  loadChannelReactions,
+  setChannelReaction,
+  subscribeChannelReactions,
+} from '@/lib/reactions'
+import { loadServerEmojis, subscribeServerEmojis } from '@/lib/custom-emojis'
+import type { PickerAnchorRect } from '@/components/app/EmojiPicker'
+import {
+  applyReactionToggle,
+  groupReactions,
+  reactionKey,
+} from '@/types/custom-emoji'
+import type {
+  CustomEmoji,
+  ReactionsByMessage,
+  ReactionSelection,
+} from '@/types/custom-emoji'
 import { VERSION_LABEL } from '@/version'
 import type { ChatMessage } from '@/types/message'
 import type { Channel, WorkspaceMember } from '@/types/workspace'
@@ -84,6 +102,13 @@ export function ChatPanel({
   const [deleteTarget, setDeleteTarget] = useState<DeleteMessageTarget | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
+  const [reactionsByMessage, setReactionsByMessage] = useState<ReactionsByMessage>({})
+  const [serverEmojis, setServerEmojis] = useState<CustomEmoji[]>([])
+  const [reactionPicker, setReactionPicker] = useState<{
+    messageId: string
+    anchor: PickerAnchorRect
+  } | null>(null)
+  const [reactionBusyKeys, setReactionBusyKeys] = useState<ReadonlySet<string>>(new Set())
   const { t } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -93,14 +118,54 @@ export function ChatPanel({
   const currentAuthor = currentUserId ? authors.get(currentUserId) : null
   const isVoice = channel?.kind === 'voice'
   const channelId = channel?.id ?? null
+  const serverId = channel?.server_id ?? null
+  const customEmojiByName = useMemo(
+    () => new Map(serverEmojis.map((emoji) => [emoji.name, emoji])),
+    [serverEmojis],
+  )
+  const customEmojiById = useMemo(
+    () => new Map(serverEmojis.map((emoji) => [emoji.id, emoji])),
+    [serverEmojis],
+  )
+  const resolveReactionUserName = (userId: string) =>
+    userId === currentUserId ? 'Sen' : (authors.get(userId)?.display_name ?? 'Üye')
   const { typingNames, notifyTyping, stopTyping } = useTypingIndicator(
     channelId ? `channel:${channelId}` : null,
     currentUserId,
     currentAuthor?.display_name ?? currentUsername ?? 'Üye',
   )
 
+  // Aktif sunucunun özel emojileri (picker + reaksiyon rozetleri + metin render'ı).
+  useEffect(() => {
+    if (!serverId) {
+      setServerEmojis([])
+      return
+    }
+    let active = true
+    void loadServerEmojis(serverId)
+      .then((rows) => {
+        if (active) setServerEmojis(rows)
+      })
+      .catch(() => {
+        if (active) setServerEmojis([])
+      })
+    const unsubscribeEmojis = subscribeServerEmojis(serverId, () => {
+      void loadServerEmojis(serverId, true)
+        .then((rows) => {
+          if (active) setServerEmojis(rows)
+        })
+        .catch(() => undefined)
+    })
+    return () => {
+      active = false
+      unsubscribeEmojis()
+    }
+  }, [serverId])
+
   useEffect(() => {
     setMessages([])
+    setReactionsByMessage({})
+    setReactionPicker(null)
     setError(null)
     setPickerOpen(false)
     setEditingId(null)
@@ -113,6 +178,22 @@ export function ChatPanel({
     void loadMessages(channelId)
       .then((rows) => {
         if (active) setMessages(rows)
+        if (rows.length > 0) {
+          void loadChannelReactions(rows.map((row) => row.id))
+            .then((raw) => {
+              if (!active) return
+              const grouped = groupReactions(raw)
+              const byMessage: ReactionsByMessage = {}
+              for (const group of grouped) {
+                const { messageId, ...rest } = group
+                byMessage[messageId] = [...(byMessage[messageId] ?? []), rest]
+              }
+              setReactionsByMessage(byMessage)
+            })
+            .catch((cause) => {
+              console.error('[Vyrara] Tepkiler okunamadı:', errorMessage(cause, ''))
+            })
+        }
       })
       .finally(() => {
         if (active) setLoadingMessages(false)
@@ -136,11 +217,30 @@ export function ChatPanel({
         setMessages((current) => current.filter((item) => item.id !== messageId))
       },
     })
+
+    const unsubscribeReactions = subscribeChannelReactions((change) => {
+      if (!active || !change.row) return
+      const row = change.row
+      const selection: ReactionSelection = row.custom_emoji_id
+        ? { kind: 'custom', customEmojiId: row.custom_emoji_id }
+        : { kind: 'unicode', emoji: row.emoji ?? '' }
+      setReactionsByMessage((current) =>
+        applyReactionToggle(
+          current,
+          row.messageKeyId,
+          row.user_id,
+          selection,
+          change.eventType === 'INSERT',
+        ),
+      )
+    })
+
     setLive(configured)
 
     return () => {
       active = false
       unsubscribe()
+      unsubscribeReactions()
       setLive(false)
     }
   }, [channelId, configured])
@@ -190,6 +290,60 @@ export function ChatPanel({
     setDraft((current) =>
       current.replace(/(^|\s):[a-z0-9_çğıöşü]{1,24}$/i, `$1${entry.emoji} `),
     )
+  }
+
+  function insertCustomShortcode(name: string) {
+    setDraft((current) =>
+      current.replace(/(^|\s):[a-z0-9_çğıöşü]{1,24}$/i, `$1:${name}: `),
+    )
+  }
+
+  async function toggleReaction(messageId: string, selection: ReactionSelection) {
+    if (!currentUserId) return
+    const key = `${messageId}|${reactionKey(selection)}`
+    if (reactionBusyKeys.has(key)) return
+    const current = reactionsByMessage[messageId] ?? []
+    const mine =
+      currentUserId !== null &&
+      current.some(
+        (group) => group.key === reactionKey(selection) && group.userIds.includes(currentUserId),
+      )
+    setReactionBusyKeys((prev) => new Set(prev).add(key))
+    setReactionsByMessage((prev) =>
+      applyReactionToggle(prev, messageId, currentUserId, selection, !mine),
+    )
+    try {
+      await setChannelReaction(messageId, currentUserId, selection, !mine)
+    } catch (cause) {
+      // Ters toggle ile geri al (arada gelen uzak tepkileri ezme).
+      setReactionsByMessage((prev) =>
+        applyReactionToggle(prev, messageId, currentUserId, selection, mine),
+      )
+      setError(errorMessage(cause, 'Tepki kaydedilemedi.'))
+    } finally {
+      setReactionBusyKeys((prev) => {
+        const next = new Set(prev)
+        next.delete(key)
+        return next
+      })
+    }
+  }
+
+  function openReactionPicker(
+    messageId: string,
+    event: { currentTarget: HTMLElement },
+  ) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setReactionPicker({
+      messageId,
+      anchor: {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+      },
+    })
   }
 
   async function handleSendDirect(content: string) {
@@ -387,12 +541,24 @@ export function ChatPanel({
                     className={`message ${grouped ? 'is-grouped' : ''} ${own ? 'is-own' : ''} ${isEditing ? 'is-editing' : ''} ${isMentioned ? 'is-mentioned' : ''}`}
                     onContextMenu={(event) => {
                       event.preventDefault()
-                      setSheetTarget({ id: message.id, content: message.content, own })
+                      const rect = event.currentTarget.getBoundingClientRect()
+                      setSheetTarget({
+                        id: message.id,
+                        content: message.content,
+                        own,
+                        anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+                      })
                     }}
-                    onTouchStart={() => {
+                    onTouchStart={(event) => {
+                      const rect = event.currentTarget.getBoundingClientRect()
                       clearLongPress()
                       longPressTimerRef.current = window.setTimeout(() => {
-                        setSheetTarget({ id: message.id, content: message.content, own })
+                        setSheetTarget({
+                          id: message.id,
+                          content: message.content,
+                          own,
+                          anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+                        })
                       }, 2000)
                     }}
                     onTouchEnd={clearLongPress}
@@ -512,6 +678,14 @@ export function ChatPanel({
                               )
                               if (found && onOpenProfile) onOpenProfile(found)
                             }}
+                            customEmojiByName={customEmojiByName}
+                          />
+                          <ReactionPills
+                            groups={reactionsByMessage[message.id] ?? []}
+                            currentUserId={currentUserId}
+                            resolveCustomEmoji={(emojiId) => customEmojiById.get(emojiId) ?? null}
+                            resolveUserName={resolveReactionUserName}
+                            onToggle={(selection) => void toggleReaction(message.id, selection)}
                           />
                           {grouped && message.edited_at && (
                             <span className="message__edited">(düzenlendi)</span>
@@ -522,6 +696,12 @@ export function ChatPanel({
 
                     {!isEditing && (
                       <div className="message__toolbar" role="toolbar" aria-label="Mesaj işlemleri">
+                        <ReactionQuickBar
+                          onQuickToggle={(emoji) =>
+                            void toggleReaction(message.id, { kind: 'unicode', emoji })
+                          }
+                          onOpenPicker={(event) => openReactionPicker(message.id, event)}
+                        />
                         {own && (
                           <button
                             type="button"
@@ -570,6 +750,8 @@ export function ChatPanel({
         <EmojiAutocomplete
           query={emojiQuery}
           onSelect={insertEmojiShortcode}
+          onSelectCustom={(emoji) => insertCustomShortcode(emoji.name)}
+          customEmojis={serverEmojis}
           onClose={() => setDraft((current) => current.replace(/:[a-z0-9_çğıöşü]{1,24}$/i, ''))}
         />
         <MentionPicker
@@ -666,8 +848,13 @@ export function ChatPanel({
 
         {pickerOpen && (
           <EmojiPicker
+            customEmojis={serverEmojis}
             onSelect={(emoji) => {
               setDraft((current) => current + emoji)
+              setPickerOpen(false)
+            }}
+            onSelectCustom={(emoji) => {
+              setDraft((current) => `${current}:${emoji.name}: `)
               setPickerOpen(false)
             }}
             onClose={() => setPickerOpen(false)}
@@ -688,9 +875,40 @@ export function ChatPanel({
         </div>
       )}
 
+      {reactionPicker && (
+        <EmojiPicker
+          anchorRect={reactionPicker.anchor}
+          customEmojis={serverEmojis}
+          onSelectUnicode={(emoji) => {
+            void toggleReaction(reactionPicker.messageId, { kind: 'unicode', emoji })
+            setReactionPicker(null)
+          }}
+          onSelectCustom={(emoji) => {
+            void toggleReaction(reactionPicker.messageId, {
+              kind: 'custom',
+              customEmojiId: emoji.id,
+            })
+            setReactionPicker(null)
+          }}
+          onClose={() => setReactionPicker(null)}
+        />
+      )}
+
       <MessageActionSheet
         target={sheetTarget}
         onClose={() => setSheetTarget(null)}
+        onReact={(target) => {
+          const anchor =
+            target.anchorRect ??
+            {
+              top: window.innerHeight * 0.4,
+              bottom: window.innerHeight * 0.4 + 40,
+              left: 16,
+              right: 376,
+              width: 360,
+            }
+          setReactionPicker({ messageId: target.id, anchor })
+        }}
         onEdit={(target) => {
           const msg = messages.find((item) => item.id === target.id)
           if (msg) startEdit(msg)

@@ -4,6 +4,8 @@ export interface MessageContextTarget {
   id: string
   content: string
   own: boolean
+  /** Anchored emoji seçicinin konumlanacağı mesaj kutusu. */
+  anchorRect?: { top: number; bottom: number; left: number; right: number; width: number }
 }
 
 interface MessageActionSheetProps {
@@ -12,6 +14,7 @@ interface MessageActionSheetProps {
   onEdit: (target: MessageContextTarget) => void
   onDelete: (target: MessageContextTarget) => void
   onCopy: (content: string) => void
+  onReact?: (target: MessageContextTarget) => void
 }
 
 export function MessageActionSheet({
@@ -20,6 +23,7 @@ export function MessageActionSheet({
   onEdit,
   onDelete,
   onCopy,
+  onReact,
 }: MessageActionSheetProps) {
   useEffect(() => {
     if (!target) return
@@ -45,6 +49,20 @@ export function MessageActionSheet({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="msg-sheet__handle" aria-hidden="true" />
+        {onReact && (
+          <button
+            className="msg-sheet__item"
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onReact(target)
+              onClose()
+            }}
+          >
+            <i className="fa-regular fa-face-smile" aria-hidden="true" />
+            <span>Tepki Ver</span>
+          </button>
+        )}
         {target.own && (
           <button
             className="msg-sheet__item"

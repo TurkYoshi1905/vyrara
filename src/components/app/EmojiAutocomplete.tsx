@@ -1,25 +1,59 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Twemoji } from '@/components/ui/Twemoji'
+import { CustomEmojiGlyph } from '@/components/app/MessageReactions'
 import { searchEmojis } from '@/lib/emojis'
 import type { EmojiEntry } from '@/lib/emojis'
+import type { CustomEmoji } from '@/types/custom-emoji'
+
+type AutocompleteMatch =
+  | { kind: 'unicode'; entry: EmojiEntry }
+  | { kind: 'custom'; emoji: CustomEmoji }
 
 interface EmojiAutocompleteProps {
   query: string | null
   onSelect: (entry: EmojiEntry) => void
+  onSelectCustom?: (emoji: CustomEmoji) => void
+  customEmojis?: CustomEmoji[]
   onClose: () => void
 }
 
-export function EmojiAutocomplete({ query, onSelect, onClose }: EmojiAutocompleteProps) {
+export function EmojiAutocomplete({
+  query,
+  onSelect,
+  onSelectCustom,
+  customEmojis = [],
+  onClose,
+}: EmojiAutocompleteProps) {
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const matches = useMemo(() => {
+  const matches = useMemo<AutocompleteMatch[]>(() => {
     if (query === null) return []
-    return searchEmojis(query, 8)
-  }, [query])
+    const q = query.trim().toLowerCase()
+    const custom: AutocompleteMatch[] = customEmojis
+      .filter((emoji) => !q || emoji.name.includes(q))
+      .slice(0, 4)
+      .map((emoji) => ({ kind: 'custom', emoji }))
+    const unicode: AutocompleteMatch[] = searchEmojis(query, 8).map((entry) => ({
+      kind: 'unicode',
+      entry,
+    }))
+    return [...custom, ...unicode].slice(0, 8)
+  }, [query, customEmojis])
 
   useEffect(() => {
     setActiveIndex(0)
   }, [query])
+
+  const pick = useCallback(
+    (match: AutocompleteMatch) => {
+      if (match.kind === 'custom') {
+        onSelectCustom?.(match.emoji)
+      } else {
+        onSelect(match.entry)
+      }
+    },
+    [onSelect, onSelectCustom],
+  )
 
   useEffect(() => {
     if (query === null || matches.length === 0) return
@@ -34,7 +68,7 @@ export function EmojiAutocomplete({ query, onSelect, onClose }: EmojiAutocomplet
         event.preventDefault()
         event.stopPropagation()
         const picked = matches[activeIndex] ?? matches[0]
-        if (picked) onSelect(picked)
+        if (picked) pick(picked)
       } else if (event.key === 'Escape') {
         event.preventDefault()
         onClose()
@@ -42,7 +76,7 @@ export function EmojiAutocomplete({ query, onSelect, onClose }: EmojiAutocomplet
     }
     window.addEventListener('keydown', handleKey, true)
     return () => window.removeEventListener('keydown', handleKey, true)
-  }, [query, matches, activeIndex, onSelect, onClose])
+  }, [query, matches, activeIndex, pick, onClose])
 
   if (query === null || matches.length === 0) return null
 
@@ -52,9 +86,9 @@ export function EmojiAutocomplete({ query, onSelect, onClose }: EmojiAutocomplet
         <span>EMOJI ÖNERİLERİ</span>
         <small>Tab / Enter ile seç</small>
       </div>
-      {matches.map((entry, idx) => (
+      {matches.map((match, idx) => (
         <button
-          key={`${entry.emoji}-${entry.shortcode}`}
+          key={match.kind === 'custom' ? `c:${match.emoji.id}` : `u:${match.entry.emoji}-${match.entry.shortcode}`}
           type="button"
           role="option"
           aria-selected={idx === activeIndex}
@@ -62,14 +96,22 @@ export function EmojiAutocomplete({ query, onSelect, onClose }: EmojiAutocomplet
           onMouseEnter={() => setActiveIndex(idx)}
           onMouseDown={(event) => {
             event.preventDefault()
-            onSelect(entry)
+            pick(match)
           }}
         >
           <span className="emoji-autocomplete__icon">
-            <Twemoji emoji={entry.emoji} size={20} />
+            {match.kind === 'custom' ? (
+              <CustomEmojiGlyph emoji={match.emoji} size={20} withTooltip={false} />
+            ) : (
+              <Twemoji emoji={match.entry.emoji} size={20} />
+            )}
           </span>
-          <strong className="emoji-autocomplete__code">:{entry.shortcode}:</strong>
-          <span className="emoji-autocomplete__name">{entry.trName}</span>
+          <strong className="emoji-autocomplete__code">
+            {match.kind === 'custom' ? `:${match.emoji.name}:` : `:${match.entry.shortcode}:`}
+          </strong>
+          <span className="emoji-autocomplete__name">
+            {match.kind === 'custom' ? 'Sunucu emojisi' : match.entry.trName}
+          </span>
         </button>
       ))}
     </div>

@@ -6,6 +6,8 @@ import { useAuth } from '@/context/auth-context'
 import { useFavoriteGifs } from '@/lib/favorite-gifs'
 import { extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
 import type { LinkPreviewData } from '@/lib/links'
+import { CustomEmojiGlyph } from '@/components/app/MessageReactions'
+import type { CustomEmoji } from '@/types/custom-emoji'
 
 const IMAGE_URL_REGEX = /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i
 const GIF_URL_REGEX = /\.gif(\?.*)?$/i
@@ -124,14 +126,43 @@ function renderTextWithMentions(
   })
 }
 
+const CUSTOM_TOKEN_REGEX = /(:[a-z0-9_]{2,32}:)/g
+const CUSTOM_TOKEN_FULL = /^:([a-z0-9_]{2,32}):$/
+
+function renderTextWithCustom(
+  text: string,
+  keyPrefix: string,
+  customEmojiByName: Map<string, CustomEmoji> | undefined,
+  onMentionClick?: (username: string) => void,
+) {
+  if (!customEmojiByName || customEmojiByName.size === 0) {
+    return renderTextWithMentions(text, keyPrefix, onMentionClick)
+  }
+  const parts = text.split(CUSTOM_TOKEN_REGEX)
+  return parts.map((part, idx) => {
+    const match = part.match(CUSTOM_TOKEN_FULL)
+    const emoji = match ? customEmojiByName.get(match[1]) : undefined
+    if (emoji) {
+      return <CustomEmojiGlyph key={`${keyPrefix}-c-${idx}`} emoji={emoji} size={20} />
+    }
+    return (
+      <span key={`${keyPrefix}-ct-${idx}`}>
+        {renderTextWithMentions(part, `${keyPrefix}-${idx}`, onMentionClick)}
+      </span>
+    )
+  })
+}
+
 export function MessageContent({
   content,
   mediaMeta,
   onMentionClick,
+  customEmojiByName,
 }: {
   content: string
   mediaMeta?: LightboxMediaMeta
   onMentionClick?: (username: string) => void
+  customEmojiByName?: Map<string, CustomEmoji>
 }) {
   const { user } = useAuth()
   const { isFavorite, toggle } = useFavoriteGifs(user?.id)
@@ -170,6 +201,24 @@ export function MessageContent({
   const linkPreviewUrls = urls.filter((url) => !isDirectMediaUrl(url))
   const isOnlySingleMedia = mediaUrls.length === 1 && trimmed === mediaUrls[0]
 
+  // Mesaj yalnızca bilinen özel emojilerden oluşuyorsa büyük gösterilir.
+  if (customEmojiByName && customEmojiByName.size > 0 && /^(:[a-z0-9_]{2,32}:)+$/.test(trimmed)) {
+    const names = Array.from(trimmed.matchAll(/:([a-z0-9_]{2,32}):/g)).map((m) => m[1])
+    if (names.every((name) => customEmojiByName.has(name))) {
+      return (
+        <div className="message-custom-only" aria-label={names.map((n) => `:${n}:`).join(' ')}>
+          {names.map((name, idx) => (
+            <CustomEmojiGlyph
+              key={`${name}-${idx}`}
+              emoji={customEmojiByName.get(name)!}
+              size={44}
+            />
+          ))}
+        </div>
+      )
+    }
+  }
+
   return (
     <>
       {!isOnlySingleMedia && (
@@ -187,7 +236,7 @@ export function MessageContent({
               </a>
             ) : (
               <span key={index}>
-                {renderTextWithMentions(segment.value, String(index), onMentionClick)}
+                {renderTextWithCustom(segment.value, String(index), customEmojiByName, onMentionClick)}
               </span>
             ),
           )}

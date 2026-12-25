@@ -1,15 +1,45 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Twemoji } from '@/components/ui/Twemoji'
+import { EmojiTooltip } from '@/components/ui/EmojiTooltip'
+import { CustomEmojiGlyph } from '@/components/app/MessageReactions'
 import { EMOJI_CATEGORIES, searchEmojis } from '@/lib/emojis'
+import type { CustomEmoji } from '@/types/custom-emoji'
 
-interface EmojiPickerProps {
-  onSelect: (emoji: string) => void
-  onClose: () => void
+export interface PickerAnchorRect {
+  top: number
+  bottom: number
+  left: number
+  right: number
+  width: number
 }
 
-export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
+interface EmojiPickerProps {
+  /** Composer modu: seçilen Unicode karakteri (veya custom shortcode) metne ekler. */
+  onSelect?: (emoji: string) => void
+  /** Reaksiyon modu: Unicode seçim. */
+  onSelectUnicode?: (emoji: string) => void
+  /** Reaksiyon modu: özel emoji seçimi. */
+  onSelectCustom?: (emoji: CustomEmoji) => void
+  onClose: () => void
+  /** Aktif sunucunun özel emojileri; boşsa Sunucu sekmesi görünmez. */
+  customEmojis?: CustomEmoji[]
+  /** Verilirse seçici tetikleyiciye sabitlenir (reaksiyon modu). */
+  anchorRect?: PickerAnchorRect | null
+}
+
+const ANCHORED_WIDTH = 360
+const ANCHORED_EST_HEIGHT = 380
+
+export function EmojiPicker({
+  onSelect,
+  onSelectUnicode,
+  onSelectCustom,
+  onClose,
+  customEmojis = [],
+  anchorRect = null,
+}: EmojiPickerProps) {
   const rootRef = useRef<HTMLDivElement>(null)
-  const [activeCat, setActiveCat] = useState<string>('frequent')
+  const [activeCat, setActiveCat] = useState<string>(customEmojis.length > 0 ? 'server' : 'frequent')
   const [query, setQuery] = useState('')
 
   useEffect(() => {
@@ -21,6 +51,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
       if (!target) return
       if (rootRef.current?.contains(target)) return
       if (target.closest('[data-picker-trigger="emoji"]')) return
+      if (target.closest('[data-reaction-picker-trigger]')) return
       onClose()
     }
     document.addEventListener('keydown', handleKeyDown)
@@ -31,13 +62,78 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
     }
   }, [onClose])
 
-  const filteredItems = useMemo(() => {
+  // Anchored seçici, dayandığı mesaj kayınca havada kalmasın.
+  useEffect(() => {
+    if (!anchorRect) return
+    function handleScrollOrResize() {
+      onClose()
+    }
+    window.addEventListener('scroll', handleScrollOrResize, true)
+    window.addEventListener('resize', handleScrollOrResize)
+    return () => {
+      window.removeEventListener('scroll', handleScrollOrResize, true)
+      window.removeEventListener('resize', handleScrollOrResize)
+    }
+  }, [anchorRect, onClose])
+
+  const customMatches = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/^:/, '')
+    if (!q) return []
+    return customEmojis.filter((emoji) => emoji.name.includes(q)).slice(0, 24)
+  }, [customEmojis, query])
+
+  const unicodeItems = useMemo(() => {
     if (query.trim()) return searchEmojis(query, 64)
+    if (activeCat === 'server') return []
     return EMOJI_CATEGORIES.find((c) => c.id === activeCat)?.items ?? EMOJI_CATEGORIES[0].items
   }, [activeCat, query])
 
+  const searching = query.trim().length > 0
+  const showCustomGrid = !searching && activeCat === 'server'
+  const showCustomSearch = searching && customMatches.length > 0
+  const isEmpty = searching
+    ? customMatches.length === 0 && unicodeItems.length === 0
+    : showCustomGrid
+      ? customEmojis.length === 0
+      : unicodeItems.length === 0
+
+  function handleUnicode(emoji: string) {
+    if (onSelectUnicode) onSelectUnicode(emoji)
+    else onSelect?.(emoji)
+  }
+
+  function handleCustom(emoji: CustomEmoji) {
+    if (onSelectCustom) onSelectCustom(emoji)
+    else onSelect?.(`:${emoji.name}: `)
+  }
+
+  let anchoredStyle: React.CSSProperties | undefined
+  if (anchorRect) {
+    const viewportWidth = window.innerWidth
+    const width = Math.min(ANCHORED_WIDTH, viewportWidth - 16)
+    const left = Math.max(8, Math.min(anchorRect.left, viewportWidth - width - 8))
+    const top =
+      anchorRect.top > ANCHORED_EST_HEIGHT + 16
+        ? anchorRect.top - ANCHORED_EST_HEIGHT - 8
+        : anchorRect.bottom + 8
+    anchoredStyle = { position: 'fixed', left, top, width, zIndex: 90 }
+  }
+
+  const tabs = [
+    ...(customEmojis.length > 0
+      ? [{ id: 'server', label: 'Sunucu', icon: 'fa-face-smile' }]
+      : []),
+    ...EMOJI_CATEGORIES.map((cat) => ({ id: cat.id, label: cat.label, icon: cat.icon })),
+  ]
+
   return (
-    <div ref={rootRef} className="emoji-picker" role="dialog" aria-label="Emoji seç">
+    <div
+      ref={rootRef}
+      className={`emoji-picker ${anchorRect ? 'emoji-picker--anchored' : ''}`}
+      style={anchoredStyle}
+      role="dialog"
+      aria-label="Emoji seç"
+    >
       <div className="emoji-picker__search-row">
         <label className="emoji-picker__search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
@@ -70,16 +166,16 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
         </button>
       </div>
 
-      {!query.trim() && (
+      {!searching && (
         <div className="emoji-picker__tabs" role="tablist" aria-label="Emoji kategorileri">
-          {EMOJI_CATEGORIES.map((cat) => (
+          {tabs.map((cat) => (
             <button
               key={cat.id}
               type="button"
               role="tab"
               aria-selected={activeCat === cat.id}
               className={`emoji-picker__tab ${activeCat === cat.id ? 'is-active' : ''}`}
-              title={cat.label}
+              aria-label={cat.label}
               onClick={() => setActiveCat(cat.id)}
             >
               <i className={`fa-solid ${cat.icon}`} aria-hidden="true" />
@@ -89,23 +185,60 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
       )}
 
       <div className="emoji-picker__body">
-        {filteredItems.length === 0 ? (
+        {isEmpty ? (
           <div className="emoji-picker__empty">Eşleşen emoji bulunamadı.</div>
         ) : (
-          <div className="emoji-picker__grid">
-            {filteredItems.map((item) => (
-              <button
-                key={`${item.emoji}-${item.shortcode}`}
-                type="button"
-                className="emoji-picker__item"
-                title={`:${item.shortcode}: — ${item.trName}`}
-                aria-label={`${item.trName} ekle`}
-                onClick={() => onSelect(item.emoji)}
-              >
-                <Twemoji emoji={item.emoji} size={22} />
-              </button>
-            ))}
-          </div>
+          <>
+            {(showCustomGrid || showCustomSearch) && (
+              <>
+                {searching && <div className="emoji-picker__section">Sunucu emojileri</div>}
+                <div className="emoji-picker__grid">
+                  {(searching ? customMatches : customEmojis).map((emoji) => (
+                    <button
+                      key={emoji.id}
+                      type="button"
+                      className="emoji-picker__item"
+                      aria-label={`:${emoji.name}: ekle`}
+                      onClick={() => handleCustom(emoji)}
+                    >
+                      <CustomEmojiGlyph emoji={emoji} size={22} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {unicodeItems.length > 0 && (
+              <>
+                {searching && customMatches.length > 0 && (
+                  <div className="emoji-picker__section">Unicode</div>
+                )}
+                <div className="emoji-picker__grid">
+                  {unicodeItems.map((item) => (
+                    <EmojiTooltip
+                      key={`${item.emoji}-${item.shortcode}`}
+                      content={
+                        <span className="emoji-tooltip__body">
+                          <Twemoji emoji={item.emoji} size={28} />
+                          <span className="emoji-tooltip__name">
+                            :{item.shortcode}: — {item.trName}
+                          </span>
+                        </span>
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="emoji-picker__item"
+                        aria-label={`${item.trName} ekle`}
+                        onClick={() => handleUnicode(item.emoji)}
+                      >
+                        <Twemoji emoji={item.emoji} size={22} />
+                      </button>
+                    </EmojiTooltip>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
         )}
       </div>
     </div>
