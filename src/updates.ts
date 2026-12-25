@@ -9,6 +9,21 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.6',
+    date: '2026-12-25',
+    phase: 'release',
+    title: 'Mesaj Tepkileri, Sunucu İfadeleri ve manage_expressions Yetkisi',
+    notes: [
+      'Mesajlara emoji tepkisi eklendi: PC’de hover hızlı çubuğu, mobilde uzun basma menüsünden “Tepki Ver”, mesaj altında tıklanabilir tepki rozetleri ve anında geri alma (optimistic UI + rollback).',
+      'Tepkiler gerçek zamanlı: bir kullanıcı tepki verdiğinde/kaldırdığında rozetler sayfa yenilemeden tüm üyelerde güncellenir; DM tepkileri de canlıdır.',
+      'Sunucuya özel emojiler: sunucu başına en fazla 50 özel emoji; 128x128 şeffaf PNG, şeffaf dama tahtası üzerinde sürükle/kırp, 90° döndürme, yatay çevirme ve yakınlaştırma editörü.',
+      'Sunucu Ayarları’na “İfadeler” sekmesi eklendi: yuva sayacı, emoji listesi, isim düzenleme ve onaylı silme.',
+      'Yeni “İfade Oluştur ve Düzenle” (manage_expressions) rolü yetkisi: bu yetkiye sahip üyeler yalnızca İfadeler sekmesine girip emoji yönetebilir; yetki Supabase has_server_permission fonksiyonu ve RLS ile zorlanır. Sunucu sahibi ve administrator rolü bu izne otomatik sahiptir.',
+      'Emoji seçicide “Sunucu” sekmesi; özel emojiler mesaj içinde :emoji_adı: olarak da yazılabilir ve büyük/kompakt render edilir.',
+      'Yeni özel tooltip sistemi: emoji ve tepki rozetleri üzerinde önizleme, :ad: etiketi ve “kimler tepki verdi” özeti; dokunmatikte uzun basmayla açılır, tarayıcı title’ı kullanılmaz.',
+    ],
+  },
+  {
     version: '0.1.5',
     date: '2026-12-06',
     phase: 'release',
