@@ -17,6 +17,8 @@ interface ChannelSidebarProps {
   onOpenFriends: () => void
   onInvite: () => void
   canManage: boolean
+  /** manage_expressions sahipleri de ayarları (yalnızca İfadeler sekmesinden) açabilir. */
+  canOpenServerSettings?: boolean
   onChangeStatus: (status: MemberStatus) => void
   onReorderChannels?: (
     updates: Array<{ id: string; position: number; category_id: string | null }>,
@@ -36,9 +38,11 @@ export function ChannelSidebar({
   onOpenFriends,
   onInvite,
   canManage,
+  canOpenServerSettings,
   onChangeStatus,
   onReorderChannels,
 }: ChannelSidebarProps) {
+  const canOpenSettings = canOpenServerSettings ?? canManage
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -168,7 +172,7 @@ export function ChannelSidebar({
             <i className="fa-solid fa-user-plus" aria-hidden="true" />
             <span>Üye Davet Et</span>
           </button>
-          {canManage && (
+          {canOpenSettings && (
             <button
               className="server-menu__item"
               type="button"

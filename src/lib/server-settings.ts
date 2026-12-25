@@ -14,6 +14,45 @@ function requireConfigured() {
   if (!isSupabaseConfigured) throw new Error('Sunucu ayarları için Supabase bağlantısı gerekli.')
 }
 
+/**
+ * SQL'deki `has_server_permission` fonksiyonunun istemci aynası.
+ * Otorite her zaman RLS'tir; bu yalnızca arayüz kapılarını çizer.
+ * Sıra: sunucu sahibi -> base owner/admin -> özel rolde administrator -> özel rolde yetki.
+ */
+export function hasServerPermission(
+  args: {
+    server: Pick<Server, 'id' | 'owner_id'> | null | undefined
+    userId: string | null | undefined
+    baseRole: ServerMemberView['role'] | undefined
+    customPermissions: RolePermission[]
+  },
+  permission: RolePermission,
+): boolean {
+  const { server, userId, baseRole, customPermissions } = args
+  if (!server || !userId) return false
+  if (server.owner_id === userId) return true
+  if (baseRole === 'owner' || baseRole === 'admin') return true
+  if (customPermissions.includes('administrator')) return true
+  return customPermissions.includes(permission)
+}
+
+/** Kullanıcının bir sunucudaki özel rollerinin yetkilerini düzleştirir. */
+export function collectUserPermissions(
+  roles: CustomRole[],
+  memberRoles: ServerMemberRole[],
+  serverId: string,
+  userId: string,
+): RolePermission[] {
+  const myRoleIds = new Set(
+    memberRoles
+      .filter((row) => row.server_id === serverId && row.user_id === userId)
+      .map((row) => row.role_id),
+  )
+  return roles
+    .filter((role) => role.server_id === serverId && myRoleIds.has(role.id))
+    .flatMap((role) => role.permissions)
+}
+
 /** Sunucu üyelerini rollerle birlikte okur. */
 export async function loadServerMembers(serverId: string): Promise<ServerMemberView[]> {
   requireConfigured()

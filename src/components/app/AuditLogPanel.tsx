@@ -11,6 +11,7 @@ const CATEGORY_TABS: Array<{ key: 'all' | AuditLogCategory; label: string; icon:
   { key: 'channel', label: 'Kanallar', icon: 'fa-hashtag' },
   { key: 'role', label: 'Roller', icon: 'fa-shield-halved' },
   { key: 'member', label: 'Üyeler', icon: 'fa-users' },
+  { key: 'emoji', label: 'İfadeler', icon: 'fa-face-smile' },
 ]
 
 const ACTION_META: Record<string, { label: string; icon: string; tone: 'neutral' | 'add' | 'danger' }> = {
@@ -31,6 +32,9 @@ const ACTION_META: Record<string, { label: string; icon: string; tone: 'neutral'
   'role.revoke': { label: 'üyeden rol aldı', icon: 'fa-user-minus', tone: 'danger' },
   'member.role_update': { label: 'üye yetkisini değiştirdi', icon: 'fa-user-gear', tone: 'neutral' },
   'member.kick': { label: 'üyeyi sunucudan çıkardı', icon: 'fa-user-xmark', tone: 'danger' },
+  'emoji.create': { label: 'özel emoji ekledi', icon: 'fa-face-smile', tone: 'add' },
+  'emoji.rename': { label: 'özel emoji adını değiştirdi', icon: 'fa-pen', tone: 'neutral' },
+  'emoji.delete': { label: 'özel emoji sildi', icon: 'fa-trash-can', tone: 'danger' },
 }
 
 const DETAIL_LABELS: Record<string, string> = {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AuditLogPanel } from '@/components/app/AuditLogPanel'
+import { ServerEmojisPanel } from '@/components/app/ServerEmojisPanel'
 import { Avatar } from '@/components/ui/Avatar'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Overlay } from '@/components/ui/Overlay'
@@ -35,7 +36,7 @@ import type {
 } from '@/types/server-settings'
 import type { Channel, ChannelCategory, Server } from '@/types/workspace'
 
-type Tab = 'general' | 'channels' | 'members' | 'roles' | 'audit'
+type Tab = 'general' | 'channels' | 'members' | 'roles' | 'emojis' | 'audit'
 type RoleSubTab = 'display' | 'permissions' | 'members'
 
 const TABS: Array<{ key: Tab; label: string; icon: string }> = [
@@ -43,6 +44,7 @@ const TABS: Array<{ key: Tab; label: string; icon: string }> = [
   { key: 'channels', label: 'Kanallar', icon: 'fa-hashtag' },
   { key: 'members', label: 'Üyeler', icon: 'fa-users' },
   { key: 'roles', label: 'Roller', icon: 'fa-shield-halved' },
+  { key: 'emojis', label: 'İfadeler', icon: 'fa-face-smile' },
   { key: 'audit', label: 'Denetim Kaydı', icon: 'fa-clipboard-list' },
 ]
 
@@ -78,6 +80,11 @@ const PERMISSION_GROUPS: Array<{
       { key: 'manage_channels', label: 'Kanalları Yönet', desc: 'Kanal ve kategori oluşturur, sıralar ve siler.' },
       { key: 'manage_roles', label: 'Rolleri Yönet', desc: 'Yeni roller oluşturur, düzenler ve üyelere dağıtır.' },
       {
+        key: 'manage_expressions',
+        label: 'İfade Oluştur ve Düzenle',
+        desc: 'Özel emojileri ekler, düzenler ve siler. Bu yetkiye sahip üyeler Sunucu Ayarları’nda yalnızca İfadeler sekmesini görebilir.',
+      },
+      {
         key: 'view_audit_log',
         label: 'Denetim Kaydını Görüntüle',
         desc: 'Sunucuda yapılan değişikliklerin ve yönetim işlemlerinin geçmişini inceler.',
@@ -109,6 +116,8 @@ interface ServerSettingsModalProps {
   channels: Channel[]
   categories: ChannelCategory[]
   canManage: boolean
+  /** manage_expressions helper aynası: owner/admin/administrator bu yetkiye otomatik sahiptir. */
+  canManageExpressions: boolean
   onChanged: () => void
   onDeleteServer: () => void
 }
@@ -120,6 +129,7 @@ export function ServerSettingsModal({
   channels,
   categories,
   canManage,
+  canManageExpressions,
   onChanged,
   onDeleteServer,
 }: ServerSettingsModalProps) {
@@ -154,11 +164,18 @@ export function ServerSettingsModal({
 
   const serverId = server?.id ?? null
 
+  const expressionOnly = !canManage && canManageExpressions
+
   useEffect(() => {
     if (!open || !serverId) return
-    setTab('general')
+    setTab(expressionOnly ? 'emojis' : 'general')
     setNotice(null)
-  }, [open, serverId])
+  }, [open, serverId, expressionOnly])
+
+  // Yetki modal açıkken geri alınırsa modalı güvenli şekilde kapat.
+  useEffect(() => {
+    if (open && !canManage && !canManageExpressions) onClose()
+  }, [open, canManage, canManageExpressions, onClose])
 
   useEffect(() => {
     if (!open || !server) return
@@ -350,7 +367,7 @@ export function ServerSettingsModal({
     }, 'Kanal sırası güncellendi.')
   }
 
-  if (!canManage) {
+  if (!canManage && !canManageExpressions) {
     return (
       <Overlay
         open={open}
@@ -368,7 +385,7 @@ export function ServerSettingsModal({
           </button>
         </header>
         <div className="modal-body">
-          <p className="modal-lead">Sunucuyu yalnızca sahibi ve yöneticileri düzenleyebilir.</p>
+          <p className="modal-lead">Bu bölüme erişimin yok.</p>
         </div>
       </Overlay>
     )
@@ -388,7 +405,9 @@ export function ServerSettingsModal({
         (r.permissions.includes('administrator') || r.permissions.includes('view_audit_log')),
     )
 
-  const visibleTabs = TABS.filter((item) => item.key !== 'audit' || canViewAuditLog)
+  const visibleTabs = TABS.filter((item) =>
+    expressionOnly ? item.key === 'emojis' : item.key !== 'audit' || canViewAuditLog,
+  )
   const orderedChannels = [...channels].sort((a, b) => a.position - b.position)
 
   return (
@@ -1458,6 +1477,9 @@ export function ServerSettingsModal({
             )
           })()}
 
+          {tab === 'emojis' && server && (
+            <ServerEmojisPanel server={server} canEdit={canManageExpressions} />
+          )}
           {tab === 'audit' && server && canViewAuditLog && <AuditLogPanel serverId={server.id} />}
         </div>
       </div>

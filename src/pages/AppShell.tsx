@@ -20,7 +20,7 @@ import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { errorMessage } from '@/lib/error-message'
-import { reorderChannels } from '@/lib/server-settings'
+import { collectUserPermissions, hasServerPermission, reorderChannels } from '@/lib/server-settings'
 import { createInvite } from '@/lib/social'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
@@ -232,6 +232,18 @@ export function AppShell() {
       workspace.myRoles[activeServer.id] === 'owner' ||
       workspace.myRoles[activeServer.id] === 'admin'),
   )
+  const canManageExpressions = hasServerPermission(
+    {
+      server: activeServer,
+      userId: user?.id ?? null,
+      baseRole: activeServer ? workspace.myRoles[activeServer.id] : undefined,
+      customPermissions:
+        activeServer && user
+          ? collectUserPermissions(workspace.roles, workspace.memberRoles, activeServer.id, user.id)
+          : [],
+    },
+    'manage_expressions',
+  )
 
   function selectServer(serverId: string) {
     setActiveServerId(serverId)
@@ -377,6 +389,7 @@ export function AppShell() {
       onOpenFriends={() => setFriendsOpen(true)}
       onInvite={() => void handleInvite()}
       canManage={canManage}
+      canOpenServerSettings={canManage || canManageExpressions}
       onChangeStatus={(status) => void handleStatusChange(status)}
       onReorderChannels={(updates) => void handleReorderChannels(updates)}
     />
@@ -511,6 +524,7 @@ export function AppShell() {
         channels={serverChannels}
         categories={serverCategories}
         canManage={canManage}
+        canManageExpressions={canManageExpressions}
         onChanged={() => void reloadWorkspace()}
         onDeleteServer={() => setDeleteServerOpen(true)}
       />
