@@ -63,6 +63,7 @@
 .avatar__status {
   --avatar-ring: var(--bg-surface);
   position: absolute;
+  z-index: 2;
   right: -3px;
   bottom: -3px;
   display: grid;
