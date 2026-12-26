@@ -154,7 +154,9 @@ export function UserProfileModal({
 
           {joinedAt && (
             <div className="user-profile__section user-profile__section--row">
-              <span className="user-profile__section-label">{t('profile.memberSince').toUpperCase()}</span>
+              <span className="user-profile__section-label">
+                {(joinedAtProp ? t('profile.serverJoined') : t('profile.memberSince')).toUpperCase()}
+              </span>
               <span className="user-profile__meta">
                 <i className="fa-regular fa-calendar" aria-hidden="true" />
                 {joinedAt}

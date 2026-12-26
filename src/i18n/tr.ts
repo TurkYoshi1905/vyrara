@@ -151,6 +151,7 @@ export const tr = {
   'profile.addFriend': 'Arkadaş ekle',
   'profile.editProfile': 'Profili düzenle',
   'profile.memberSince': 'Katılım tarihi',
+  'profile.serverJoined': 'Sunucuya katılım tarihi',
 
   'server.title': 'Sunucu',
   'server.general': 'Genel',

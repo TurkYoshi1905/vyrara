@@ -150,6 +150,7 @@ export const en = {
   'profile.addFriend': 'Add friend',
   'profile.editProfile': 'Edit profile',
   'profile.memberSince': 'Member since',
+  'profile.serverJoined': 'Server join date',
 
   'server.title': 'Server',
   'server.general': 'General',

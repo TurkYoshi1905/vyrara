@@ -4322,3 +4322,71 @@
     max-height: calc(100dvh - 20px);
   }
 }
+
+/* ---------- v1.0.8 düzeltme: Rol listesi taşması ve profil kartı yüksekliği ---------- */
+
+/* Rol Stüdyosu: liste sütunu asla taşmaz, satırlar kutunun içinde kalır */
+.role-studio {
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+}
+
+.role-studio__list {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.role-studio__search {
+  min-width: 0;
+}
+
+.role-studio__items {
+  min-width: 0;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.role-studio__row {
+  min-width: 0;
+  width: 100%;
+}
+
+.role-studio__item {
+  min-width: 0;
+}
+
+.role-studio__item-name {
+  min-width: 0;
+}
+
+.role-studio__editor {
+  min-width: 0;
+}
+
+.role-studio__actions .btn {
+  white-space: nowrap;
+}
+
+.role-studio__actions .btn--danger {
+  flex: 0 0 auto;
+}
+
+.role-studio__actions .btn--primary {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Profil kartı: .settings-modal'dan miras kalan min-height kaldırılır,
+   kart içeriği kadar büyür; aksiyonlar kartın en altında durur. */
+.user-profile-modal.settings-modal {
+  min-height: 0;
+  height: auto;
+}
+
+.user-profile__body {
+  flex: 1 1 auto;
+}
+
+.user-profile__actions {
+  margin-top: auto;
+  padding-top: 14px;
+}
