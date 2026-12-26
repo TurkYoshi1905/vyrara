@@ -9,6 +9,7 @@ import {
   invalidateInvitePreview,
   joinServer,
 } from '@/lib/social'
+import { invalidateWorkspace } from '@/lib/workspace'
 import type { InvitePreview } from '@/lib/social'
 import '@/styles/waiting.css'
 
@@ -54,8 +55,9 @@ export function InvitePage() {
     try {
       await joinServer(preview.server_id, user.id)
       localStorage.setItem(`vyrara.server.${user.id}`, preview.server_id)
+      invalidateWorkspace(user.id)
       invalidateInvitePreview(code)
-      navigate('/app', { replace: true })
+      navigate(`/app?server=${encodeURIComponent(preview.server_id)}`, { replace: true })
     } catch (cause) {
       setError(errorMessage(cause, 'Sunucuya katılınamadı.'))
       setState('ready')
@@ -158,7 +160,9 @@ export function InvitePage() {
                     className="btn btn--primary invite-card__action"
                     onClick={() => {
                       localStorage.setItem(`vyrara.server.${user.id}`, preview.server_id)
-                      navigate('/app', { replace: true })
+                      navigate(`/app?server=${encodeURIComponent(preview.server_id)}`, {
+                        replace: true,
+                      })
                     }}
                   >
                     Sunucuya Git

@@ -71,7 +71,10 @@ export function AppShell() {
 
   useEffect(() => {
     let active = true
-    void loadWorkspace(user?.id ?? null).then((next) => {
+    // Derin bağlantı (davet katılımı sonrası ?server=) varsa cache'e güvenme:
+    // yeni sunucu eski anlık görüntüde olmayabilir.
+    const forceLoad = Boolean(searchParams.get('server') || searchParams.get('channel'))
+    void loadWorkspace(user?.id ?? null, forceLoad).then((next) => {
       if (!active) return
       setWorkspace(next)
 

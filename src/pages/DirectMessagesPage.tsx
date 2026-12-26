@@ -1142,6 +1142,10 @@ export function DirectMessagesPage() {
                             onGoToServer={(serverId) =>
                               navigate(`/app?server=${encodeURIComponent(serverId)}`)
                             }
+                            onServerJoined={() => {
+                              invalidateWorkspace(user?.id ?? null)
+                              void loadServers()
+                            }}
                           />
                           <ReactionPills
                             groups={dmReactions[message.id] ?? []}

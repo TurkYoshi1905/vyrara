@@ -9,6 +9,7 @@ import {
   invalidateInvitePreview,
   joinServer,
 } from '@/lib/social'
+import { invalidateWorkspace } from '@/lib/workspace'
 import type { InvitePreview } from '@/lib/social'
 
 interface ServerInviteCardProps {
@@ -60,6 +61,9 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
     setErrorText(null)
     try {
       await joinServer(preview.server_id, user.id)
+      // Workspace cache'i katılım öncesi anlık görüntü içeriyor; yeni sunucu
+      // listede görünsün ve yönlendirme doğru çalışsın diye zorla tazele.
+      invalidateWorkspace(user.id)
       invalidateInvitePreview(code)
       const refreshed = await getInvitePreview(code, true)
       if (refreshed) setPreview(refreshed)
