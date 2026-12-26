@@ -39,12 +39,13 @@ import { UPDATE_NOTES } from '@/updates'
 import { APP_VERSION, FOUNDED_DATE, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
 import type { MemberStatus } from '@/types/workspace'
 
-type TabKey = 'account' | 'profile' | 'appearance' | 'security' | 'about'
+type TabKey = 'account' | 'profile' | 'appearance' | 'language' | 'security' | 'about'
 
 const TABS: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
   { key: 'account', labelKey: 'settings.account', icon: 'fa-user' },
   { key: 'profile', labelKey: 'settings.profile', icon: 'fa-id-card' },
   { key: 'appearance', labelKey: 'settings.appearance', icon: 'fa-palette' },
+  { key: 'language', labelKey: 'settings.language', icon: 'fa-language' },
   { key: 'security', labelKey: 'settings.security', icon: 'fa-shield-halved' },
   { key: 'about', labelKey: 'settings.about', icon: 'fa-circle-info' },
 ]
@@ -671,32 +672,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 </div>
               </div>
 
-              <div className="field">
-                <span className="field__label">{t('settings.language')}</span>
-                <div className="settings-language-grid">
-                  <button
-                    className={language === 'tr' ? 'is-active' : ''}
-                    type="button"
-                    onClick={() => setLanguage('tr')}
-                  >
-                    <span className="settings-flag" aria-hidden="true">
-                      <Twemoji emoji="🇹🇷" size={18} />
-                    </span>
-                    {t('settings.turkish')}
-                  </button>
-                  <button
-                    className={language === 'en' ? 'is-active' : ''}
-                    type="button"
-                    onClick={() => setLanguage('en')}
-                  >
-                    <span className="settings-flag" aria-hidden="true">
-                      <Twemoji emoji="🇬🇧" size={18} />
-                    </span>
-                    {t('settings.english')}
-                  </button>
-                </div>
-              </div>
-
               <div className="settings-choice">
                 <span>
                   <strong>{t('settings.density')}</strong>
@@ -837,6 +812,39 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 </button>
               </div>
               <p className="settings-footnote">Tercihler bu tarayıcıda saklanır.</p>
+            </section>
+          )}
+
+          {tab === 'language' && (
+            <section className="settings-section">
+              <h3>{t('settings.language')}</h3>
+              <p className="settings-lead">Uygulamanın dilini seç.</p>
+
+              <div className="field">
+                <span className="field__label">{t('settings.language')}</span>
+                <div className="settings-language-grid">
+                  <button
+                    className={language === 'tr' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => setLanguage('tr')}
+                  >
+                    <span className="settings-flag" aria-hidden="true">
+                      <Twemoji emoji="🇹🇷" size={18} />
+                    </span>
+                    {t('settings.turkish')}
+                  </button>
+                  <button
+                    className={language === 'en' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                  >
+                    <span className="settings-flag" aria-hidden="true">
+                      <Twemoji emoji="🇬🇧" size={18} />
+                    </span>
+                    {t('settings.english')}
+                  </button>
+                </div>
+              </div>
             </section>
           )}
 
