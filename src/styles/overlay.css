@@ -433,6 +433,10 @@
   font-size: 13px;
 }
 
+.settings-tabs__chevron {
+  display: none;
+}
+
 @media (hover: hover) {
   .settings-tabs__item:hover {
     background: var(--bg-elevated);
@@ -4298,10 +4302,10 @@
     border-left: 0;
   }
 
-  .settings-modal.is-mobile-list .settings-tabs__item::after {
-    content: '\f054';
-    font-family: 'Font Awesome 6 Free';
-    font-weight: 900;
+  /* Mobil liste: satır sonuna sağ chevron (FA sınıfıyla; elle kodlanmış \f054 yok). */
+  .settings-modal.is-mobile-list .settings-tabs__chevron {
+    display: block;
+    width: auto;
     margin-left: auto;
     font-size: 11px;
     color: var(--text-muted);

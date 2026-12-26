@@ -293,6 +293,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             >
               <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
               <span>{t(item.labelKey)}</span>
+              <i className="fa-solid fa-chevron-right settings-tabs__chevron" aria-hidden="true" />
             </button>
           ))}
           <span className="settings-tabs__group">UYGULAMA</span>
@@ -310,6 +311,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             >
               <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
               <span>{t(item.labelKey)}</span>
+              <i className="fa-solid fa-chevron-right settings-tabs__chevron" aria-hidden="true" />
             </button>
           ))}
         </nav>
