@@ -516,14 +516,74 @@ export function makeInviteCode(): string {
   return Array.from(bytes, (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length] ?? 'A').join('')
 }
 
-export async function createInvite(serverId: string, userId: string): Promise<string> {
+export interface InviteOptions {
+  channelId?: string | null
+  /** ISO tarih; null/undefined = süresiz. */
+  expiresAt?: string | null
+  /** null/undefined = sınırsız. */
+  maxUses?: number | null
+  isTemporary?: boolean
+}
+
+export async function createInvite(
+  serverId: string,
+  userId: string,
+  options?: InviteOptions,
+): Promise<string> {
   requireConfigured()
   const code = makeInviteCode()
-  const { error } = await supabase
-    .from('server_invites')
-    .insert({ code, server_id: serverId, created_by: userId })
+  const { error } = await supabase.from('server_invites').insert({
+    code,
+    server_id: serverId,
+    created_by: userId,
+    ...(options?.channelId ? { channel_id: options.channelId } : {}),
+    ...(options?.expiresAt ? { expires_at: options.expiresAt } : {}),
+    ...(options?.maxUses ? { max_uses: options.maxUses } : {}),
+    ...(options?.isTemporary ? { is_temporary: true } : {}),
+  })
   if (error) throw error
   return code
+}
+
+/** Kullanıcının bu sunucudaki eski davet bağlantılarını geçersiz kılar. */
+export async function deleteMyInvites(serverId: string, userId: string): Promise<void> {
+  requireConfigured()
+  const { error } = await supabase
+    .from('server_invites')
+    .delete()
+    .eq('server_id', serverId)
+    .eq('created_by', userId)
+  if (error) throw error
+}
+
+export interface MyInvite {
+  code: string
+  channel_id: string | null
+  expires_at: string | null
+  max_uses: number | null
+  is_temporary: boolean
+}
+
+/** Davet modalı açıkken kullanıcının geçerli en güncel bağlantısını döndürür (tablo listeleme kapalı). */
+export async function loadMyLatestInvite(serverId: string): Promise<MyInvite | null> {
+  requireConfigured()
+  const { data, error } = await supabase.rpc('get_my_latest_invite', { p_server: serverId })
+  if (error) throw error
+  return ((data ?? []) as MyInvite[])[0] ?? null
+}
+
+export interface RedeemedInvite {
+  server_id: string
+  channel_id: string | null
+  temporary_until: string | null
+}
+
+/** Katılım öncesi geçerliliği doğrular, sayacı artırır; geçersizse null döner. */
+export async function redeemInvite(code: string): Promise<RedeemedInvite | null> {
+  requireConfigured()
+  const { data, error } = await supabase.rpc('redeem_invite', { p_code: code.trim() })
+  if (error) throw error
+  return ((data ?? []) as RedeemedInvite[])[0] ?? null
 }
 
 export interface InvitePreview {
@@ -536,6 +596,7 @@ export interface InvitePreview {
   member_count: number
   online_count: number
   is_member: boolean
+  channel_id: string | null
 }
 
 const invitePreviewCache = new Map<string, { at: number; data: InvitePreview | null }>()
@@ -588,12 +649,21 @@ export async function leaveServer(serverId: string, userId: string): Promise<voi
   invalidateInvitePreview()
 }
 
-export async function joinServer(serverId: string, userId: string): Promise<void> {
+export async function joinServer(
+  serverId: string,
+  userId: string,
+  temporaryUntil?: string | null,
+): Promise<void> {
   requireConfigured()
   const { error } = await supabase
     .from('server_members')
     .upsert(
-      { server_id: serverId, user_id: userId, role: 'member' },
+      {
+        server_id: serverId,
+        user_id: userId,
+        role: 'member',
+        ...(temporaryUntil !== undefined ? { temporary_until: temporaryUntil } : {}),
+      },
       { onConflict: 'server_id,user_id' },
     )
   if (error) throw error

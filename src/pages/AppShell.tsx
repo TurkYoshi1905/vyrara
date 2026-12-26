@@ -23,7 +23,7 @@ import { useAuth } from '@/context/auth-context'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { errorMessage } from '@/lib/error-message'
 import { collectUserPermissions, hasServerPermission, reorderChannels } from '@/lib/server-settings'
-import { createInvite } from '@/lib/social'
+import { ServerInviteModal } from '@/components/app/ServerInviteModal'
 import { loadEffectivePresence } from '@/lib/presence'
 import { primaryRoleByUser } from '@/lib/roles'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
@@ -71,6 +71,7 @@ export function AppShell() {
   const [deleteServerOpen, setDeleteServerOpen] = useState(false)
   const [leaveServerOpen, setLeaveServerOpen] = useState(false)
   const [serverSettingsOpen, setServerSettingsOpen] = useState(false)
+  const [inviteOpen, setInviteOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [friendsOpen, setFriendsOpen] = useState(false)
   const [dmFriend, setDmFriend] = useState<FriendView | null>(null)
@@ -443,15 +444,9 @@ export function AppShell() {
     setActiveChannelId(first?.id ?? null)
   }
 
-  async function handleInvite() {
+  function handleInvite() {
     if (!user || !activeServer) return
-    try {
-      const code = await createInvite(activeServer.id, user.id)
-      await navigator.clipboard.writeText(`https://vyrara.vercel.app/invite/${code}`)
-      setToast('Davet linki panoya kopyalandı.')
-    } catch (cause) {
-      setToast(errorMessage(cause, 'Davet linki oluşturulamadı.'))
-    }
+    setInviteOpen(true)
   }
 
   async function handleStatusChange(status: MemberStatus) {
@@ -686,6 +681,13 @@ export function AppShell() {
         onClose={() => setDeleteServerOpen(false)}
         server={activeServer}
         onDeleted={(id) => void handleServerDeleted(id)}
+      />
+      <ServerInviteModal
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        server={activeServer}
+        channels={serverChannels}
+        currentUserId={user?.id ?? null}
       />
       <LeaveServerModal
         open={leaveServerOpen}

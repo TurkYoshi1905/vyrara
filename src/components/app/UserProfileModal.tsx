@@ -123,25 +123,27 @@ export function UserProfileModal({
             showStatus
             size={80}
           />
-          <span className={`user-profile__status status-${member.status}`}>
-            <i
-              className={`fa-solid ${
-                member.status === 'online' && member.last_device === 'mobile'
-                  ? 'fa-mobile-screen'
-                  : (status?.icon ?? 'fa-circle')
-              } user-profile__status-icon`}
-              aria-hidden="true"
-            />
-            <span>
-              {member.status === 'online' && member.last_device === 'mobile'
-                ? 'Mobilde çevrimiçi'
-                : (status?.label ?? 'Çevrimiçi')}
-            </span>
-          </span>
         </div>
 
         <div className="user-profile__identity">
-          <h2 id="user-profile-title">{member.display_name}</h2>
+          <div className="user-profile__name-row">
+            <h2 id="user-profile-title">{member.display_name}</h2>
+            <span className={`user-profile__status status-${member.status}`}>
+              <i
+                className={`fa-solid ${
+                  member.status === 'online' && member.last_device === 'mobile'
+                    ? 'fa-mobile-screen'
+                    : (status?.icon ?? 'fa-circle')
+                } user-profile__status-icon`}
+                aria-hidden="true"
+              />
+              <span>
+                {member.status === 'online' && member.last_device === 'mobile'
+                  ? 'Mobilde çevrimiçi'
+                  : (status?.label ?? 'Çevrimiçi')}
+              </span>
+            </span>
+          </div>
           <span className="user-profile__handle">@{member.username}</span>
         </div>
 

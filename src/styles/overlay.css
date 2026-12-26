@@ -1306,11 +1306,25 @@
 
 .user-profile__identity h2 {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.25;
+}
+
+.user-profile__name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.user-profile__name-row .user-profile__status {
+  flex: 0 0 auto;
 }
 
 .user-profile__handle {
@@ -4526,4 +4540,219 @@
   justify-content: flex-end;
   padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
+}
+
+/* ---------- v1.1.0: Sunucu davet modalı ---------- */
+
+.server-invite-modal {
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(88dvh, 640px);
+  display: flex;
+  flex-direction: column;
+}
+
+.server-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.server-invite__channel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.server-invite__channel-row .settings-select {
+  width: min(190px, 55%);
+  flex: 0 0 auto;
+}
+
+.server-invite__search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+}
+
+.server-invite__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.server-invite__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 272px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.server-invite__friend {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.server-invite__friend:hover {
+  background: var(--bg-elevated);
+}
+
+.server-invite__friend-names {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.server-invite__friend-names strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.server-invite__friend-names small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.server-invite__send {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.server-invite__send:disabled {
+  opacity: 0.75;
+}
+
+.server-invite__empty {
+  margin: 0;
+  padding: 18px 8px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.server-invite__link-block {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.server-invite__link-row {
+  display: flex;
+  gap: 8px;
+}
+
+.server-invite__link-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.server-invite__copy {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 12px;
+}
+
+.server-invite__meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.server-invite__settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-electric);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.server-invite__settings-link:hover {
+  text-decoration: underline;
+}
+
+.server-invite__settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.server-invite__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.server-invite__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+@media (max-width: 480px) {
+  .server-invite__channel-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .server-invite__channel-row .settings-select {
+    width: 100%;
+  }
+
+  .server-invite__actions {
+    flex-direction: column-reverse;
+  }
 }

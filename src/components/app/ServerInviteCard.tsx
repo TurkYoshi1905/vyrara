@@ -8,6 +8,7 @@ import {
   getInvitePreview,
   invalidateInvitePreview,
   joinServer,
+  redeemInvite,
 } from '@/lib/social'
 import { invalidateWorkspace } from '@/lib/workspace'
 import type { InvitePreview } from '@/lib/social'
@@ -60,7 +61,12 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
     setJoining(true)
     setErrorText(null)
     try {
-      await joinServer(preview.server_id, user.id)
+      const redeemed = await redeemInvite(code)
+      if (!redeemed) {
+        setErrorText('Bu davet artık geçerli değil.')
+        return
+      }
+      await joinServer(preview.server_id, user.id, redeemed.temporary_until)
       // Workspace cache'i katılım öncesi anlık görüntü içeriyor; yeni sunucu
       // listede görünsün ve yönlendirme doğru çalışsın diye zorla tazele.
       invalidateWorkspace(user.id)

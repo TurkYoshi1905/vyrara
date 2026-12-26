@@ -1,5 +1,5 @@
 /** Sürüm kimliği — arayüzdeki sürüm göstergelerinin kaynağı. */
-export const APP_VERSION = '1.0.9'
+export const APP_VERSION = '1.1.0'
 
 /** Yayın kanalı. */
 export const PHASE = 'release'

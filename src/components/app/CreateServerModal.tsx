@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
-import { getInviteServer, joinServer } from '@/lib/social'
+import { getInviteServer, joinServer, redeemInvite } from '@/lib/social'
 
 interface CreateServerModalProps {
   open: boolean
@@ -62,7 +62,11 @@ export function CreateServerModal({
       if (!serverId) {
         throw new Error('Davet kodu geçersiz veya süresi dolmuş.')
       }
-      await joinServer(serverId, user.id)
+      const redeemed = await redeemInvite(code)
+      if (!redeemed) {
+        throw new Error('Davet kodu geçersiz veya süresi dolmuş.')
+      }
+      await joinServer(serverId, user.id, redeemed.temporary_until)
       await onJoined?.(serverId)
       setInviteInput('')
       onClose()

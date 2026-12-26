@@ -9,6 +9,22 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-26',
+    phase: 'release',
+    title: 'Sunucu Davet Stüdyosu, Bağlantı Ayarları ve Profil Rozeti',
+    notes: [
+      'Yeni sunucu davet penceresi: sunucu adına tıklayıp Üye Davet Et dediğinizde arkadaşlarınızı arayabilir, bağlantıyı tek dokunuşla sohbetlerinden gönderebilir veya kopyalayabilirsiniz.',
+      'Davetler artık bir varış kanalıyla oluşturuluyor: bağlantıyla katılan üyeler doğrudan seçtiğiniz kanala düşer.',
+      'Bağlantı ayarları eklendi: süre (1 saat, 1 gün, 7 gün, 30 gün veya süresiz) ve maksimum kullanım sayısı (limitsiz ya da 1-100 arası). Yeni bağlantı oluşturduğunuzda eski bağlantılarınız geçersiz olur.',
+      'Geçici üyelik: bağlantının süresi dolduğunda, kendisine bir rol atanmamış geçici üyeler sunucudan otomatik çıkarılır.',
+      'Süresi dolmuş veya kullanım limiti dolmuş davet bağlantıları artık katılma ekranına hiç gelmez.',
+      'Profil kartında durum rozeti artık görünen ismin yanında, aynı satırda yer alıyor.',
+      'Canlı durum sistemi yenilendi (önceki düzeltme): sekme kapanınca veya cihaz uyuyunca kullanıcı en geç yaklaşık 2 dakika içinde çevrimdışı görünür; bayat çevrimiçi ve Rahatsız Etme görünümleri giderildi.',
+      'Rol renkleri artık sohbet mesajlarındaki yazar adlarında da görünür (önceki düzeltme).',
+    ],
+  },
+  {
     version: '1.0.9',
     date: '2026-12-26',
     phase: 'release',

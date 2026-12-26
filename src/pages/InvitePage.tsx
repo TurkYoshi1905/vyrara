@@ -8,6 +8,7 @@ import {
   getInvitePreview,
   invalidateInvitePreview,
   joinServer,
+  redeemInvite,
 } from '@/lib/social'
 import { invalidateWorkspace } from '@/lib/workspace'
 import type { InvitePreview } from '@/lib/social'
@@ -53,11 +54,21 @@ export function InvitePage() {
     setState('joining')
     setError(null)
     try {
-      await joinServer(preview.server_id, user.id)
+      const redeemed = code ? await redeemInvite(code) : null
+      if (!redeemed) {
+        setError('Bu davet artık geçerli değil.')
+        setState('ready')
+        return
+      }
+      await joinServer(preview.server_id, user.id, redeemed.temporary_until)
       localStorage.setItem(`vyrara.server.${user.id}`, preview.server_id)
       invalidateWorkspace(user.id)
       invalidateInvitePreview(code)
-      navigate(`/app?server=${encodeURIComponent(preview.server_id)}`, { replace: true })
+      const channelId = redeemed.channel_id ?? preview.channel_id
+      navigate(
+        `/app?server=${encodeURIComponent(preview.server_id)}${channelId ? `&channel=${encodeURIComponent(channelId)}` : ''}`,
+        { replace: true },
+      )
     } catch (cause) {
       setError(errorMessage(cause, 'Sunucuya katılınamadı.'))
       setState('ready')
@@ -160,9 +171,10 @@ export function InvitePage() {
                     className="btn btn--primary invite-card__action"
                     onClick={() => {
                       localStorage.setItem(`vyrara.server.${user.id}`, preview.server_id)
-                      navigate(`/app?server=${encodeURIComponent(preview.server_id)}`, {
-                        replace: true,
-                      })
+                      navigate(
+                        `/app?server=${encodeURIComponent(preview.server_id)}${preview.channel_id ? `&channel=${encodeURIComponent(preview.channel_id)}` : ''}`,
+                        { replace: true },
+                      )
                     }}
                   >
                     Sunucuya Git
