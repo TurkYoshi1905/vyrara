@@ -422,7 +422,7 @@ export function ServerInviteModal({
               Davet edilenler{' '}
               {targetChannel ? (
                 <>
-                  <i className="fa-solid fa-hashtag" aria-hidden="true" /> {targetChannel.name}
+                  <i className="fa-solid fa-hashtag" aria-hidden="true" /> {targetChannel.name}{' '}
                   kanalına
                 </>
               ) : (
