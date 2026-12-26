@@ -533,6 +533,21 @@ export async function getInviteServer(code: string): Promise<string | null> {
   return preview?.server_id ?? null
 }
 
+export async function leaveServer(serverId: string, userId: string): Promise<void> {
+  requireConfigured()
+  const { data, error } = await supabase
+    .from('server_members')
+    .delete()
+    .eq('server_id', serverId)
+    .eq('user_id', userId)
+    .select('server_id')
+  if (error) throw error
+  if (!data || data.length === 0) {
+    throw new Error('Üyelik bulunamadı veya ayrılma yetkin yok.')
+  }
+  invalidateInvitePreview()
+}
+
 export async function joinServer(serverId: string, userId: string): Promise<void> {
   requireConfigured()
   const { error } = await supabase
