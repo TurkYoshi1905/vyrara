@@ -25,6 +25,12 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Kaydedilen GIF’ler artık Supabase ile senkronize: PC’de kaydedilen favori GIF mobilde de görünür (localStorage önbellek + kullanıcı bazlı RLS).',
       'Resim ve GIF indirme desteği: görsel önizlemesinden ve dosya kartlarından cihazına indirme (blob + güvenli dosya adı, mobilde yeni sekme fallback).',
       'PWA ve ikon paketi yenilendi (any/maskable boyutları, apple-touch-icon, theme-color) ve sosyal medya/YouTube görsel paketi eklendi.',
+      'Rol Stüdyosu liste taşması düzeltildi; profil kartı içeriği kadar büyür ve “Profili düzenle” en altta durur.',
+      'Profil kartında iki tarih yan yana (Discord tarzı): Katılım tarihi ve Sunucuya katılım tarihi.',
+      'Uygulama kategorisine Dil sekmesi eklendi; diller Görünüm’den buraya taşındı.',
+      'Davetle sunucuya katılınca sunucu listesi anında yenilenir ve uygulama o sunucuya yönlendirir.',
+      'Sunucudan Ayrıl: sunucu menüsüne kırmızı, ikonlu ayrılma seçeneği ve onay modalı eklendi; ayrılma sunucu listesine, üye listesine ve çevrimiçi üyeler dahil herkese anında yansır.',
+      'Yeni güncelleme notları modalı: Her sürümde bir kez, ekran ortasında ve kaydırılabilir olarak gösterilir; kapatınca tekrar çıkmaz.',
     ],
   },
   {

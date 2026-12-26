@@ -14,6 +14,7 @@ import { NotificationBell } from '@/components/app/NotificationBell'
 import { NotificationPromptModal } from '@/components/app/NotificationPromptModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { RulesConsentModal } from '@/components/app/RulesConsentModal'
+import { UpdateNotesModal } from '@/components/app/UpdateNotesModal'
 import { UserPanel } from '@/components/app/UserPanel'
 import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { SettingsModal } from '@/components/settings/SettingsModal'
@@ -1436,6 +1437,7 @@ export function DirectMessagesPage() {
       />
       <RulesConsentModal />
       <NotificationPromptModal />
+      <UpdateNotesModal />
       <FileLimitModal info={fileLimitInfo} onClose={() => setFileLimitInfo(null)} />
     </div>
   )

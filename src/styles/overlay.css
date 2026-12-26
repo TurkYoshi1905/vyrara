@@ -4413,3 +4413,108 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- v1.0.8: Sunucudan ayrıl ve güncelleme notları ---------- */
+
+.server-menu__item--danger {
+  color: var(--danger-ink);
+}
+
+.server-menu__item--danger i {
+  color: var(--danger-ink);
+}
+
+.server-menu__item--danger:hover {
+  background: rgba(255, 77, 94, 0.12);
+  color: var(--danger-ink);
+}
+
+.leave-server__target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+}
+
+.leave-server__target img,
+.leave-server__target-letter {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.leave-server__target-letter {
+  display: grid;
+  place-items: center;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.leave-server__target strong {
+  display: block;
+  font-size: 13px;
+}
+
+.leave-server__target small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.update-notes-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100vw - 24px));
+  max-height: min(82dvh, 640px);
+}
+
+.update-notes__head {
+  flex: 0 0 auto;
+}
+
+.update-notes__subtitle {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.update-notes__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px;
+  scrollbar-gutter: stable;
+}
+
+.update-notes__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.update-notes__list li::marker {
+  color: var(--accent-acid);
+}
+
+.update-notes__actions {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}

@@ -19,6 +19,8 @@ interface ChannelSidebarProps {
   canManage: boolean
   /** manage_expressions sahipleri de ayarları (yalnızca İfadeler sekmesinden) açabilir. */
   canOpenServerSettings?: boolean
+  canLeaveServer?: boolean
+  onLeaveServer?: () => void
   onChangeStatus: (status: MemberStatus) => void
   onReorderChannels?: (
     updates: Array<{ id: string; position: number; category_id: string | null }>,
@@ -39,6 +41,8 @@ export function ChannelSidebar({
   onInvite,
   canManage,
   canOpenServerSettings,
+  canLeaveServer = false,
+  onLeaveServer,
   onChangeStatus,
   onReorderChannels,
 }: ChannelSidebarProps) {
@@ -211,6 +215,20 @@ export function ChannelSidebar({
             >
               <i className="fa-solid fa-gear" aria-hidden="true" />
               <span>Sunucu Ayarları</span>
+            </button>
+          )}
+          {canLeaveServer && onLeaveServer && (
+            <button
+              className="server-menu__item server-menu__item--danger"
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false)
+                onLeaveServer()
+              }}
+            >
+              <i className="fa-solid fa-door-open" aria-hidden="true" />
+              <span>Sunucudan Ayrıl</span>
             </button>
           )}
         </div>

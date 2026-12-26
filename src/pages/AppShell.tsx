@@ -5,6 +5,8 @@ import { ChatPanel } from '@/components/app/ChatPanel'
 import { CreateChannelModal } from '@/components/app/CreateChannelModal'
 import { CreateServerModal } from '@/components/app/CreateServerModal'
 import { DeleteServerModal } from '@/components/app/DeleteServerModal'
+import { LeaveServerModal } from '@/components/app/LeaveServerModal'
+import { UpdateNotesModal } from '@/components/app/UpdateNotesModal'
 import { DmModal } from '@/components/app/DmModal'
 import { FriendsModal } from '@/components/app/FriendsModal'
 import { MemberList } from '@/components/app/MemberList'
@@ -61,6 +63,7 @@ export function AppShell() {
   const [createChannelOpen, setCreateChannelOpen] = useState(false)
   const [presetCategoryId, setPresetCategoryId] = useState<string | null>(null)
   const [deleteServerOpen, setDeleteServerOpen] = useState(false)
+  const [leaveServerOpen, setLeaveServerOpen] = useState(false)
   const [serverSettingsOpen, setServerSettingsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [friendsOpen, setFriendsOpen] = useState(false)
@@ -171,6 +174,14 @@ export function AppShell() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'channels' },
         () => {
+          void loadWorkspace(userId, true).then(setWorkspace)
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'server_members' },
+        () => {
+          // Katılım/ayrılma: sunucu listesi, üye listesi ve sayaç anında tazelenir.
           void loadWorkspace(userId, true).then(setWorkspace)
         },
       )
@@ -287,6 +298,26 @@ export function AppShell() {
     setCreateChannelOpen(true)
   }
 
+  async function handleServerLeft(serverId: string) {
+    invalidateWorkspace(user?.id ?? null)
+    const next = await loadWorkspace(user?.id ?? null, true)
+    setWorkspace(next)
+    setProfileMember(null)
+    if (next.servers.length === 0) {
+      navigate('/dm', { replace: true })
+      setToast('Sunucudan ayrıldın.')
+      return
+    }
+    const serverIdNext = next.servers.find((server) => server.id !== serverId)?.id ?? null
+    const channels = next.channels.filter((channel) => channel.server_id === serverIdNext)
+    setActiveServerId(serverIdNext)
+    setActiveChannelId(
+      channels.find((channel) => channel.kind === 'text')?.id ?? channels[0]?.id ?? null,
+    )
+    if (user && serverIdNext) localStorage.setItem(serverKey(user.id), serverIdNext)
+    setToast('Sunucudan ayrıldın.')
+  }
+
   async function handleServerDeleted(serverId: string) {
     invalidateWorkspace(user?.id ?? null)
     const next = await loadWorkspace(user?.id ?? null, true)
@@ -398,6 +429,8 @@ export function AppShell() {
       onInvite={() => void handleInvite()}
       canManage={canManage}
       canOpenServerSettings={canManage || canManageExpressions}
+      canLeaveServer={Boolean(activeServer && user && activeServer.owner_id !== user.id)}
+      onLeaveServer={() => setLeaveServerOpen(true)}
       onChangeStatus={(status) => void handleStatusChange(status)}
       onReorderChannels={(updates) => void handleReorderChannels(updates)}
     />
@@ -552,6 +585,14 @@ export function AppShell() {
         server={activeServer}
         onDeleted={(id) => void handleServerDeleted(id)}
       />
+      <LeaveServerModal
+        open={leaveServerOpen}
+        onClose={() => setLeaveServerOpen(false)}
+        server={activeServer}
+        userId={user?.id ?? null}
+        onLeft={(id) => void handleServerLeft(id)}
+      />
+      <UpdateNotesModal />
       <UserProfileModal
         open={profileMember !== null}
         onClose={() => setProfileMember(null)}
