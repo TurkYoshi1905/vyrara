@@ -1,3 +1,4 @@
+import { loadEffectivePresence } from '@/lib/presence'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type { CustomRole, ServerMemberRole } from '@/types/server-settings'
 import type {
@@ -139,6 +140,26 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
       return emptyWorkspace()
     }
     members = (profileData ?? []) as WorkspaceMember[]
+    // Görüntülenen durum canlı oturumlardan hesaplanır; bayat profiles.status
+    // çevrimiçi sayılmaz (oturumu olmayan kullanıcı çevrimdışı görünür).
+    try {
+      const presence = await loadEffectivePresence(members.map((member) => member.id))
+      members = members.map((member) => {
+        const effective = presence.get(member.id)
+        return effective
+          ? {
+              ...member,
+              status: effective.status,
+              last_device: effective.last_device ?? member.last_device,
+              last_seen_at: effective.last_seen_at ?? member.last_seen_at,
+            }
+          : { ...member, status: 'invisible' as const }
+      })
+    } catch (cause) {
+      // Fail-closed: presence okunamazsa kimse bayat profiles.status ile çevrimiçi görünmez.
+      console.error('[Vyrara] Presence durumu okunamadı:', cause)
+      members = members.map((member) => ({ ...member, status: 'invisible' as const }))
+    }
   }
   const roles = ((customRolesResult.data ?? []) as CustomRole[]).filter((role) =>
     allowed.has(role.server_id),

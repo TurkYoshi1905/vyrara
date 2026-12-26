@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChannelSidebar } from '@/components/app/ChannelSidebar'
 import { ChatPanel } from '@/components/app/ChatPanel'
@@ -24,6 +24,7 @@ import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPrese
 import { errorMessage } from '@/lib/error-message'
 import { collectUserPermissions, hasServerPermission, reorderChannels } from '@/lib/server-settings'
 import { createInvite } from '@/lib/social'
+import { loadEffectivePresence } from '@/lib/presence'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
 import type { FriendView } from '@/lib/social'
@@ -55,6 +56,10 @@ export function AppShell() {
     memberRoles: [],
     myRoles: {},
   })
+  const workspaceMembersRef = useRef<Workspace['members']>([])
+  useEffect(() => {
+    workspaceMembersRef.current = workspace.members
+  }, [workspace.members])
   const [activeServerId, setActiveServerId] = useState<string | null>(null)
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null)
   const [drawer, setDrawer] = useState<Drawer>(null)
@@ -199,15 +204,14 @@ export function AppShell() {
             bio?: string | null
           }
           if (!updated?.id) return
+          // profiles.status artık yalnızca MANUEL tercihtir; ham değeri listeye yazmak
+          // bayat "çevrimiçi/dnd" hayaletleri geri getirir. Durum canlı oturumdan yeniden hesaplanır.
           setWorkspace((current) => ({
             ...current,
             members: current.members.map((member) =>
               member.id === updated.id
                 ? {
                     ...member,
-                    status: updated.status ?? member.status,
-                    last_device:
-                      updated.last_device !== undefined ? updated.last_device : member.last_device,
                     display_name: updated.display_name ?? member.display_name,
                     avatar_url:
                       updated.avatar_url !== undefined ? updated.avatar_url : member.avatar_url,
@@ -218,6 +222,25 @@ export function AppShell() {
                 : member,
             ),
           }))
+          void loadEffectivePresence([updated.id])
+            .then((presence) => {
+              const effective = presence.get(updated.id!)
+              if (!effective) return
+              setWorkspace((current) => ({
+                ...current,
+                members: current.members.map((member) =>
+                  member.id === updated.id
+                    ? {
+                        ...member,
+                        status: effective.status,
+                        last_device: effective.last_device ?? member.last_device,
+                        last_seen_at: effective.last_seen_at ?? member.last_seen_at,
+                      }
+                    : member,
+                ),
+              }))
+            })
+            .catch(() => undefined)
           if (updated.id === userId) {
             void refreshProfile()
           }
@@ -229,6 +252,72 @@ export function AppShell() {
       void supabase.removeChannel(channel)
     }
   }, [user?.id, configured, refreshProfile])
+
+  // Canlı presence: oturum değişikliklerinde ve periyodik olarak (süre dolumlarını
+  // yakalamak için) yalnızca durum alanlarını tazele; tam workspace yenileme yapma.
+  useEffect(() => {
+    const userId = user?.id
+    if (!userId || !configured) return
+
+    let debounceTimer: number | null = null
+    let active = true
+
+    async function refreshPresence() {
+      if (!active) return
+      const ids = workspaceMembersRef.current.map((member) => member.id)
+      if (ids.length === 0) return
+      try {
+        const presence = await loadEffectivePresence(ids)
+        if (!active) return
+        setWorkspace((current) => ({
+          ...current,
+          members: current.members.map((member) => {
+            const effective = presence.get(member.id)
+            return effective
+              ? {
+                  ...member,
+                  status: effective.status,
+                  last_device: effective.last_device ?? member.last_device,
+                  last_seen_at: effective.last_seen_at ?? member.last_seen_at,
+                }
+              : member
+          }),
+        }))
+      } catch {
+        // Bir sonraki tazeleme deneyecek.
+      }
+    }
+
+    const channel = supabase
+      .channel(`vyrara-presence:${userId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'presence_sessions' },
+        () => {
+          if (debounceTimer !== null) window.clearTimeout(debounceTimer)
+          debounceTimer = window.setTimeout(() => void refreshPresence(), 1000)
+        },
+      )
+      .subscribe()
+
+    const interval = window.setInterval(() => void refreshPresence(), 30_000)
+
+    // Sekme uyuyup uyanınca süre dolumları interval'a kalmadan anında yakalanır.
+    const handleVisible = () => {
+      if (document.visibilityState === 'visible') void refreshPresence()
+    }
+    document.addEventListener('visibilitychange', handleVisible)
+    window.addEventListener('focus', handleVisible)
+
+    return () => {
+      active = false
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer)
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisible)
+      window.removeEventListener('focus', handleVisible)
+      void supabase.removeChannel(channel)
+    }
+  }, [user?.id, configured])
 
   const activeServer = workspace.servers.find((server) => server.id === activeServerId) ?? null
   // Sağ üye paneli ve sayaç yalnızca aktif sunucunun üyelerinden türetilir.

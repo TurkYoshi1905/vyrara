@@ -1,3 +1,4 @@
+import { loadEffectivePresence } from '@/lib/presence'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type {
   AuditLogCategory,
@@ -62,7 +63,7 @@ export async function loadServerMembers(serverId: string): Promise<ServerMemberV
     .eq('server_id', serverId)
 
   if (error) throw error
-  return (
+  const members = (
     (data ?? []) as unknown as Array<{
       user_id: string
       role: ServerMemberView['role']
@@ -81,6 +82,16 @@ export async function loadServerMembers(serverId: string): Promise<ServerMemberV
     avatar_url: row.profiles?.avatar_url ?? null,
     status: row.profiles?.status ?? 'online',
   }))
+  // Rozetler bayat profiles.status'tan değil canlı oturumlardan hesaplanır (fail-closed).
+  try {
+    const presence = await loadEffectivePresence(members.map((member) => member.user_id))
+    return members.map((member) => ({
+      ...member,
+      status: presence.get(member.user_id)?.status ?? 'invisible',
+    }))
+  } catch {
+    return members.map((member) => ({ ...member, status: 'invisible' as const }))
+  }
 }
 
 export async function updateServer(

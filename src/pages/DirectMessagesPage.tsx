@@ -69,6 +69,7 @@ import {
 } from '@/lib/reactions'
 import { applyReactionToggle, groupReactions } from '@/types/custom-emoji'
 import type { ReactionsByMessage } from '@/types/custom-emoji'
+import { loadEffectivePresence } from '@/lib/presence'
 import { supabase } from '@/lib/supabase'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
@@ -103,6 +104,7 @@ export function DirectMessagesPage() {
   const [busy, setBusy] = useState(false)
 
   const [active, setActive] = useState<FriendView | null>(null)
+  const [ownStatus, setOwnStatus] = useState<MemberStatus | null>(null)
   const [dmId, setDmId] = useState<string | null>(null)
   const [messages, setMessages] = useState<DmMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -229,14 +231,13 @@ export function DirectMessagesPage() {
             avatar_url?: string | null
           }
           if (!updated?.id) return
+          // Durum (status/last_device) profiles'tan ham alınmaz; canlı oturumdan hesaplanır
+          // (bayat manuel değer çevrimdışı kullanıcıyı çevrimiçi/dnd gösterirdi).
           const patchList = (list: FriendView[]) =>
             list.map((item) =>
               item.id === updated.id
                 ? {
                     ...item,
-                    status: updated.status ?? item.status,
-                    last_device:
-                      updated.last_device !== undefined ? updated.last_device : item.last_device,
                     display_name: updated.display_name ?? item.display_name,
                     avatar_url:
                       updated.avatar_url !== undefined ? updated.avatar_url : item.avatar_url,
@@ -249,15 +250,39 @@ export function DirectMessagesPage() {
             curr && curr.id === updated.id
               ? {
                   ...curr,
-                  status: updated.status ?? curr.status,
-                  last_device:
-                    updated.last_device !== undefined ? updated.last_device : curr.last_device,
                   display_name: updated.display_name ?? curr.display_name,
                   avatar_url:
                     updated.avatar_url !== undefined ? updated.avatar_url : curr.avatar_url,
                 }
               : curr,
           )
+          void loadEffectivePresence([updated.id])
+            .then((presence) => {
+              const effective = presence.get(updated.id!)
+              if (!effective) return
+              const patchStatus = (list: FriendView[]) =>
+                list.map((item) =>
+                  item.id === updated.id
+                    ? {
+                        ...item,
+                        status: effective.status,
+                        last_device: effective.last_device ?? item.last_device,
+                      }
+                    : item,
+                )
+              setFriends(patchStatus)
+              setDmPeers(patchStatus)
+              setActive((curr) =>
+                curr && curr.id === updated.id
+                  ? {
+                      ...curr,
+                      status: effective.status,
+                      last_device: effective.last_device ?? curr.last_device,
+                    }
+                  : curr,
+              )
+            })
+            .catch(() => undefined)
           if (updated.id === user.id) {
             void refreshProfile()
           }
@@ -269,6 +294,37 @@ export function DirectMessagesPage() {
       void supabase.removeChannel(channel)
     }
   }, [user, refresh, refreshProfile])
+
+  // Canlı presence: arkadaş/DM durumları oturum değişikliklerinde ve süre dolumlarında tazelenir.
+  useEffect(() => {
+    if (!user) return
+    let debounceTimer: number | null = null
+    const schedule = () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer)
+      debounceTimer = window.setTimeout(() => void refresh().catch(() => undefined), 1000)
+    }
+    const channel = supabase
+      .channel(`vyrara-dm-presence:${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'presence_sessions' },
+        schedule,
+      )
+      .subscribe()
+    const interval = window.setInterval(schedule, 30_000)
+    const handleVisible = () => {
+      if (document.visibilityState === 'visible') schedule()
+    }
+    document.addEventListener('visibilitychange', handleVisible)
+    window.addEventListener('focus', handleVisible)
+    return () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer)
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisible)
+      window.removeEventListener('focus', handleVisible)
+      void supabase.removeChannel(channel)
+    }
+  }, [user, refresh])
 
   useEffect(() => {
     if (!user) return
@@ -450,7 +506,7 @@ export function DirectMessagesPage() {
       created_at: message.created_at,
       authorName: own ? (profile?.display_name ?? t('dm.you')) : (active?.display_name ?? 'Üye'),
       authorAvatar: own ? (profile?.avatar_url ?? null) : (active?.avatar_url ?? null),
-      authorStatus: own ? (profile?.status ?? 'online') : (active?.status ?? 'online'),
+      authorStatus: own ? (ownStatus ?? profile?.status ?? 'online') : (active?.status ?? 'online'),
     })
   }
 
@@ -539,9 +595,13 @@ export function DirectMessagesPage() {
       friend.username.includes(query.toLowerCase()),
   )
 
-  const handleAutoStatus = useCallback(() => {
-    void refreshProfile()
-  }, [refreshProfile])
+  const handleAutoStatus = useCallback(
+    (status: MemberStatus) => {
+      setOwnStatus(status)
+      void refreshProfile()
+    },
+    [refreshProfile],
+  )
 
   const railProps = {
     servers,
@@ -999,7 +1059,7 @@ export function DirectMessagesPage() {
                 const previous = messages[index - 1]
                 const grouped = previous?.author_id === message.author_id
                 const own = message.author_id === user?.id
-                const authorStatus = own ? (profile?.status ?? 'online') : active.status
+                const authorStatus = own ? (ownStatus ?? profile?.status ?? 'online') : active.status
                 const isEditing = editingId === message.id
                 const isMentioned = Boolean(
                   profile?.username &&

@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { supabase } from '@/lib/supabase'
+import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from '@/lib/supabase'
 import type { DeviceKind } from '@/types/profile'
 import type { MemberStatus } from '@/types/workspace'
 
 const MANUAL_STATUS_KEY = 'vyrara.manual_status'
+const SESSION_KEY = 'vyrara.presence-session'
 const IDLE_TIMEOUT_MS = 3 * 60 * 1000
 const HIDDEN_DELAY_MS = 15 * 1000
-const HEARTBEAT_MS = 45 * 1000
+const HEARTBEAT_MS = 30 * 1000
+const SESSION_TTL_MS = 120 * 1000
 
 /** Kullanıcının mevcut cihaz türünü (mobil / masaüstü) güvenilir biçimde tespit eder. */
 export function detectDeviceKind(): DeviceKind {
@@ -21,7 +23,7 @@ export function detectDeviceKind(): DeviceKind {
   return isMobileUa || (isCoarsePointer && isNarrow) ? 'mobile' : 'desktop'
 }
 
-/** Kullanıcı elle Rahatsız Etme veya Görünmez seçtiyse otomatik durum bunu ezmez. */
+/** Kullanıcı elle Rahatsız Etme veya Görünmez seçtiyse yerel ipucu (asıl kaynak profiles.status). */
 export function setManualStatusPreference(status: MemberStatus): void {
   try {
     if (status === 'dnd' || status === 'invisible') {
@@ -34,31 +36,40 @@ export function setManualStatusPreference(status: MemberStatus): void {
   }
 }
 
-function getManualLock(): MemberStatus | null {
+function getSessionId(): string {
   try {
-    const val = localStorage.getItem(MANUAL_STATUS_KEY)
-    if (val === 'dnd' || val === 'invisible') return val
+    const existing = sessionStorage.getItem(SESSION_KEY)
+    if (existing) return existing
+    const created =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    sessionStorage.setItem(SESSION_KEY, created)
+    return created
   } catch {
-    // yoksay
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`
   }
-  return null
 }
 
 /**
- * Cihaz türünü (desktop/mobile) algılar; aktifken 'online', arka planda veya hareketsizken 'idle',
- * ağ kesilirse/sekme kapanırsa 'invisible' olarak durumu ve heartbeat zamanını günceller.
+ * Oturum bazlı presence heartbeat'i.
+ * Her sekme/cihaz kendi presence_sessions satırını 30 sn'de bir yeniler (TTL 120 sn).
+ * Sekme kapanırsa satır silinmeye çalışılır; başarısız olsa bile süre dolunca
+ * kullanıcı karşı taraf için çevrimdışı görünür — bayat "çevrimiçi" kalmaz.
+ * Manuel durum (online/dnd/invisible) profiles.status'ta hesap düzeyinde tutulur;
+ * bu hook profiles.status'a otomatik durum YAZMAZ.
  */
 export function useAutoPresence(
   userId: string | null | undefined,
   currentStatus: MemberStatus | undefined,
   onStatusApplied?: (status: MemberStatus, device: DeviceKind) => void,
 ) {
-  const lastSentRef = useRef<MemberStatus | null>(currentStatus ?? null)
-  const lastDeviceRef = useRef<DeviceKind | null>(null)
+  const manualRef = useRef<MemberStatus | null>(currentStatus ?? null)
+  const activityRef = useRef<'online' | 'idle'>('online')
   const accessTokenRef = useRef<string | null>(null)
 
   useEffect(() => {
-    lastSentRef.current = currentStatus ?? null
+    manualRef.current = currentStatus ?? null
   }, [currentStatus])
 
   useEffect(() => {
@@ -68,39 +79,59 @@ export function useAutoPresence(
     let idleTimer: number | null = null
     let hiddenTimer: number | null = null
     let heartbeatTimer: number | null = null
+    const sessionId = getSessionId()
 
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      accessTokenRef.current = session?.access_token ?? null
+    })
     void supabase.auth.getSession().then(({ data }) => {
       if (active) accessTokenRef.current = data.session?.access_token ?? null
     })
 
-    const applyStatus = async (next: MemberStatus, force = false) => {
-      if (!active) return
-      const device = detectDeviceKind()
-      const locked = getManualLock()
-      const targetStatus = locked ?? next
-
-      if (!force && lastSentRef.current === targetStatus && lastDeviceRef.current === device) {
-        return
+    async function heartbeat(): Promise<void> {
+      if (!active || navigator.onLine === false) return
+      const now = Date.now()
+      const { error } = await supabase.from('presence_sessions').upsert(
+        {
+          user_id: userId,
+          session_id: sessionId,
+          activity: activityRef.current,
+          last_device: detectDeviceKind(),
+          last_seen_at: new Date(now).toISOString(),
+          expires_at: new Date(now + SESSION_TTL_MS).toISOString(),
+        },
+        { onConflict: 'user_id,session_id' },
+      )
+      if (error) {
+        // Ağ hatası: bir sonraki heartbeat deneyecek; süre dolarsa karşı taraf çevrimdışı görür.
+        console.error('[Vyrara] Presence heartbeat başarısız:', error.message)
       }
-      lastSentRef.current = targetStatus
-      lastDeviceRef.current = device
-      onStatusApplied?.(targetStatus, device)
+    }
 
-      await supabase
-        .from('profiles')
-        .update({
-          status: targetStatus,
-          last_device: device,
-          last_seen_at: new Date().toISOString(),
-        })
-        .eq('id', userId)
+    function notifyLocal() {
+      const manual = manualRef.current
+      const display: MemberStatus =
+        manual === 'dnd' || manual === 'invisible'
+          ? manual
+          : activityRef.current === 'idle'
+            ? 'idle'
+            : 'online'
+      onStatusApplied?.(display, detectDeviceKind())
+    }
+
+    function setActivity(next: 'online' | 'idle', flush = false) {
+      const changed = activityRef.current !== next
+      if (!changed && !flush) return
+      activityRef.current = next
+      // Aktivite değişiminde DB'ye anında yaz; yoksa karşı taraf 30 sn'ye kadar eski
+      // (idle) durumu görür. Değişim yoksa yalnızca flush istendiyse heartbeat atılır.
+      if (changed) notifyLocal()
+      if (changed || flush) void heartbeat()
     }
 
     const resetIdleTimer = () => {
       if (idleTimer !== null) window.clearTimeout(idleTimer)
-      idleTimer = window.setTimeout(() => {
-        void applyStatus('idle')
-      }, IDLE_TIMEOUT_MS)
+      idleTimer = window.setTimeout(() => setActivity('idle', true), IDLE_TIMEOUT_MS)
     }
 
     const markActive = () => {
@@ -109,82 +140,61 @@ export function useAutoPresence(
         hiddenTimer = null
       }
       resetIdleTimer()
-      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
-        void applyStatus('online')
-      }
+      if (document.visibilityState === 'visible') setActivity('online')
     }
 
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
         if (hiddenTimer !== null) window.clearTimeout(hiddenTimer)
-        hiddenTimer = window.setTimeout(() => {
-          void applyStatus('idle')
-        }, HIDDEN_DELAY_MS)
+        hiddenTimer = window.setTimeout(() => setActivity('idle', true), HIDDEN_DELAY_MS)
       } else {
         markActive()
+        void heartbeat()
       }
-    }
-
-    const handleOffline = () => {
-      void applyStatus('invisible')
     }
 
     const handleOnline = () => {
-      markActive()
+      if (document.visibilityState === 'visible') setActivity('online')
+      void heartbeat()
     }
 
     const handleResize = () => {
-      const device = detectDeviceKind()
-      if (device !== lastDeviceRef.current) {
-        void applyStatus(lastSentRef.current ?? 'online', true)
-      }
+      void heartbeat()
     }
 
     const handlePageHide = () => {
-      if (getManualLock()) return
       const token = accessTokenRef.current
       if (!token) return
-      const supabaseUrl =
-        import.meta.env.VITE_SUPABASE_URL || 'https://ygwhifbmkdrautvvdqvg.supabase.co'
-      const anonKey =
-        import.meta.env.VITE_SUPABASE_ANON_KEY ||
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlnd2hpZmJta2RyYXV0dnZkcXZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NTY4OTksImV4cCI6MjExMTQzMjg5OX0.6KJlBqy18XGZndW7v8d9eaQZHuAVnBWiachaY1BFmUc'
-
+      const supabaseUrl = SUPABASE_URL
+      const anonKey = SUPABASE_ANON_KEY
       try {
-        void fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
-          method: 'PATCH',
-          keepalive: true,
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: anonKey,
-            Authorization: `Bearer ${token}`,
-            Prefer: 'return=minimal',
+        void fetch(
+          `${supabaseUrl}/rest/v1/presence_sessions?user_id=eq.${encodeURIComponent(userId!)}&session_id=eq.${encodeURIComponent(sessionId)}`,
+          {
+            method: 'DELETE',
+            keepalive: true,
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${token}`,
+              Prefer: 'return=minimal',
+            },
           },
-          body: JSON.stringify({
-            status: 'invisible',
-            last_device: detectDeviceKind(),
-            last_seen_at: new Date().toISOString(),
-          }),
-        })
+        )
       } catch {
-        // Kapanış anında ağ hatası yoksayılır.
+        // Kapanış anında ağ hatası yoksayılır; oturum süresi dolunca düşer.
       }
     }
 
-    void applyStatus('online', true)
+    void heartbeat()
     resetIdleTimer()
-
     heartbeatTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
-        void applyStatus(lastSentRef.current ?? 'online', true)
-      }
+      void heartbeat()
     }, HEARTBEAT_MS)
 
     window.addEventListener('pointerdown', markActive, { passive: true })
     window.addEventListener('keydown', markActive, { passive: true })
     window.addEventListener('focus', markActive)
     window.addEventListener('online', handleOnline)
-    window.addEventListener('offline', handleOffline)
     window.addEventListener('resize', handleResize, { passive: true })
     document.addEventListener('visibilitychange', handleVisibility)
     window.addEventListener('pagehide', handlePageHide)
@@ -198,10 +208,15 @@ export function useAutoPresence(
       window.removeEventListener('keydown', markActive)
       window.removeEventListener('focus', markActive)
       window.removeEventListener('online', handleOnline)
-      window.removeEventListener('offline', handleOffline)
       window.removeEventListener('resize', handleResize)
       document.removeEventListener('visibilitychange', handleVisibility)
       window.removeEventListener('pagehide', handlePageHide)
+      authSub.subscription.unsubscribe()
+      void supabase
+        .from('presence_sessions')
+        .delete()
+        .eq('user_id', userId)
+        .eq('session_id', sessionId)
     }
   }, [userId, onStatusApplied])
 }

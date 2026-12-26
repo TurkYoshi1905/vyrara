@@ -9,6 +9,18 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '1.0.9',
+    date: '2026-12-26',
+    phase: 'release',
+    title: 'Çevrimiçi Durumu Düzeltmesi: Hayalet Çevrimiçi/Rahatsız Etme Giderildi',
+    notes: [
+      'Çevrimiçi durumu artık her sekme/cihazın canlı oturumuyla (30 saniyede bir yenilenen) belirleniyor: sekme kapatılınca, uygulama arka planda kalınca veya cihaz uyuyunca kullanıcı en geç ~2 dakika içinde karşı tarafta çevrimdışı görünür.',
+      'Eskiden cihaz kapanınca donup kalan bayat durumlar düzeltildi: artık kimse, uygulaması kapalıyken "Çevrimiçi" veya "Rahatsız Etme" olarak görünmez.',
+      'Durum; üye listesi, arkadaşlar, DM listesi, arkadaşlık istekleri ve davet sayfasındaki çevrimiçi sayacında tutarlı ve canlı güncellenir.',
+      'Davet sayfasındaki çevrimiçi üye sayısı da artık canlı oturumlardan hesaplanır.',
+    ],
+  },
+  {
     version: '1.0.8',
     date: '2026-12-26',
     phase: 'release',

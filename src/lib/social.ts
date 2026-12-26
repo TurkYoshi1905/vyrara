@@ -1,3 +1,4 @@
+import { loadEffectivePresence } from '@/lib/presence'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type { MemberStatus } from '@/types/workspace'
 
@@ -90,6 +91,41 @@ function requireConfigured() {
   if (!isSupabaseConfigured) throw new Error('Bu işlem için Supabase bağlantısı gerekli.')
 }
 
+/** profiles.status (manuel) yerine canlı oturumlara göre hesaplanan durumu yazar. */
+async function withEffectivePresence(friends: FriendView[]): Promise<FriendView[]> {
+  if (friends.length === 0) return friends
+  try {
+    const presence = await loadEffectivePresence(friends.map((friend) => friend.id))
+    return friends.map((friend) => {
+      const effective = presence.get(friend.id)
+      // Fail-closed: canlı oturumu bilinmeyen kullanıcı bayat durumla çevrimiçi görünmez.
+      return effective
+        ? {
+            ...friend,
+            status: effective.status,
+            last_device: effective.last_device ?? friend.last_device,
+          }
+        : { ...friend, status: 'invisible' as const }
+    })
+  } catch {
+    return friends.map((friend) => ({ ...friend, status: 'invisible' as const }))
+  }
+}
+
+/** Arkadaşlık isteklerindeki üye rozetini de canlı presence ile hesaplar. */
+async function withRequestPresence(requests: RequestView[]): Promise<RequestView[]> {
+  if (requests.length === 0) return requests
+  try {
+    const presence = await loadEffectivePresence(requests.map((request) => request.user_id))
+    return requests.map((request) => ({
+      ...request,
+      memberStatus: presence.get(request.user_id)?.status ?? 'invisible',
+    }))
+  } catch {
+    return requests.map((request) => ({ ...request, memberStatus: 'invisible' as const }))
+  }
+}
+
 function orderedPair(a: string, b: string): [string, string] {
   return a < b ? [a, b] : [b, a]
 }
@@ -117,11 +153,12 @@ export async function loadFriends(userId: string): Promise<FriendView[]> {
   if (error) throw error
 
   const rows = (data ?? []) as FriendLinkRow[]
-  return rows.flatMap((link) => {
+  const friends = rows.flatMap((link) => {
     const profile = firstOf(link.user_a === userId ? link.profile_b : link.profile_a)
     const friend = toFriendView(profile)
     return friend ? [friend] : []
   })
+  return withEffectivePresence(friends)
 }
 
 /** İstek sahibi profili de aynı istekte gelir; DM paneli için gereken alanlarla sınırlı. */
@@ -140,7 +177,7 @@ export async function loadRequests(userId: string): Promise<RequestView[]> {
   if (error) throw error
 
   const rows = (data ?? []) as FriendRequestRow[]
-  return rows.map((row) => {
+  const requests = rows.map((row) => {
     const requester = firstOf(row.requester)
     return {
       id: row.id,
@@ -153,6 +190,7 @@ export async function loadRequests(userId: string): Promise<RequestView[]> {
       created_at: row.created_at,
     }
   })
+  return withRequestPresence(requests)
 }
 
 /** Kullanıcının gönderdiği bekleyen arkadaşlık isteklerini yükler. */
@@ -178,7 +216,7 @@ export async function loadOutgoingRequests(userId: string): Promise<RequestView[
     addressee: ProfileProjection | ProfileProjection[] | null
   }
 
-  return ((data ?? []) as OutgoingRow[]).map((row) => {
+  const requests = ((data ?? []) as OutgoingRow[]).map((row) => {
     const addressee = firstOf(row.addressee)
     return {
       id: row.id,
@@ -191,6 +229,7 @@ export async function loadOutgoingRequests(userId: string): Promise<RequestView[
       created_at: row.created_at,
     }
   })
+  return withRequestPresence(requests)
 }
 
 export async function cancelFriendRequest(requestId: string, userId: string): Promise<void> {
@@ -235,11 +274,12 @@ export async function loadDmConversations(userId: string): Promise<FriendView[]>
   if (error) throw error
 
   const rows = (data ?? []) as FriendLinkRow[]
-  return rows.flatMap((link) => {
+  const peers = rows.flatMap((link) => {
     const profile = firstOf(link.user_a === userId ? link.profile_b : link.profile_a)
     const peer = toFriendView(profile)
     return peer ? [peer] : []
   })
+  return withEffectivePresence(peers)
 }
 
 /** DM sohbetini ve içindeki mesajları kalıcı olarak siler. */

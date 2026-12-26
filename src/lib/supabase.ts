@@ -14,6 +14,10 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || FALLBACK_ANON_KEY
 
 export const isSupabaseConfigured = true
 
+/** pagehide gibi senkron kapanış istekleri için (keepalive fetch). */
+export const SUPABASE_URL = url
+export const SUPABASE_ANON_KEY = anonKey
+
 export const supabase = createClient(url, anonKey, {
   auth: {
     persistSession: true,
