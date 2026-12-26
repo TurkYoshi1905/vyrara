@@ -4,7 +4,8 @@ import type { LightboxMediaMeta } from '@/components/app/ImageLightbox'
 import { TwemojiText } from '@/components/ui/Twemoji'
 import { useAuth } from '@/context/auth-context'
 import { useFavoriteGifs } from '@/lib/favorite-gifs'
-import { extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
+import { extractInviteCodes, extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
+import { ServerInviteCard } from '@/components/app/ServerInviteCard'
 import type { LinkPreviewData } from '@/lib/links'
 import { CustomEmojiGlyph } from '@/components/app/MessageReactions'
 import type { CustomEmoji } from '@/types/custom-emoji'
@@ -158,11 +159,15 @@ export function MessageContent({
   mediaMeta,
   onMentionClick,
   customEmojiByName,
+  onServerJoined,
+  onGoToServer,
 }: {
   content: string
   mediaMeta?: LightboxMediaMeta
   onMentionClick?: (username: string) => void
   customEmojiByName?: Map<string, CustomEmoji>
+  onServerJoined?: (serverId: string) => void
+  onGoToServer?: (serverId: string) => void
 }) {
   const { user } = useAuth()
   const { isFavorite, toggle } = useFavoriteGifs(user?.id)
@@ -172,6 +177,7 @@ export function MessageContent({
   const fileMatch = trimmed.match(FILE_TOKEN_REGEX)
   const segments = useMemo(() => splitMessageLinks(content), [content])
   const urls = useMemo(() => extractUniqueUrls(content), [content])
+  const inviteCodes = useMemo(() => extractInviteCodes(content), [content])
 
   if (fileMatch) {
     const [, fileName, fileSize, fileUrl] = fileMatch
@@ -281,6 +287,15 @@ export function MessageContent({
 
       {linkPreviewUrls.map((url) => (
         <LinkPreviewCard key={url} url={url} />
+      ))}
+
+      {inviteCodes.map((code) => (
+        <ServerInviteCard
+          key={code}
+          code={code}
+          onJoined={onServerJoined}
+          onGoToServer={onGoToServer}
+        />
       ))}
 
       <ImageLightbox src={lightboxSrc} meta={mediaMeta} onClose={() => setLightboxSrc(null)} />

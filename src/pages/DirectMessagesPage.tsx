@@ -1138,6 +1138,9 @@ export function DirectMessagesPage() {
                                   : undefined
                                 : () => setProfileTarget(active),
                             }}
+                            onGoToServer={(serverId) =>
+                              navigate(`/app?server=${encodeURIComponent(serverId)}`)
+                            }
                           />
                           <ReactionPills
                             groups={dmReactions[message.id] ?? []}

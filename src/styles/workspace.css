@@ -2329,12 +2329,18 @@
     max-height: calc(100dvh - 150px);
   }
 
-  .gif-picker,
-  .emoji-picker {
+  .gif-picker {
     left: 6px;
     right: 6px;
     width: auto;
     max-width: none;
+  }
+
+  .emoji-picker {
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+    width: min(360px, calc(100vw - 16px));
   }
 
   .composer {
@@ -3071,18 +3077,23 @@
 .emoji-picker {
   position: absolute;
   bottom: calc(100% + 10px);
-  left: 12px;
+  left: 50%;
+  translate: -50% 0;
   z-index: 35;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
-  width: min(350px, calc(100vw - 32px));
-  height: min(370px, 56dvh);
+  width: min(360px, calc(100vw - 24px));
+  height: min(380px, 56dvh);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
   overflow: hidden;
   animation: menu-in 150ms var(--ease) both;
+}
+
+.emoji-picker--anchored {
+  translate: none;
 }
 
 .emoji-picker__search-row {
@@ -3118,7 +3129,7 @@
 
 .emoji-picker__tabs {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 2px;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border);
@@ -3156,7 +3167,8 @@
 .emoji-picker__body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px;
+  scrollbar-gutter: stable;
+  padding: 10px;
 }
 
 .emoji-picker__empty {
@@ -3169,13 +3181,18 @@
 
 .emoji-picker__grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-content: center;
+  justify-items: center;
   gap: 3px;
+  width: 100%;
 }
 
 .emoji-picker__item {
   display: grid;
   place-items: center;
+  width: 100%;
+  max-width: 40px;
   min-width: 0;
   height: 40px;
   padding: 0;
@@ -4292,7 +4309,7 @@
   }
 
   .emoji-picker {
-    left: 8px;
+    left: 50%;
   }
 
   .mobile-nav button {
@@ -4510,4 +4527,155 @@
   .emoji-tooltip {
     max-width: min(260px, calc(100vw - 24px));
   }
+}
+
+/* ---------- v0.1.7: Sohbet içi davet kartı ---------- */
+
+.server-invite-card {
+  width: min(360px, 100%);
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.server-invite-card.is-loading {
+  min-height: 190px;
+}
+
+.server-invite-card.is-invalid {
+  padding: 16px;
+}
+
+.server-invite-card__invalid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.server-invite-card__banner {
+  height: 44px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.server-invite-card__banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.server-invite-card__body {
+  padding: 0 16px 12px;
+}
+
+.server-invite-card__icon-wrap {
+  margin-top: -28px;
+}
+
+.server-invite-card__icon {
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-base);
+  object-fit: cover;
+  display: block;
+}
+
+.server-invite-card__icon--letter {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.server-invite-card__name {
+  margin: 10px 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.server-invite-card__stats {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.server-invite-card__stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.server-invite-card__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex: none;
+}
+
+.server-invite-card__dot.is-online {
+  background: var(--status-online);
+}
+
+.server-invite-card__created {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.server-invite-card__error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--danger-ink);
+}
+
+.server-invite-card__action {
+  display: flex;
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 0;
+}
+
+.server-invite-card__lines {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0 4px;
+}
+
+.server-invite-card__line {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+}
+
+.server-invite-card__line--title {
+  width: 60%;
+  height: 18px;
+}
+
+.server-invite-card__line--short {
+  width: 40%;
+}
+
+.server-invite-card__skeleton {
+  background: var(--bg-elevated);
+}
+
+.server-invite-card .server-invite-card__button {
+  height: 38px;
+  margin: 10px 12px 12px;
+  border-radius: var(--radius-sm);
 }

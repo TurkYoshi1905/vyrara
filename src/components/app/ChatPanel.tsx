@@ -67,6 +67,8 @@ interface ChatPanelProps {
   onOpenChannels: () => void
   onOpenProfile?: (member: WorkspaceMember) => void
   onNavigateServerChannel?: (serverId: string, channelId: string) => void
+  onServerJoined?: (serverId: string) => void
+  onGoToServer?: (serverId: string) => void
   members: WorkspaceMember[]
   currentUserId: string | null
   currentUsername?: string | null
@@ -81,6 +83,8 @@ export function ChatPanel({
   onOpenChannels,
   onOpenProfile,
   onNavigateServerChannel,
+  onServerJoined,
+  onGoToServer,
   members,
   currentUserId,
   currentUsername,
@@ -679,6 +683,8 @@ export function ChatPanel({
                               if (found && onOpenProfile) onOpenProfile(found)
                             }}
                             customEmojiByName={customEmojiByName}
+                            onServerJoined={onServerJoined}
+                            onGoToServer={onGoToServer}
                           />
                           <ReactionPills
                             groups={reactionsByMessage[message.id] ?? []}
