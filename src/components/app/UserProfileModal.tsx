@@ -72,7 +72,8 @@ export function UserProfileModal({
   if (!member) return null
   const isSelf = member.id === user?.id
   const status = STATUS_OPTIONS.find((option) => option.value === member.status)
-  const joinedAt = formatJoinDate(joinedAtProp ?? member.created_at)
+  const profileJoinedAt = formatJoinDate(member.created_at)
+  const serverJoinedAt = formatJoinDate(joinedAtProp ?? undefined)
 
   async function handleAddFriend() {
     if (!user || !member || busy || isFriend || requestSent) return
@@ -152,15 +153,32 @@ export function UserProfileModal({
             </p>
           </div>
 
-          {joinedAt && (
+          {(profileJoinedAt || serverJoinedAt) && (
             <div className="user-profile__section user-profile__section--row">
-              <span className="user-profile__section-label">
-                {(joinedAtProp ? t('profile.serverJoined') : t('profile.memberSince')).toUpperCase()}
-              </span>
-              <span className="user-profile__meta">
-                <i className="fa-regular fa-calendar" aria-hidden="true" />
-                {joinedAt}
-              </span>
+              <div className="user-profile__dates">
+                {profileJoinedAt && (
+                  <div className="user-profile__date-item">
+                    <span className="user-profile__section-label">
+                      {t('profile.memberSince').toUpperCase()}
+                    </span>
+                    <span className="user-profile__meta">
+                      <i className="fa-regular fa-calendar" aria-hidden="true" />
+                      {profileJoinedAt}
+                    </span>
+                  </div>
+                )}
+                {serverJoinedAt && (
+                  <div className="user-profile__date-item">
+                    <span className="user-profile__section-label">
+                      {t('profile.serverJoined').toUpperCase()}
+                    </span>
+                    <span className="user-profile__meta">
+                      <i className="fa-regular fa-calendar" aria-hidden="true" />
+                      {serverJoinedAt}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
