@@ -9,6 +9,20 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.1.7',
+    date: '2026-12-26',
+    phase: 'release',
+    title: 'Yeni Davet Sayfası, Sohbet İçi Davet Kartları ve Sunucu Bazlı Üye Listesi',
+    notes: [
+      'Davet sayfası yenilendi: sunucu logosu/bannerı, çevrim içi ve toplam üye sayıları ile kuruluş tarihi gösterilir. Üye değilsen “Sunucuya Katıl”, üyeysen “Sunucuya Git” ve yeni sekmede açma seçeneği sunulur.',
+      'Sohbet içi davet kartları: Vyrara davet linkleri artık harici önizleme servisine gönderilmez; mesajın altında sunucu bilgisi ve tek tıkla katıl/git aksiyonu olan özel kart render edilir. Geçersiz davetler temiz bir uyarı kartına dönüşür.',
+      'Güvenli davet önizleme RPC’si (get_invite_preview): davet kodları artık tablo üzerinden toplu listelenemez; önizleme yalnızca gerekli alanları döndürür ve istemcide kısa süreli bellekte önbelleğe alınır.',
+      'Twemoji 404 düzeltmesi: bakım gören jdecked Twemoji kaynağına geçildi; yüklenemeyen SVG, kırık ikon yerine sessizce yerel Unicode emojiye düşer.',
+      'Emoji seçici hizalaması ve geniş kataloğu: seçici tetikleyiciye göre dengeli ortalanır ve taşma clamp ile engellenir; yüzler, el hareketleri, kalpler/semboller, oyun, nesneler, doğa/hayvanlar, yiyecek/içecek ve daha fazla bayrak eklendi.',
+      'Sunucu bazlı anlık üye listesi düzeltmesi: sağ üye paneli, çevrimiçi/çevrimdışı grupları ve kanal başlığındaki sayaç artık yalnızca aktif sunucunun üyelerinden üretilir; sunucu değişiminde anında ve doğru güncellenir.',
+    ],
+  },
+  {
     version: '0.1.6',
     date: '2026-12-25',
     phase: 'release',

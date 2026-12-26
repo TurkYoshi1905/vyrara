@@ -8,7 +8,7 @@
 
 # Vyrara — _Where the energy gathers._
 
-**v0.1.6 · 25.12.2026 · Vyrara Labs — Mesaj tepkileri, sunucu özel emojileri ve İfadeler yetkisi**
+**v0.1.7 · 26.12.2026 · Vyrara Labs — Yeni davet sayfası, sohbet içi davet kartları ve sunucu bazlı üye listesi**
 
 ## Nedir?
 
@@ -60,6 +60,7 @@ Vyrara, sohbet odaklı topluluk deneyimini sıfırdan kuran gerçek zamanlı bir
 - Şeffaf mesaj/üye satırları, mavi bağlantılar ve bağlantı önizleme kartı
 - QA: doğrulama → callback → uygulama ve şifre sıfırlama senaryoları kayda geçti
 - v0.1.6: Mesaj tepkileri (hover hızlı çubuğu + mobil uzun basma + tıklanabilir rozetler, canlı senkron), sunucu başına 50 özel emoji (128x128 şeffaf PNG editörü), Sunucu Ayarları → İfadeler sekmesi, `manage_expressions` yetkisi (DB `has_server_permission` + RLS) ve özel emoji tooltip sistemi
+- v0.1.7: Yeni davet sayfası ve sohbet içi davet kartları (güvenli `get_invite_preview` RPC + istemci cache), Twemoji 404 düzeltmesi ve geniş emoji kataloğu, emoji seçici hizalama düzeltmesi, sunucu bazlı anlık üye listesi/sayaç düzeltmesi (hedefli profil sorgusu)
 
 ## Kurulum
 
