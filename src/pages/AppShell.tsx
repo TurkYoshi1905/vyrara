@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChannelSidebar } from '@/components/app/ChannelSidebar'
 import { ChatPanel } from '@/components/app/ChatPanel'
@@ -25,6 +25,7 @@ import { errorMessage } from '@/lib/error-message'
 import { collectUserPermissions, hasServerPermission, reorderChannels } from '@/lib/server-settings'
 import { createInvite } from '@/lib/social'
 import { loadEffectivePresence } from '@/lib/presence'
+import { primaryRoleByUser } from '@/lib/roles'
 import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
 import type { FriendView } from '@/lib/social'
@@ -320,6 +321,17 @@ export function AppShell() {
   }, [user?.id, configured])
 
   const activeServer = workspace.servers.find((server) => server.id === activeServerId) ?? null
+  // Sohbet yazar renkleri için birincil rol haritası (rol/atama değişince workspace yenilenir).
+  const primaryRoles = useMemo(
+    () =>
+      activeServer
+        ? primaryRoleByUser(
+            workspace.roles.filter((role) => role.server_id === activeServer.id),
+            workspace.memberRoles.filter((row) => row.server_id === activeServer.id),
+          )
+        : new Map(),
+    [activeServer, workspace.roles, workspace.memberRoles],
+  )
   // Sağ üye paneli ve sayaç yalnızca aktif sunucunun üyelerinden türetilir.
   const activeMemberIds = activeServer ? (workspace.serverMemberIds[activeServer.id] ?? []) : []
   const activeMembers = workspace.members.filter((member) => activeMemberIds.includes(member.id))
@@ -554,6 +566,7 @@ export function AppShell() {
         onServerJoined={(serverId) => void handleJoinedServer(serverId)}
         onGoToServer={selectServer}
         members={activeMembers}
+        primaryRoleByUser={primaryRoles}
         currentUserId={user?.id ?? null}
         currentUsername={profile?.username ?? null}
         configured={configured}

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { useI18n } from '@/hooks/useI18n'
+import { primaryRoleByUser } from '@/lib/roles'
 import { statusLabel } from '@/lib/status'
 import type { TranslationKey } from '@/i18n'
 import type { CustomRole, ServerMemberRole } from '@/types/server-settings'
@@ -44,13 +45,8 @@ export function MemberList({
   const { t } = useI18n()
   const [query, setQuery] = useState('')
 
-  const roleById = new Map(roles.map((role) => [role.id, role]))
-  function getMemberRoles(userId: string): CustomRole[] {
-    return memberRoles
-      .filter((row) => row.user_id === userId)
-      .map((row) => roleById.get(row.role_id))
-      .filter((role): role is CustomRole => Boolean(role))
-  }
+  // Birincil rol (en yüksek position) tek geçişte; satır başına filtreleme yok.
+  const primaryRoles = useMemo(() => primaryRoleByUser(roles, memberRoles), [roles, memberRoles])
 
   const normalized = query.trim().toLocaleLowerCase('tr')
   const visible = normalized
@@ -114,8 +110,7 @@ export function MemberList({
                 <span className="member-group__count">{group.length}</span>
               </h3>
               {group.map((member) => {
-                const assigned = getMemberRoles(member.id)
-                const primaryRole = assigned[0]
+                const primaryRole = primaryRoles.get(member.id)
                 return (
                   <button
                     key={member.id}

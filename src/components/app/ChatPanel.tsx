@@ -57,6 +57,7 @@ import type {
 } from '@/types/custom-emoji'
 import { VERSION_LABEL } from '@/version'
 import type { ChatMessage } from '@/types/message'
+import type { CustomRole } from '@/types/server-settings'
 import type { Channel, WorkspaceMember } from '@/types/workspace'
 
 interface ChatPanelProps {
@@ -70,6 +71,8 @@ interface ChatPanelProps {
   onServerJoined?: (serverId: string) => void
   onGoToServer?: (serverId: string) => void
   members: WorkspaceMember[]
+  /** Yazar adına rol rengi vermek için hesaplanmış birincil rol haritası (yoksa renksiz). */
+  primaryRoleByUser?: ReadonlyMap<string, CustomRole>
   currentUserId: string | null
   currentUsername?: string | null
   configured: boolean
@@ -86,6 +89,7 @@ export function ChatPanel({
   onServerJoined,
   onGoToServer,
   members,
+  primaryRoleByUser,
   currentUserId,
   currentUsername,
   configured,
@@ -613,12 +617,25 @@ export function ChatPanel({
                             <button
                               type="button"
                               className="message__author-btn"
+                              style={
+                                primaryRoleByUser?.get(author.id)
+                                  ? { color: primaryRoleByUser.get(author.id)!.color }
+                                  : undefined
+                              }
                               onClick={() => onOpenProfile(author)}
                             >
                               {author.display_name}
                             </button>
                           ) : (
-                            <strong>{author?.display_name ?? 'Üye'}</strong>
+                            <strong
+                              style={
+                                author && primaryRoleByUser?.get(author.id)
+                                  ? { color: primaryRoleByUser.get(author.id)!.color }
+                                  : undefined
+                              }
+                            >
+                              {author?.display_name ?? 'Üye'}
+                            </strong>
                           )}
                           <time dateTime={message.created_at}>
                             {formatMessageDateTime(message.created_at)}
