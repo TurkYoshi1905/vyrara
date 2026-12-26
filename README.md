@@ -8,7 +8,7 @@
 
 # Vyrara — _Where the energy gathers._
 
-**v0.1.7 · 26.12.2026 · Vyrara Labs — Yeni davet sayfası, sohbet içi davet kartları ve sunucu bazlı üye listesi**
+**v1.0.8 · 26.12.2026 · Vyrara Labs — Tam ekran ayarlar, mobil profil/bildirim düzeltmeleri ve kayıtlı GIF senkronu**
 
 ## Nedir?
 
@@ -61,6 +61,7 @@ Vyrara, sohbet odaklı topluluk deneyimini sıfırdan kuran gerçek zamanlı bir
 - QA: doğrulama → callback → uygulama ve şifre sıfırlama senaryoları kayda geçti
 - v0.1.6: Mesaj tepkileri (hover hızlı çubuğu + mobil uzun basma + tıklanabilir rozetler, canlı senkron), sunucu başına 50 özel emoji (128x128 şeffaf PNG editörü), Sunucu Ayarları → İfadeler sekmesi, `manage_expressions` yetkisi (DB `has_server_permission` + RLS) ve özel emoji tooltip sistemi
 - v0.1.7: Yeni davet sayfası ve sohbet içi davet kartları (güvenli `get_invite_preview` RPC + istemci cache), Twemoji 404 düzeltmesi ve geniş emoji kataloğu, emoji seçici hizalama düzeltmesi, sunucu bazlı anlık üye listesi/sayaç düzeltmesi (hedefli profil sorgusu)
+- v1.0.8: Sabit sol panelli tam uyumlu ayar modalları, tetikleyici üstünde açılan emoji seçici, güvenilir kapanan sunucu menüsü, mobil tam ekran ayarlar (kategori → detay) ve bildirim paneli, sunucu bazlı katılım tarihli profil kartı, mobil tepki menüsü düzeltmesi, Supabase senkronlu kayıtlı GIF'ler, medya indirme desteği, yenilenmiş PWA ikonları ve sosyal medya görsel paketi (`social-assets/`)
 
 ## Kurulum
 

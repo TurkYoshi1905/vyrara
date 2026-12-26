@@ -9,6 +9,25 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '1.0.8',
+    date: '2026-12-26',
+    phase: 'release',
+    title: 'Tam Ekran Ayarlar, Mobil Profil ve Bildirim Düzeltmeleri, Kayıtlı GIF Senkronu',
+    notes: [
+      'Sunucu ve kullanıcı ayar modalları sabit sol panelli, ekran tam uyumlu hale geldi: sol kategori sütunu içerikten bağımsız sabit kalır ve yalnızca kendi içinde kaydırılır.',
+      'Emoji seçici artık ekran ortasına değil, tıklanan butonun/mesajın hemen üstüne açılır (viewport flip/clamp ile).',
+      'Sunucu menüsü dışarı tıklama, Escape ve sunucu/kanal değişiminde güvenilir şekilde kapanır.',
+      'Mobil bildirim paneli safe-area uyumlu, taşmasız ve net yükseklikte açılır; bildirim toast’ı mobilde alt çubuğun üstünde kalır.',
+      'Profil kartı dikey hizalama ve sol boşluk düzeltmeleri; sunucu içinden açılan profillerde o sunucudaki katılım tarihi GG.AA.YYYY formatında gösterilir.',
+      'Mobil Ayarlar tam ekran modal ve kategori → detay akışına geçti: önce kategoriler listelenir, bölüme dokununca detay açılır; üstte Geri ve Kapat butonları bulunur.',
+      'Masaüstü Görünüm’de dil seçenekleri alt alta, düzenli bloklar halinde görünür.',
+      'Mobilde tepki menüsü düzeltildi: uzun basma hızlandırıldı ve aksiyon menüsüne hızlı tepki satırı eklendi.',
+      'Kaydedilen GIF’ler artık Supabase ile senkronize: PC’de kaydedilen favori GIF mobilde de görünür (localStorage önbellek + kullanıcı bazlı RLS).',
+      'Resim ve GIF indirme desteği: görsel önizlemesinden ve dosya kartlarından cihazına indirme (blob + güvenli dosya adı, mobilde yeni sekme fallback).',
+      'PWA ve ikon paketi yenilendi (any/maskable boyutları, apple-touch-icon, theme-color) ve sosyal medya/YouTube görsel paketi eklendi.',
+    ],
+  },
+  {
     version: '0.1.7',
     date: '2026-12-26',
     phase: 'release',
