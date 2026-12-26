@@ -14,6 +14,7 @@ function emptyWorkspace(): Workspace {
     channels: [],
     members: [],
     serverMemberIds: {},
+    memberJoinedAt: {},
     categories: [],
     roles: [],
     memberRoles: [],
@@ -62,7 +63,7 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
       .select('id, server_id, name, position')
       .order('position', { ascending: true }),
     // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi (sunucu -> kullanıcı id).
-    supabase.from('server_members').select('server_id, user_id'),
+    supabase.from('server_members').select('server_id, user_id, joined_at'),
     supabase
       .from('server_roles')
       .select('id, server_id, name, color, permissions, position')
@@ -109,14 +110,20 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   const categoryRows = (categoryResult.data ?? []) as ChannelCategory[]
   const categories = categoryRows.filter((category) => allowed.has(category.server_id))
 
-  const linkRows = (linkResult.data ?? []) as Array<{ server_id: string; user_id: string }>
+  const linkRows = (linkResult.data ?? []) as Array<{
+    server_id: string
+    user_id: string
+    joined_at?: string | null
+  }>
   const allowedLinks = linkRows.filter((row) => allowed.has(row.server_id))
   const memberIds = new Set<string>(allowedLinks.map((row) => row.user_id))
   const serverMemberIds: Record<string, string[]> = {}
+  const memberJoinedAt: Record<string, string> = {}
   for (const row of allowedLinks) {
     const list = serverMemberIds[row.server_id] ?? []
     if (!list.includes(row.user_id)) list.push(row.user_id)
     serverMemberIds[row.server_id] = list
+    if (row.joined_at) memberJoinedAt[`${row.server_id}:${row.user_id}`] = row.joined_at
   }
 
   // Profiller yalnızca üye id'lerine göre hedefli sorgulanır (limit(60) kesmesi yok).
@@ -145,6 +152,7 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
     channels,
     members,
     serverMemberIds,
+    memberJoinedAt,
     categories,
     roles,
     memberRoles,

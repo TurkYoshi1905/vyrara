@@ -3,6 +3,7 @@ import { ImageLightbox } from '@/components/app/ImageLightbox'
 import type { LightboxMediaMeta } from '@/components/app/ImageLightbox'
 import { TwemojiText } from '@/components/ui/Twemoji'
 import { useAuth } from '@/context/auth-context'
+import { downloadMedia } from '@/lib/download-media'
 import { useFavoriteGifs } from '@/lib/favorite-gifs'
 import { extractInviteCodes, extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
 import { ServerInviteCard } from '@/components/app/ServerInviteCard'
@@ -190,15 +191,13 @@ export function MessageContent({
           <strong title={fileName}>{fileName}</strong>
           <small>{fileSize}</small>
         </div>
-        <a
+        <button
+          type="button"
           className="btn btn--ghost message-file-card__dl"
-          href={fileUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          download={fileName}
+          onClick={() => void downloadMedia(fileUrl, fileName)}
         >
           <i className="fa-solid fa-download" aria-hidden="true" /> İndir
-        </a>
+        </button>
       </div>
     )
   }

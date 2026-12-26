@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from '@/components/ui/Avatar'
+import { downloadMedia } from '@/lib/download-media'
 import { formatMessageDateTime } from '@/lib/format'
 
 export interface LightboxMediaMeta {
@@ -217,17 +218,16 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
           >
             <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
           </a>
-          <a
+          <button
+            type="button"
             className="lightbox-btn"
-            href={src}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            title="İndir"
-            aria-label="İndir"
+            aria-label="Görseli indir"
+            onClick={() => {
+              if (src) void downloadMedia(src)
+            }}
           >
             <i className="fa-solid fa-download" aria-hidden="true" />
-          </a>
+          </button>
           <button
             type="button"
             className="lightbox-btn"

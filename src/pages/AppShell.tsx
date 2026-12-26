@@ -47,6 +47,7 @@ export function AppShell() {
     channels: [],
     members: [],
     serverMemberIds: {},
+    memberJoinedAt: {},
     categories: [],
     roles: [],
     memberRoles: [],
@@ -552,6 +553,11 @@ export function AppShell() {
         open={profileMember !== null}
         onClose={() => setProfileMember(null)}
         member={profileMember}
+        joinedAt={
+          profileMember && activeServer
+            ? (workspace.memberJoinedAt[`${activeServer.id}:${profileMember.id}`] ?? null)
+            : null
+        }
         roles={
           profileMember && activeServer
             ? workspace.roles.filter(

@@ -47,6 +47,8 @@ export interface Workspace {
   members: WorkspaceMember[]
   /** server_id -> o sunucunun üye kullanıcı id'leri (aktif sunucu listesi buradan türetilir). */
   serverMemberIds: Record<string, string[]>
+  /** `${serverId}:${userId}` -> sunucuya katılım tarihi (joined_at). */
+  memberJoinedAt: Record<string, string>
   categories: ChannelCategory[]
   roles: CustomRole[]
   memberRoles: ServerMemberRole[]
