@@ -1,9 +1,11 @@
-const PRIMARY_CDN = 'https://cdn.jsdelivr.net/npm/@twemoji/svg@latest/2'
-const FALLBACK_CDN = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg'
-const STORAGE_PREFIX = 'vyrara.twemoji.v1.'
+// Bakımı süren jdecked deposu tek kaynak; eski npm yolu (/2/) 404 üretiyordu.
+const PRIMARY_CDN = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg'
+const STORAGE_PREFIX = 'vyrara.twemoji.v2.'
 
 const memoryCache = new Map<string, string>()
 const inflight = new Map<string, Promise<string | null>>()
+const failedCache = new Map<string, number>()
+const FAILED_TTL_MS = 5 * 60_000
 
 /**
  * Bir Unicode emoji dizisini Twemoji dosya adına (hex codepoint) çevirir.
@@ -65,25 +67,27 @@ export function loadTwemojiSvg(code: string): Promise<string | null> {
   const cached = getCachedTwemoji(code)
   if (cached) return Promise.resolve(cached)
 
+  const failedAt = failedCache.get(code)
+  if (failedAt !== undefined && Date.now() - failedAt < FAILED_TTL_MS) {
+    return Promise.resolve(null)
+  }
+
   const pending = inflight.get(code)
   if (pending) return pending
 
   const promise = (async () => {
     try {
-      const primary = await fetchSvgAsDataUri(`${PRIMARY_CDN}/${code}.svg`)
-      if (primary) {
-        memoryCache.set(code, primary)
-        writeStored(code, primary)
-        return primary
+      const svg = await fetchSvgAsDataUri(`${PRIMARY_CDN}/${code}.svg`)
+      if (svg) {
+        memoryCache.set(code, svg)
+        writeStored(code, svg)
+        failedCache.delete(code)
+        return svg
       }
-      const fallback = await fetchSvgAsDataUri(`${FALLBACK_CDN}/${code}.svg`)
-      if (fallback) {
-        memoryCache.set(code, fallback)
-        writeStored(code, fallback)
-        return fallback
-      }
+      failedCache.set(code, Date.now())
       return null
     } catch {
+      failedCache.set(code, Date.now())
       return null
     } finally {
       inflight.delete(code)

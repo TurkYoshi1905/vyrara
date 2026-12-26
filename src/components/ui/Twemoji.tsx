@@ -17,6 +17,7 @@ export function Twemoji({ emoji, size = '1.2em', className, label }: TwemojiProp
 
   useEffect(() => {
     if (!code) return
+    setFailed(false)
     const existing = getCachedTwemoji(code)
     if (existing) {
       setDataUri(existing)
@@ -59,6 +60,7 @@ export function Twemoji({ emoji, size = '1.2em', className, label }: TwemojiProp
       draggable={false}
       className={className ? `twemoji ${className}` : 'twemoji'}
       style={{ width: size, height: size }}
+      onError={() => setFailed(true)}
     />
   )
 }
