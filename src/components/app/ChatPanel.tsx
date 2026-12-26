@@ -96,6 +96,7 @@ export function ChatPanel({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [composerPickerAnchor, setComposerPickerAnchor] = useState<PickerAnchorRect | null>(null)
   const [gifOpen, setGifOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [fileLimitInfo, setFileLimitInfo] = useState<FileLimitInfo | null>(null)
@@ -563,7 +564,7 @@ export function ChatPanel({
                           own,
                           anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
                         })
-                      }, 2000)
+                      }, 550)
                     }}
                     onTouchEnd={clearLongPress}
                     onTouchMove={clearLongPress}
@@ -791,7 +792,15 @@ export function ChatPanel({
           title="Emoji seç"
           aria-label="Emoji seç"
           aria-expanded={pickerOpen}
-          onClick={() => {
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect()
+            setComposerPickerAnchor({
+              top: rect.top,
+              bottom: rect.bottom,
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+            })
             setGifOpen(false)
             setPickerOpen((open) => !open)
           }}
@@ -854,6 +863,7 @@ export function ChatPanel({
 
         {pickerOpen && (
           <EmojiPicker
+            anchorRect={composerPickerAnchor}
             customEmojis={serverEmojis}
             onSelect={(emoji) => {
               setDraft((current) => current + emoji)
@@ -915,6 +925,9 @@ export function ChatPanel({
             }
           setReactionPicker({ messageId: target.id, anchor })
         }}
+        onQuickReact={(target, emoji) =>
+          void toggleReaction(target.id, { kind: 'unicode', emoji })
+        }
         onEdit={(target) => {
           const msg = messages.find((item) => item.id === target.id)
           if (msg) startEdit(msg)

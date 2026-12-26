@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { UserPanel } from '@/components/app/UserPanel'
 import { useI18n } from '@/hooks/useI18n'
 import type { ChannelCategory, MemberStatus } from '@/types/workspace'
@@ -48,6 +48,33 @@ export function ChannelSidebar({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dragOverId, setDragOverId] = useState<string | null>(null)
+  const menuRootRef = useRef<HTMLDivElement>(null)
+
+  // Sunucu/kanal değişiminde menü açık kalmaz.
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [server?.id, activeChannelId])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function handlePointerDown(event: MouseEvent | TouchEvent) {
+      const root = menuRootRef.current
+      const target = event.target as Node & { closest?: (s: string) => Element | null }
+      const insideMenu = typeof target.closest === 'function' && target.closest('.server-menu')
+      if (root && !root.contains(target) && !insideMenu) setMenuOpen(false)
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('touchstart', handlePointerDown, { passive: true })
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('touchstart', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [menuOpen])
 
   function handleDropOnChannel(targetChannel: Channel) {
     if (!canManage || !onReorderChannels || !draggedId || draggedId === targetChannel.id) {
@@ -144,13 +171,13 @@ export function ChannelSidebar({
 
   return (
     <aside className="channel-sidebar" aria-label="Kanallar">
-      <header className="channel-sidebar__head">
+      <header className="channel-sidebar__head" ref={menuRootRef}>
         <button
           className="channel-sidebar__title"
           type="button"
-          title="Sunucu menüsü"
           aria-label="Sunucu menüsünü aç"
           aria-expanded={menuOpen}
+          aria-haspopup="menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
           <span>{server?.name ?? 'Vyrara'}</span>

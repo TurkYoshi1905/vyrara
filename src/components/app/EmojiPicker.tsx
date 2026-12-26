@@ -110,13 +110,16 @@ export function EmojiPicker({
   let anchoredStyle: React.CSSProperties | undefined
   if (anchorRect) {
     const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
     const width = Math.min(ANCHORED_WIDTH, viewportWidth - 16)
+    const height = Math.min(ANCHORED_EST_HEIGHT, viewportHeight - 16)
     const left = Math.max(8, Math.min(anchorRect.left, viewportWidth - width - 8))
-    const top =
-      anchorRect.top > ANCHORED_EST_HEIGHT + 16
-        ? anchorRect.top - ANCHORED_EST_HEIGHT - 8
+    const preferredTop =
+      anchorRect.top > height + 16
+        ? anchorRect.top - height - 8
         : anchorRect.bottom + 8
-    anchoredStyle = { position: 'fixed', left, top, width, zIndex: 90 }
+    const top = Math.max(8, Math.min(preferredTop, viewportHeight - height - 8))
+    anchoredStyle = { position: 'fixed', left, top, width, height, zIndex: 90 }
   }
 
   const tabs = [

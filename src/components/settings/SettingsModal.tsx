@@ -59,6 +59,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const { profile, user, configured, refreshProfile, signOut } = useAuth()
   const { t, language, setLanguage } = useI18n()
   const [tab, setTab] = useState<TabKey>('account')
+  const [mobileDetail, setMobileDetail] = useState(false)
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [status, setStatus] = useState<MemberStatus>(profile?.status ?? 'online')
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
@@ -93,6 +94,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   useEffect(() => {
     if (!open) return
     setNotice(null)
+    setMobileDetail(false)
     setAddAccountOpen(false)
     setSavedAccounts(loadSavedAccounts())
     setDensity(localStorage.getItem('vyrara.density') === 'compact' ? 'compact' : 'comfortable')
@@ -254,8 +256,16 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
   return (
     <>
-      <Overlay open={open} onClose={onClose} labelledBy="settings-title" className="settings-modal settings-modal--wide">
+      <Overlay open={open} onClose={onClose} labelledBy="settings-title" className={`settings-modal settings-modal--wide ${mobileDetail ? 'is-mobile-detail' : 'is-mobile-list'}`}>
       <header className="settings-header">
+        <button
+          type="button"
+          className="modal-close settings-mobile-back"
+          aria-label="Kategorilere dön"
+          onClick={() => setMobileDetail(false)}
+        >
+          <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+        </button>
         <div>
           <span className="auth-eyebrow">// AYARLAR</span>
           <h2 id="settings-title">{t('settings.title')}</h2>
@@ -275,6 +285,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               type="button"
               onClick={() => {
                 setTab(item.key)
+                setMobileDetail(true)
                 setNotice(null)
               }}
               aria-current={tab === item.key ? 'true' : undefined}
@@ -291,6 +302,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               type="button"
               onClick={() => {
                 setTab(item.key)
+                setMobileDetail(true)
                 setNotice(null)
               }}
               aria-current={tab === item.key ? 'true' : undefined}

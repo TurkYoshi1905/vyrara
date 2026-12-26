@@ -13,6 +13,8 @@ interface UserProfileModalProps {
   open: boolean
   onClose: () => void
   member: WorkspaceMember | null
+  /** Sunucu içinden açıldıysa o sunucudaki katılım tarihi; yoksa profil oluşturma tarihi. */
+  joinedAt?: string | null
   roles?: CustomRole[]
   onMessage: (member: WorkspaceMember) => void
   onEditSelf: () => void
@@ -32,6 +34,7 @@ export function UserProfileModal({
   open,
   onClose,
   member,
+  joinedAt: joinedAtProp,
   roles = [],
   onMessage,
   onEditSelf,
@@ -69,7 +72,7 @@ export function UserProfileModal({
   if (!member) return null
   const isSelf = member.id === user?.id
   const status = STATUS_OPTIONS.find((option) => option.value === member.status)
-  const joinedAt = formatJoinDate(member.created_at)
+  const joinedAt = formatJoinDate(joinedAtProp ?? member.created_at)
 
   async function handleAddFriend() {
     if (!user || !member || busy || isFriend || requestSent) return

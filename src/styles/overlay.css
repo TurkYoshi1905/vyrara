@@ -4137,3 +4137,188 @@
     width: 120px;
   }
 }
+
+/* ---------- v1.0.8: Sabit sol paneller, tam ekran uyum, mobil ayarlar ---------- */
+
+.settings-modal.settings-modal--wide,
+.server-settings-modal {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, 100dvh);
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.settings-modal.settings-modal--wide .settings-layout,
+.server-settings-modal .settings-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.settings-modal.settings-modal--wide .settings-tabs,
+.server-settings-modal .settings-tabs {
+  position: sticky;
+  top: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings-modal.settings-modal--wide .settings-content,
+.server-settings-modal .settings-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Dil seçimi: alt alta, tam genişlik option butonları */
+.settings-language-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.settings-language-grid button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+.settings-language-grid button:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.settings-language-grid button.is-active {
+  border-color: var(--accent-electric);
+  background: var(--accent-electric-soft);
+  color: var(--text-primary);
+}
+
+.settings-mobile-back {
+  display: none;
+}
+
+/* Profil kartı: dikey hizalama ve taşma koruması */
+.user-profile-modal {
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+
+.user-profile__top-row {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.user-profile__status {
+  margin-bottom: 8px;
+  max-width: 100%;
+}
+
+.user-profile__section-label {
+  margin-bottom: 2px;
+}
+
+.user-profile__section--row .user-profile__section-label {
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .overlay--center {
+    padding: 0;
+  }
+
+  .settings-modal.settings-modal--wide,
+  .server-settings-modal {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .settings-modal.settings-modal--wide .settings-layout,
+  .server-settings-modal .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  /* Mobil ayarlar: önce kategori listesi, dokununca detay */
+  .settings-modal.is-mobile-list .settings-content {
+    display: none;
+  }
+
+  .settings-modal.is-mobile-list .settings-tabs {
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: visible;
+    overflow-y: auto;
+    border-bottom: 0;
+    padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .settings-modal.is-mobile-list .settings-tabs__group {
+    padding: 14px 12px 4px;
+  }
+
+  .settings-modal.is-mobile-list .settings-tabs__item {
+    width: 100%;
+    min-height: 52px;
+    border-bottom: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .settings-modal.is-mobile-list .settings-tabs__item::after {
+    content: '\f054';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: 900;
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .settings-modal.is-mobile-detail .settings-tabs {
+    display: none;
+  }
+
+  .settings-mobile-back {
+    display: grid;
+    position: static;
+    flex: none;
+  }
+
+  .settings-modal.is-mobile-list .settings-mobile-back {
+    display: none;
+  }
+
+  .settings-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 56px;
+  }
+
+  .user-profile-modal {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+}

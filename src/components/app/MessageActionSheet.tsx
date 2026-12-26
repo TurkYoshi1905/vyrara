@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { Twemoji } from '@/components/ui/Twemoji'
+import { QUICK_REACTION_EMOJIS } from '@/components/app/MessageReactions'
 
 export interface MessageContextTarget {
   id: string
@@ -15,6 +17,7 @@ interface MessageActionSheetProps {
   onDelete: (target: MessageContextTarget) => void
   onCopy: (content: string) => void
   onReact?: (target: MessageContextTarget) => void
+  onQuickReact?: (target: MessageContextTarget, emoji: string) => void
 }
 
 export function MessageActionSheet({
@@ -24,6 +27,7 @@ export function MessageActionSheet({
   onDelete,
   onCopy,
   onReact,
+  onQuickReact,
 }: MessageActionSheetProps) {
   useEffect(() => {
     if (!target) return
@@ -49,6 +53,24 @@ export function MessageActionSheet({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="msg-sheet__handle" aria-hidden="true" />
+        {onQuickReact && (
+          <div className="msg-sheet__reactions" role="toolbar" aria-label="Hızlı tepki">
+            {QUICK_REACTION_EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                className="msg-sheet__reaction-btn"
+                aria-label={`${emoji} tepkisi ekle`}
+                onClick={() => {
+                  onQuickReact(target, emoji)
+                  onClose()
+                }}
+              >
+                <Twemoji emoji={emoji} size={24} />
+              </button>
+            ))}
+          </div>
+        )}
         {onReact && (
           <button
             className="msg-sheet__item"

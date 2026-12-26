@@ -4679,3 +4679,55 @@
   margin: 10px 12px 12px;
   border-radius: var(--radius-sm);
 }
+
+/* ---------- v1.0.8: Mobil bildirim paneli ve tepki menüsü ---------- */
+
+.msg-sheet__reactions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 10px 14px 4px;
+}
+
+.msg-sheet__reaction-btn {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.msg-sheet__reaction-btn:hover,
+.msg-sheet__reaction-btn:active {
+  border-color: var(--border);
+  background: var(--bg-elevated);
+}
+
+@media (max-width: 768px) {
+  .notif-popover {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: calc(100dvh - 140px - env(safe-area-inset-bottom));
+  }
+
+  .notif-popover__list {
+    max-height: calc(100dvh - 220px - env(safe-area-inset-bottom));
+  }
+
+  .notif-item {
+    min-height: 56px;
+  }
+
+  .notif-toast {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
