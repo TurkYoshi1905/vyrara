@@ -59,6 +59,7 @@ export interface Database {
           name: string
           description: string | null
           icon_url: string | null
+          banner_url: string | null
           owner_id: string
           created_at: string
         }
@@ -67,6 +68,7 @@ export interface Database {
           name: string
           description?: string | null
           icon_url?: string | null
+          banner_url?: string | null
           owner_id: string
           created_at?: string
         }
@@ -75,6 +77,7 @@ export interface Database {
           name?: string
           description?: string | null
           icon_url?: string | null
+          banner_url?: string | null
           owner_id?: string
           created_at?: string
         }
@@ -594,6 +597,20 @@ export interface Database {
       has_server_permission: {
         Args: { p_server_id: string; p_permission: string }
         Returns: boolean
+      }
+      get_invite_preview: {
+        Args: { p_code: string }
+        Returns: Array<{
+          code: string
+          server_id: string
+          server_name: string
+          icon_url: string | null
+          banner_url: string | null
+          created_at: string
+          member_count: number
+          online_count: number
+          is_member: boolean
+        }>
       }
     }
     Enums: {

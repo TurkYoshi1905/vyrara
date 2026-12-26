@@ -486,15 +486,51 @@ export async function createInvite(serverId: string, userId: string): Promise<st
   return code
 }
 
-export async function getInviteServer(code: string): Promise<string | null> {
+export interface InvitePreview {
+  code: string
+  server_id: string
+  server_name: string
+  icon_url: string | null
+  banner_url: string | null
+  created_at: string
+  member_count: number
+  online_count: number
+  is_member: boolean
+}
+
+const invitePreviewCache = new Map<string, { at: number; data: InvitePreview | null }>()
+const INVITE_PREVIEW_TTL = 60_000
+
+export function invalidateInvitePreview(code?: string) {
+  if (code) invitePreviewCache.delete(code)
+  else invitePreviewCache.clear()
+}
+
+/**
+ * Davet kodunun güvenli önizlemesini RPC üzerinden okur (tablo listeleme kapalı).
+ * Aynı kod için TTL süresince in-memory cache kullanılır.
+ */
+export async function getInvitePreview(
+  code: string,
+  force = false,
+): Promise<InvitePreview | null> {
   requireConfigured()
-  const { data, error } = await supabase
-    .from('server_invites')
-    .select('server_id')
-    .eq('code', code)
-    .maybeSingle()
+  const clean = code.trim()
+  if (!clean) return null
+  const cached = invitePreviewCache.get(clean)
+  if (!force && cached && Date.now() - cached.at < INVITE_PREVIEW_TTL) return cached.data
+
+  const { data, error } = await supabase.rpc('get_invite_preview', { p_code: clean })
   if (error) throw error
-  return data?.server_id ?? null
+  const rows = (data ?? []) as InvitePreview[]
+  const preview = rows[0] ?? null
+  invitePreviewCache.set(clean, { at: Date.now(), data: preview })
+  return preview
+}
+
+export async function getInviteServer(code: string): Promise<string | null> {
+  const preview = await getInvitePreview(code)
+  return preview?.server_id ?? null
 }
 
 export async function joinServer(serverId: string, userId: string): Promise<void> {

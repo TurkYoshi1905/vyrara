@@ -21,6 +21,43 @@ export interface LinkPreviewData {
 
 const URL_REGEX = /https?:\/\/[^\s<>"'`]+/gi
 const TRAILING_PUNCTUATION = /[.,!?;:)\]]+$/
+const VYVARA_HOSTS = new Set(['vyrara.vercel.app', 'localhost', '127.0.0.1'])
+
+/** Vyrara davet linkinden kodu çeker; değilse null. Prod domain + mevcut origin tanınır. */
+export function getInviteCodeFromUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url)
+    const hosts = new Set(VYVARA_HOSTS)
+    if (typeof window !== 'undefined' && window.location.hostname) {
+      hosts.add(window.location.hostname)
+    }
+    if (!hosts.has(parsed.hostname.toLowerCase())) return null
+    const match = parsed.pathname.match(/^\/invite\/([A-Za-z0-9]{4,64})\/?$/)
+    return match ? match[1] : null
+  } catch {
+    return null
+  }
+}
+
+export function isInviteUrl(url: string): boolean {
+  return getInviteCodeFromUrl(url) !== null
+}
+
+/** İçerikteki benzersiz davet kodları (görünüm sırasıyla). */
+export function extractInviteCodes(content: string, limit = 2): string[] {
+  const seen = new Set<string>()
+  const codes: string[] = []
+  for (const segment of splitMessageLinks(content)) {
+    if (segment.type !== 'link') continue
+    const code = getInviteCodeFromUrl(segment.url)
+    if (code && !seen.has(code)) {
+      seen.add(code)
+      codes.push(code)
+      if (codes.length >= limit) break
+    }
+  }
+  return codes
+}
 
 const previewCache = new Map<string, Promise<LinkPreviewData>>()
 
@@ -73,6 +110,8 @@ export function extractUniqueUrls(content: string, limit = 2): string[] {
   const seen = new Set<string>()
   for (const segment of splitMessageLinks(content)) {
     if (segment.type === 'link') {
+      // Davet linkleri Microlink'e gitmez; ServerInviteCard ile render edilir.
+      if (isInviteUrl(segment.url)) continue
       seen.add(segment.url)
       if (seen.size >= limit) break
     }
@@ -118,6 +157,8 @@ export function fetchLinkPreview(url: string): Promise<LinkPreviewData> {
   if (existing) return existing
 
   const fallback = fallbackPreview(url)
+  // Davet linkleri asla harici önizleme servisine gönderilmez.
+  if (isInviteUrl(url)) return Promise.resolve(fallback)
 
   const pending = (async (): Promise<LinkPreviewData> => {
     const controller = new AbortController()

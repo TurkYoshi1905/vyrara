@@ -20,6 +20,16 @@ export function formatMessageDateTime(value: string): string {
 /**
  * Gruplanmış mesajların sol boşluğunda hover ile gösterilen kısa saat (SS:DD:sn).
  */
+/**
+ * Kuruluş tarihi: "Ara 2026" gibi kısa ay + yıl (davet kartları).
+ * Dil, `locale` ile seçilir; geçersiz tarihte boş döner.
+ */
+export function formatCreatedMonth(value: string, locale = 'tr-TR'): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(date)
+}
+
 export function formatMessageClock(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
