@@ -38,12 +38,15 @@ export interface WorkspaceMember {
   created_at?: string
   status: MemberStatus
   last_device?: 'desktop' | 'mobile' | null
+  last_seen_at?: string | null
 }
 
 export interface Workspace {
   servers: Server[]
   channels: Channel[]
   members: WorkspaceMember[]
+  /** server_id -> o sunucunun üye kullanıcı id'leri (aktif sunucu listesi buradan türetilir). */
+  serverMemberIds: Record<string, string[]>
   categories: ChannelCategory[]
   roles: CustomRole[]
   memberRoles: ServerMemberRole[]

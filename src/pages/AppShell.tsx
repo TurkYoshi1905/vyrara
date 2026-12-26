@@ -46,6 +46,7 @@ export function AppShell() {
     servers: [],
     channels: [],
     members: [],
+    serverMemberIds: {},
     categories: [],
     roles: [],
     memberRoles: [],
@@ -215,6 +216,9 @@ export function AppShell() {
   }, [user?.id, configured, refreshProfile])
 
   const activeServer = workspace.servers.find((server) => server.id === activeServerId) ?? null
+  // Sağ üye paneli ve sayaç yalnızca aktif sunucunun üyelerinden türetilir.
+  const activeMemberIds = activeServer ? (workspace.serverMemberIds[activeServer.id] ?? []) : []
+  const activeMembers = workspace.members.filter((member) => activeMemberIds.includes(member.id))
   const serverChannels = workspace.channels.filter(
     (channel) => channel.server_id === activeServer?.id,
   )
@@ -409,7 +413,7 @@ export function AppShell() {
 
       <ChatPanel
         channel={activeChannel}
-        memberCount={workspace.members.length}
+        memberCount={activeMembers.length}
         membersOpen={membersOpen}
         onToggleMembers={() => {
           if (window.innerWidth <= 1180) {
@@ -421,7 +425,9 @@ export function AppShell() {
         onOpenChannels={() => setDrawer('channels')}
         onOpenProfile={setProfileMember}
         onNavigateServerChannel={handleNavigateServerChannel}
-        members={workspace.members}
+        onServerJoined={(serverId) => void handleJoinedServer(serverId)}
+        onGoToServer={selectServer}
+        members={activeMembers}
         currentUserId={user?.id ?? null}
         currentUsername={profile?.username ?? null}
         configured={configured}
@@ -429,7 +435,7 @@ export function AppShell() {
 
       {membersOpen && (
         <MemberList
-          members={workspace.members}
+          members={activeMembers}
           roles={workspace.roles.filter((r) => r.server_id === activeServer?.id)}
           memberRoles={workspace.memberRoles.filter((mr) => mr.server_id === activeServer?.id)}
           onOpenProfile={setProfileMember}
@@ -461,7 +467,7 @@ export function AppShell() {
               <div>
                 <span className="auth-eyebrow">// SUNUCU ÜYELERİ</span>
                 <h3>
-                  {activeServer?.name ?? 'Üyeler'} ({workspace.members.length})
+                  {activeServer?.name ?? 'Üyeler'} ({activeMembers.length})
                 </h3>
               </div>
               <button
@@ -474,7 +480,7 @@ export function AppShell() {
               </button>
             </header>
             <MemberList
-              members={workspace.members}
+              members={activeMembers}
               roles={workspace.roles.filter((r) => r.server_id === activeServer?.id)}
               memberRoles={workspace.memberRoles.filter((mr) => mr.server_id === activeServer?.id)}
               onOpenProfile={(member) => {

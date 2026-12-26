@@ -13,6 +13,7 @@ function emptyWorkspace(): Workspace {
     servers: [],
     channels: [],
     members: [],
+    serverMemberIds: {},
     categories: [],
     roles: [],
     memberRoles: [],
@@ -39,7 +40,6 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   const [
     serverResult,
     channelResult,
-    memberResult,
     roleResult,
     categoryResult,
     linkResult,
@@ -54,11 +54,6 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
       .from('channels')
       .select('id, server_id, category_id, name, topic, kind, position')
       .order('position', { ascending: true }),
-    supabase
-      .from('profiles')
-      .select('id, display_name, username, avatar_url, banner_url, bio, created_at, status, last_device')
-      .order('display_name', { ascending: true })
-      .limit(60),
     // Tek doğruluk kaynağı: kullanıcının üyelikleri. RLS mesaj okumayı da
     // kanal üyeliğine bağladığı için üye olunmayan sunucu rayda görünmemeli.
     supabase.from('server_members').select('server_id, role').eq('user_id', userId),
@@ -66,7 +61,7 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
       .from('channel_categories')
       .select('id, server_id, name, position')
       .order('position', { ascending: true }),
-    // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi.
+    // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi (sunucu -> kullanıcı id).
     supabase.from('server_members').select('server_id, user_id'),
     supabase
       .from('server_roles')
@@ -78,7 +73,6 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   if (
     serverResult.error ||
     channelResult.error ||
-    memberResult.error ||
     roleResult.error ||
     categoryResult.error ||
     linkResult.error
@@ -86,7 +80,6 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
     console.error('[Vyrara] Çalışma alanı okunamadı:', {
       servers: serverResult.error?.message,
       channels: channelResult.error?.message,
-      members: memberResult.error?.message,
       roles: roleResult.error?.message,
       categories: categoryResult.error?.message,
       links: linkResult.error?.message,
@@ -117,11 +110,29 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   const categories = categoryRows.filter((category) => allowed.has(category.server_id))
 
   const linkRows = (linkResult.data ?? []) as Array<{ server_id: string; user_id: string }>
-  const memberIds = new Set<string>(
-    linkRows.filter((row) => allowed.has(row.server_id)).map((row) => row.user_id),
-  )
-  const profileRows = (memberResult.data ?? []) as WorkspaceMember[]
-  const members = profileRows.filter((member) => memberIds.has(member.id))
+  const allowedLinks = linkRows.filter((row) => allowed.has(row.server_id))
+  const memberIds = new Set<string>(allowedLinks.map((row) => row.user_id))
+  const serverMemberIds: Record<string, string[]> = {}
+  for (const row of allowedLinks) {
+    const list = serverMemberIds[row.server_id] ?? []
+    if (!list.includes(row.user_id)) list.push(row.user_id)
+    serverMemberIds[row.server_id] = list
+  }
+
+  // Profiller yalnızca üye id'lerine göre hedefli sorgulanır (limit(60) kesmesi yok).
+  let members: WorkspaceMember[] = []
+  if (memberIds.size > 0) {
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, display_name, username, avatar_url, banner_url, bio, created_at, status, last_device, last_seen_at')
+      .in('id', Array.from(memberIds))
+      .order('display_name', { ascending: true })
+    if (profileError) {
+      console.error('[Vyrara] Üye profilleri okunamadı:', profileError.message)
+      return emptyWorkspace()
+    }
+    members = (profileData ?? []) as WorkspaceMember[]
+  }
   const roles = ((customRolesResult.data ?? []) as CustomRole[]).filter((role) =>
     allowed.has(role.server_id),
   )
@@ -129,7 +140,16 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
     allowed.has(row.server_id),
   )
 
-  const data: Workspace = { servers, channels, members, categories, roles, memberRoles, myRoles }
+  const data: Workspace = {
+    servers,
+    channels,
+    members,
+    serverMemberIds,
+    categories,
+    roles,
+    memberRoles,
+    myRoles,
+  }
   cache.set(userId, { at: Date.now(), data })
   return data
 }
