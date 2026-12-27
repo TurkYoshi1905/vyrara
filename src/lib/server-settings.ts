@@ -96,7 +96,9 @@ export async function loadServerMembers(serverId: string): Promise<ServerMemberV
 
 export async function updateServer(
   serverId: string,
-  patch: Pick<Server, 'name' | 'description' | 'icon_url'>,
+  patch: Partial<Pick<Server, 'name' | 'description' | 'icon_url'>> & {
+    discover_enabled?: boolean
+  },
 ): Promise<void> {
   requireConfigured()
   const { error } = await supabase.from('servers').update(patch).eq('id', serverId)

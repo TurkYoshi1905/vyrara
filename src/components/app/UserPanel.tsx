@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
+import { AudioDeviceControls } from '@/components/settings/AudioDeviceControls'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { STATUS_OPTIONS } from '@/lib/status'
@@ -21,10 +22,30 @@ export function UserPanel({
   onChangeStatus,
   dmActive = false,
 }: UserPanelProps) {
-  const { profile, signOut } = useAuth()
+  const { user, profile, signOut } = useAuth()
   const { t } = useI18n()
   const navigate = useNavigate()
   const [statusOpen, setStatusOpen] = useState(false)
+  const [deviceOpen, setDeviceOpen] = useState(false)
+  const panelRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!deviceOpen) return
+    const handlePointerDown = (event: PointerEvent) => {
+      if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
+        setDeviceOpen(false)
+      }
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDeviceOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [deviceOpen])
   const [micMuted, setMicMuted] = useState(() => localStorage.getItem('vyrara:mic-muted') === '1')
   const [deafened, setDeafened] = useState(() => localStorage.getItem('vyrara:deafened') === '1')
 
@@ -53,7 +74,7 @@ export function UserPanel({
   }
 
   return (
-    <footer className="user-panel">
+    <footer className="user-panel" ref={panelRef}>
       <div className="user-panel__identity">
         <button
           className="user-panel__avatar-button"
@@ -61,7 +82,10 @@ export function UserPanel({
           title="Durumu değiştir"
           aria-label="Durumu değiştir"
           aria-expanded={statusOpen}
-          onClick={() => setStatusOpen((open) => !open)}
+          onClick={() => {
+            setDeviceOpen(false)
+            setStatusOpen((open) => !open)
+          }}
         >
           <Avatar
             className={`user-panel__avatar status-${currentStatus}`}
@@ -110,6 +134,23 @@ export function UserPanel({
               <i className="fa-solid fa-headphones" aria-hidden="true" />
             </span>
           </button>
+          <button
+            className={`icon-button user-panel__voice-btn user-panel__device-btn ${deviceOpen ? 'is-toggle-on' : ''}`}
+            type="button"
+            title={t('audio.devices')}
+            aria-label={t('audio.devices')}
+            aria-haspopup="menu"
+            aria-expanded={deviceOpen}
+            onClick={() => {
+              setStatusOpen(false)
+              setDeviceOpen((open) => !open)
+            }}
+          >
+            <i
+              className={`fa-solid fa-chevron-${deviceOpen ? 'down' : 'up'} user-panel__device-chevron`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </div>
 
@@ -151,6 +192,25 @@ export function UserPanel({
           <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
         </button>
       </div>
+
+      {deviceOpen && (
+        <div className="audio-device-popover" role="menu" aria-label={t('audio.devices')}>
+          <div className="audio-device-popover__head">
+            <span>
+              <i className="fa-solid fa-sliders" aria-hidden="true" /> {t('audio.devices')}
+            </span>
+            <button
+              type="button"
+              className="audio-device-popover__close"
+              aria-label={t('audio.close')}
+              onClick={() => setDeviceOpen(false)}
+            >
+              <i className="fa-solid fa-xmark" aria-hidden="true" />
+            </button>
+          </div>
+          <AudioDeviceControls userId={user?.id ?? null} compact />
+        </div>
+      )}
 
       {statusOpen && (
         <div className="status-menu" role="menu" aria-label="Durum seçenekleri">

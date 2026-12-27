@@ -634,6 +634,26 @@ export async function getInviteServer(code: string): Promise<string | null> {
   return preview?.server_id ?? null
 }
 
+export interface DiscoverServer {
+  id: string
+  name: string
+  description: string | null
+  icon_url: string | null
+  banner_url: string | null
+  created_at: string
+  member_count: number
+  online_count: number
+  is_member: boolean
+}
+
+/** Keşfet sayfası: yalnızca keşfete açık sunucular, tek RPC sorgusuyla. */
+export async function getDiscoverServers(): Promise<DiscoverServer[]> {
+  requireConfigured()
+  const { data, error } = await supabase.rpc('get_discover_servers')
+  if (error) throw error
+  return (data ?? []) as DiscoverServer[]
+}
+
 export async function leaveServer(serverId: string, userId: string): Promise<void> {
   requireConfigured()
   const { data, error } = await supabase

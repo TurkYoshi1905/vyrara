@@ -10,7 +10,8 @@ import {
   joinServer,
   redeemInvite,
 } from '@/lib/social'
-import { invalidateWorkspace } from '@/lib/workspace'
+import { ServerLimitModal } from '@/components/app/ServerLimitModal'
+import { SERVER_MEMBER_LIMIT, getMyServerCount, invalidateWorkspace } from '@/lib/workspace'
 import type { InvitePreview } from '@/lib/social'
 import '@/styles/waiting.css'
 
@@ -24,6 +25,7 @@ export function InvitePage() {
   const [state, setState] = useState<State>('loading')
   const [preview, setPreview] = useState<InvitePreview | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [limitOpen, setLimitOpen] = useState(false)
 
   useEffect(() => {
     if (authLoading || !code) return
@@ -54,6 +56,11 @@ export function InvitePage() {
     setState('joining')
     setError(null)
     try {
+      if ((await getMyServerCount(user.id)) >= SERVER_MEMBER_LIMIT) {
+        setLimitOpen(true)
+        setState('ready')
+        return
+      }
       const redeemed = code ? await redeemInvite(code) : null
       if (!redeemed) {
         setError('Bu davet artık geçerli değil.')
@@ -210,6 +217,7 @@ export function InvitePage() {
           </>
         ) : null}
       </div>
+      <ServerLimitModal open={limitOpen} onClose={() => setLimitOpen(false)} />
     </main>
   )
 }

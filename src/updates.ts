@@ -9,7 +9,22 @@ export interface UpdateNote {
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
-    version: '1.1.0',
+    version: '0.2.1',
+    date: '2026-12-27',
+    phase: 'release',
+    title: 'Sunucu Keşfi, Kaydedilebilir Sunucu Sıralaması ve Cihaz Bazlı Ses Ayarları',
+    notes: [
+      'Sunucu Keşfet sayfası yayında (/explore): Keşfete açık sunucular; adları, logoları, hakkında yazıları ve üye/çevrimiçi sayılarıyla keşfedilebilir. Sunucu rayının altındaki pusula simgesinden tek dokunuşla ulaşılır.',
+      'Sunucu sahipleri artık Sunucu Ayarları → Keşfet sekmesinden sunucularını keşfete açıp kapatabilir; önizleme kartı kaydedilmeden önce aynen görünür.',
+      'Sunucu rayı yenilendi: liste her ekranda yukarıdan aşağı akar, Sunucu Oluştur ve Keşfet her zaman en altta sabit durur. Sıra sürükle-bırakla değiştirilebilir; düzeniniz Supabase\'e kaydedilir ve diğer cihazlarınızda da aynen görünür.',
+      'Bir kullanıcı en fazla 100 sunucuya üye olabilir. Sınıra ulaşıldığında neden katılamadığınızı açıklayan özel bir uyarı penceresi açılır.',
+      'Ses ve Cihazlar: kullanıcı panelindeki mikrofon/kulaklık simgelerinin yanındaki oka dokununca cihaz menüsü açılır. Mikrofon ve çıkış cihazları ayrı ayrı seçilir, seviyeler ayarlanabilir ve mikrofon testi canlı seviye göstergesiyle yapılır.',
+      'Aynı ayarlar Ayarlar → Ses ve Cihazlar sekmesinde de bulunur. Tercihler cihaz başına Supabase\'e kaydedilir; telefonunuzdaki ayarlar bilgisayarınızdan bağımsızdır. Kayıtlı cihaz o cihazda yoksa bunu belirten bilgi satırı çıkar.',
+      'Sürüm numaralandırması düzeltildi: v1.0.8 → v0.1.8, v1.0.9 → v0.1.9, v1.1.0 → v0.2.0 olarak yeniden etiketlendi; bu sürüm v0.2.1.',
+    ],
+  },
+  {
+    version: '0.2.0',
     date: '2026-12-26',
     phase: 'release',
     title: 'Sunucu Davet Stüdyosu, Bağlantı Ayarları ve Profil Rozeti',
@@ -25,7 +40,7 @@ export const UPDATE_NOTES: UpdateNote[] = [
     ],
   },
   {
-    version: '1.0.9',
+    version: '0.1.9',
     date: '2026-12-26',
     phase: 'release',
     title: 'Çevrimiçi Durumu Düzeltmesi: Hayalet Çevrimiçi/Rahatsız Etme Giderildi',
@@ -37,7 +52,7 @@ export const UPDATE_NOTES: UpdateNote[] = [
     ],
   },
   {
-    version: '1.0.8',
+    version: '0.1.8',
     date: '2026-12-26',
     phase: 'release',
     title: 'Tam Ekran Ayarlar, Mobil Profil ve Bildirim Düzeltmeleri, Kayıtlı GIF Senkronu',

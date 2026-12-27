@@ -26,7 +26,7 @@ import { collectUserPermissions, hasServerPermission, reorderChannels } from '@/
 import { ServerInviteModal } from '@/components/app/ServerInviteModal'
 import { loadEffectivePresence } from '@/lib/presence'
 import { primaryRoleByUser } from '@/lib/roles'
-import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
+import { createServer, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
 import type { FriendView } from '@/lib/social'
 import type { MemberStatus, Workspace, WorkspaceMember } from '@/types/workspace'
@@ -449,6 +449,27 @@ export function AppShell() {
     setInviteOpen(true)
   }
 
+  async function handleReorderServers(orderedIds: string[]) {
+    if (!user) return
+    const byId = new Map(workspace.servers.map((server) => [server.id, server]))
+    const ordered = orderedIds.flatMap((id) => {
+      const server = byId.get(id)
+      return server ? [server] : []
+    })
+    setWorkspace((current) => ({
+      ...current,
+      servers: [
+        ...ordered,
+        ...current.servers.filter((server) => !orderedIds.includes(server.id)),
+      ],
+    }))
+    try {
+      await reorderServers(orderedIds, user.id)
+    } catch {
+      void loadWorkspace(user.id, true).then(setWorkspace)
+    }
+  }
+
   async function handleStatusChange(status: MemberStatus) {
     setManualStatusPreference(status)
     setWorkspace((current) => ({
@@ -540,6 +561,8 @@ export function AppShell() {
         onSelect={selectServer}
         onAdd={() => setCreateOpen(true)}
         onHome={() => navigate('/dm')}
+        onExplore={() => navigate('/explore')}
+        onReorderServers={(ids) => void handleReorderServers(ids)}
       />
 
       {sidebar}
@@ -637,7 +660,11 @@ export function AppShell() {
                 setDrawer(null)
                 navigate('/dm')
               }}
-              layout="horizontal"
+              onExplore={() => {
+                setDrawer(null)
+                navigate('/explore')
+              }}
+              onReorderServers={(ids) => void handleReorderServers(ids)}
             />
             {sidebar}
           </>

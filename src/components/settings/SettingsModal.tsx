@@ -6,6 +6,7 @@ import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Twemoji } from '@/components/ui/Twemoji'
 import { DeleteAccountModal } from '@/components/app/DeleteAccountModal'
+import { AudioDeviceControls } from '@/components/settings/AudioDeviceControls'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { useAuth } from '@/context/auth-context'
 import { detectDeviceKind } from '@/hooks/useAutoPresence'
@@ -39,11 +40,12 @@ import { UPDATE_NOTES } from '@/updates'
 import { APP_VERSION, FOUNDED_DATE, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
 import type { MemberStatus } from '@/types/workspace'
 
-type TabKey = 'account' | 'profile' | 'appearance' | 'language' | 'security' | 'about'
+type TabKey = 'account' | 'profile' | 'voice' | 'appearance' | 'language' | 'security' | 'about'
 
 const TABS: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
   { key: 'account', labelKey: 'settings.account', icon: 'fa-user' },
   { key: 'profile', labelKey: 'settings.profile', icon: 'fa-id-card' },
+  { key: 'voice', labelKey: 'settings.voice', icon: 'fa-microphone-lines' },
   { key: 'appearance', labelKey: 'settings.appearance', icon: 'fa-palette' },
   { key: 'language', labelKey: 'settings.language', icon: 'fa-language' },
   { key: 'security', labelKey: 'settings.security', icon: 'fa-shield-halved' },
@@ -279,7 +281,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       <div className="settings-layout">
         <nav className="settings-tabs" aria-label="Ayarlar bölümleri">
           <span className="settings-tabs__group">KULLANICI</span>
-          {TABS.slice(0, 2).map((item) => (
+          {TABS.slice(0, 3).map((item) => (
             <button
               key={item.key}
               className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
@@ -297,7 +299,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </button>
           ))}
           <span className="settings-tabs__group">UYGULAMA</span>
-          {TABS.slice(2).map((item) => (
+          {TABS.slice(3).map((item) => (
             <button
               key={item.key}
               className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
@@ -644,6 +646,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   </button>
                 </div>
               </div>
+            </section>
+          )}
+
+          {tab === 'voice' && (
+            <section className="settings-section">
+              <h3>{t('settings.voice')}</h3>
+              <p className="settings-lead">{t('audio.settingsLead')}</p>
+              <AudioDeviceControls userId={user?.id ?? null} />
             </section>
           )}
 

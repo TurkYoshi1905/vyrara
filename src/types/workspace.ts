@@ -8,7 +8,9 @@ export interface Server {
   name: string
   description: string | null
   icon_url: string | null
+  banner_url?: string | null
   owner_id: string
+  discover_enabled?: boolean
 }
 
 export interface ChannelCategory {

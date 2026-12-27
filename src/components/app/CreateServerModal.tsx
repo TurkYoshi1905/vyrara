@@ -3,7 +3,9 @@ import type { FormEvent } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { errorMessage } from '@/lib/error-message'
+import { ServerLimitModal } from '@/components/app/ServerLimitModal'
 import { getInviteServer, joinServer, redeemInvite } from '@/lib/social'
+import { SERVER_MEMBER_LIMIT, getMyServerCount } from '@/lib/workspace'
 
 interface CreateServerModalProps {
   open: boolean
@@ -32,6 +34,7 @@ export function CreateServerModal({
   const [inviteInput, setInviteInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [limitOpen, setLimitOpen] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -46,6 +49,11 @@ export function CreateServerModal({
     setError(null)
     setBusy(true)
     try {
+      if (user && (await getMyServerCount(user.id)) >= SERVER_MEMBER_LIMIT) {
+        setLimitOpen(true)
+        setBusy(false)
+        return
+      }
       if (mode === 'create') {
         await onCreate(name)
         setName('')
@@ -83,6 +91,7 @@ export function CreateServerModal({
   }
 
   return (
+    <>
     <Overlay open={open} onClose={onClose} labelledBy="create-server-title" className="small-modal">
       <header className="modal-head">
         <div>
@@ -190,5 +199,7 @@ export function CreateServerModal({
         </div>
       </form>
     </Overlay>
+    <ServerLimitModal open={limitOpen} onClose={() => setLimitOpen(false)} />
+    </>
   )
 }

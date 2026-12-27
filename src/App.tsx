@@ -15,6 +15,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { DevPreviewPage } from '@/pages/DevPreviewPage'
 import { InvitePage } from '@/pages/InvitePage'
 import { DirectMessagesPage } from '@/pages/DirectMessagesPage'
+import { ExplorePage } from '@/pages/ExplorePage'
 import { RulesPage } from '@/pages/RulesPage'
 import { ChangelogPage } from '@/pages/ChangelogPage'
 
@@ -42,6 +43,7 @@ export function App() {
         <Route path={AUTH_ROUTES.app} element={<AppShell />} />
         <Route path={`${AUTH_ROUTES.app}/*`} element={<AppShell />} />
         <Route path="/dm" element={<DirectMessagesPage />} />
+        <Route path="/explore" element={<ExplorePage />} />
       </Route>
 
       <Route path="/invite/:code" element={<InvitePage />} />

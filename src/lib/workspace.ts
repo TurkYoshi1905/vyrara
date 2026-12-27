@@ -50,7 +50,7 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
   ] = await Promise.all([
     supabase
       .from('servers')
-      .select('id, name, description, icon_url, owner_id')
+      .select('id, name, description, icon_url, banner_url, owner_id, discover_enabled')
       .order('name', { ascending: true }),
     supabase
       .from('channels')
@@ -64,7 +64,7 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
       .select('id, server_id, name, position')
       .order('position', { ascending: true }),
     // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi (sunucu -> kullanıcı id).
-    supabase.from('server_members').select('server_id, user_id, joined_at'),
+    supabase.from('server_members').select('server_id, user_id, joined_at, position'),
     supabase
       .from('server_roles')
       .select('id, server_id, name, color, permissions, position')
@@ -115,7 +115,18 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
     server_id: string
     user_id: string
     joined_at?: string | null
+    position?: number | null
   }>
+  // Sunucu sırası: kullanıcının kendi üyelik position'ı; yoksa sona, eşitlikte ada göre.
+  const myPositions = new Map(
+    linkRows
+      .filter((row) => row.user_id === userId)
+      .map((row) => [row.server_id, row.position ?? Number.MAX_SAFE_INTEGER]),
+  )
+  servers.sort((a, b) => {
+    const byPosition = (myPositions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (myPositions.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+    return byPosition !== 0 ? byPosition : a.name.localeCompare(b.name, 'tr')
+  })
   const allowedLinks = linkRows.filter((row) => allowed.has(row.server_id))
   const memberIds = new Set<string>(allowedLinks.map((row) => row.user_id))
   const serverMemberIds: Record<string, string[]> = {}
@@ -219,4 +230,26 @@ export async function createServer(
 
   invalidateWorkspace(ownerId)
   return { workspace: await loadWorkspace(ownerId, true), serverId: created.id }
+}
+
+/** Kullanıcının üye olduğu sunucu sayısı üst sınırı (DB tetikleyicisi de bunu uygular). */
+export const SERVER_MEMBER_LIMIT = 100
+
+/** Katılım öncesi sınır kontrolü için tek sayaç sorgusu. */
+export async function getMyServerCount(userId: string): Promise<number> {
+  if (!isSupabaseConfigured) return 0
+  const { count, error } = await supabase
+    .from('server_members')
+    .select('server_id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+  if (error) throw error
+  return count ?? 0
+}
+
+/** Sunucu sırasını tek transaction'da kaydeder (reorder_servers RPC). */
+export async function reorderServers(orderedIds: string[], userId: string): Promise<void> {
+  if (!isSupabaseConfigured || orderedIds.length === 0) return
+  const { error } = await supabase.rpc('reorder_servers', { p_order: orderedIds })
+  if (error) throw error
+  invalidateWorkspace(userId)
 }

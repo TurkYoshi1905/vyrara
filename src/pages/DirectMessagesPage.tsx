@@ -71,7 +71,7 @@ import { applyReactionToggle, groupReactions } from '@/types/custom-emoji'
 import type { ReactionsByMessage } from '@/types/custom-emoji'
 import { loadEffectivePresence } from '@/lib/presence'
 import { supabase } from '@/lib/supabase'
-import { createServer, invalidateWorkspace, loadWorkspace } from '@/lib/workspace'
+import { createServer, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
 import type { MemberStatus, Server } from '@/types/workspace'
 import '@/styles/workspace.css'
@@ -603,6 +603,21 @@ export function DirectMessagesPage() {
     [refreshProfile],
   )
 
+  async function handleReorderServers(orderedIds: string[]) {
+    if (!user) return
+    const byId = new Map(servers.map((server) => [server.id, server]))
+    const ordered = orderedIds.flatMap((id) => {
+      const server = byId.get(id)
+      return server ? [server] : []
+    })
+    setServers([...ordered, ...servers.filter((server) => !orderedIds.includes(server.id))])
+    try {
+      await reorderServers(orderedIds, user.id)
+    } catch {
+      void loadServers()
+    }
+  }
+
   const railProps = {
     servers,
     activeServerId: null,
@@ -610,6 +625,8 @@ export function DirectMessagesPage() {
     onAdd: () => setCreateOpen(true),
     onHome: closeChat,
     homeActive: true,
+    onExplore: () => navigate('/explore'),
+    onReorderServers: (ids: string[]) => void handleReorderServers(ids),
   }
 
   useAutoPresence(user?.id, profile?.status, handleAutoStatus)
@@ -690,10 +707,6 @@ export function DirectMessagesPage() {
   return (
     <div className="dm-page" data-view={mobileView}>
       <ServerRail {...railProps} />
-
-      <div className="dm-mobile-rail">
-        <ServerRail {...railProps} layout="horizontal" />
-      </div>
 
       <aside className="dm-list-panel">
         <header className="dm-list-panel__head">

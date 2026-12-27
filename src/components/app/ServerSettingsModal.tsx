@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AuditLogPanel } from '@/components/app/AuditLogPanel'
+import { DiscoverServerCard } from '@/components/app/DiscoverServerCard'
 import { ServerEmojisPanel } from '@/components/app/ServerEmojisPanel'
 import { Avatar } from '@/components/ui/Avatar'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
@@ -36,7 +37,7 @@ import type {
 } from '@/types/server-settings'
 import type { Channel, ChannelCategory, Server } from '@/types/workspace'
 
-type Tab = 'general' | 'channels' | 'members' | 'roles' | 'emojis' | 'audit'
+type Tab = 'general' | 'channels' | 'members' | 'roles' | 'discover' | 'emojis' | 'audit'
 type RoleSubTab = 'display' | 'permissions' | 'members'
 
 const TABS: Array<{ key: Tab; label: string; icon: string }> = [
@@ -44,6 +45,7 @@ const TABS: Array<{ key: Tab; label: string; icon: string }> = [
   { key: 'channels', label: 'Kanallar', icon: 'fa-hashtag' },
   { key: 'members', label: 'Üyeler', icon: 'fa-users' },
   { key: 'roles', label: 'Roller', icon: 'fa-shield-halved' },
+  { key: 'discover', label: 'Keşfet', icon: 'fa-compass' },
   { key: 'emojis', label: 'İfadeler', icon: 'fa-face-smile' },
   { key: 'audit', label: 'Denetim Kaydı', icon: 'fa-clipboard-list' },
 ]
@@ -138,6 +140,7 @@ export function ServerSettingsModal({
   const [name, setName] = useState(server?.name ?? '')
   const [description, setDescription] = useState(server?.description ?? '')
   const [iconUrl, setIconUrl] = useState(server?.icon_url ?? '')
+  const [discoverOn, setDiscoverOn] = useState(server?.discover_enabled ?? false)
   const [members, setMembers] = useState<ServerMemberView[]>([])
   const [memberQuery, setMemberQuery] = useState('')
   const [roles, setRoles] = useState<CustomRole[]>([])
@@ -182,6 +185,7 @@ export function ServerSettingsModal({
     setName(server.name)
     setDescription(server.description ?? '')
     setIconUrl(server.icon_url ?? '')
+    setDiscoverOn(server.discover_enabled ?? false)
   }, [open, server])
 
   useEffect(() => {
@@ -1476,6 +1480,66 @@ export function ServerSettingsModal({
               </section>
             )
           })()}
+
+          {tab === 'discover' && server && (
+            <section className="settings-section">
+              <h3>Keşfet</h3>
+              <p className="settings-lead">
+                Sunucunu Keşfet sayfasında göster. Açıkken herkes sunucunu görüp davetsiz
+                katılabilir; kapalıyken Keşfet'te görünmez.
+              </p>
+
+              <div className="role-perm-switch">
+                <div>
+                  <strong>Keşfet sayfasında göster</strong>
+                  <small>Sunucu adı, simgesi ve hakkında yazısı Keşfet kartında görünür.</small>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={discoverOn}
+                  aria-label="Keşfet sayfasında göster"
+                  className={`settings-toggle ${discoverOn ? 'is-on' : ''}`}
+                  disabled={busy}
+                  onClick={() => {
+                    const next = !discoverOn
+                    void run(async () => {
+                      await updateServer(server.id, { discover_enabled: next })
+                      setDiscoverOn(next)
+                      await recordAuditLog({
+                        serverId: server.id,
+                        actorId: user?.id,
+                        action: next ? 'server.discover_on' : 'server.discover_off',
+                        category: 'server',
+                        targetLabel: server.name,
+                      })
+                    }, next ? 'Sunucu Keşfet sayfasına eklendi.' : 'Sunucu Keşfet sayfasından kaldırıldı.')
+                  }}
+                >
+                  <span />
+                </button>
+              </div>
+
+              <div className="discover-preview">
+                <DiscoverServerCard
+                  server={{
+                    id: server.id,
+                    name: name.trim() || server.name,
+                    description: description.trim() || null,
+                    icon_url: iconUrl.trim() || null,
+                    banner_url: server.banner_url ?? null,
+                    member_count: members.length,
+                    online_count: null,
+                    is_member: true,
+                  }}
+                />
+              </div>
+              <p className="settings-footnote">
+                Önizleme, Genel sekmesindeki güncel ad, simge ve açıklamayı kullanır. Keşfet
+                kartı yalnızca bu bilgiler gösterildiğinde listelenir.
+              </p>
+            </section>
+          )}
 
           {tab === 'emojis' && server && (
             <ServerEmojisPanel server={server} canEdit={canManageExpressions} />
