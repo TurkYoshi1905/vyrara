@@ -107,12 +107,15 @@ export interface ReactionChange {
   row: RawReaction | null
 }
 
+let channelReactionSubSeq = 0
+let dmReactionSubSeq = 0
+
 export function subscribeChannelReactions(
   onChange: (change: ReactionChange) => void,
 ): () => void {
   if (!isSupabaseConfigured) return () => undefined
   const channel = supabase
-    .channel('vyrara-reactions')
+    .channel(`vyrara-reactions-${++channelReactionSubSeq}`)
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'reactions' },
@@ -156,7 +159,7 @@ export function subscribeChannelReactions(
 export function subscribeDmReactions(onChange: (change: ReactionChange) => void): () => void {
   if (!isSupabaseConfigured) return () => undefined
   const channel = supabase
-    .channel('vyrara-dm-reactions')
+    .channel(`vyrara-dm-reactions-${++dmReactionSubSeq}`)
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'dm_reactions' },

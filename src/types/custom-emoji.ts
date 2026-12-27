@@ -37,13 +37,14 @@ export function reactionKey(selection: ReactionSelection): string {
 export function groupReactions(rows: RawReaction[]): Array<ReactionGroup & { messageId: string }> {
   const groups = new Map<string, ReactionGroup & { messageId: string }>()
   for (const row of rows) {
-    const key = `${row.messageKeyId}|${row.emoji ? `u:${row.emoji}` : `c:${row.custom_emoji_id ?? ''}`}`
-    const existing = groups.get(key)
+    const groupKey = row.emoji ? `u:${row.emoji}` : `c:${row.custom_emoji_id ?? ''}`
+    const mapKey = `${row.messageKeyId}|${groupKey}`
+    const existing = groups.get(mapKey)
     if (existing) {
       if (!existing.userIds.includes(row.user_id)) existing.userIds.push(row.user_id)
     } else {
-      groups.set(key, {
-        key,
+      groups.set(mapKey, {
+        key: groupKey,
         messageId: row.messageKeyId,
         emoji: row.emoji,
         customEmojiId: row.custom_emoji_id,
