@@ -13,6 +13,8 @@ import type { AudioDeviceOption, AudioPreferences } from '@/lib/audio'
 interface AudioDeviceControlsProps {
   userId: string | null
   compact?: boolean
+  /** Yalnızca belirtilen bölümü gösterir (UserPanel mikrofon/kulaklık açılır okları için). */
+  section?: 'all' | 'mic' | 'output'
 }
 
 interface DeviceLists {
@@ -20,7 +22,13 @@ interface DeviceLists {
   outputs: AudioDeviceOption[]
 }
 
-export function AudioDeviceControls({ userId, compact = false }: AudioDeviceControlsProps) {
+export function AudioDeviceControls({
+  userId,
+  compact = false,
+  section = 'all',
+}: AudioDeviceControlsProps) {
+  const showMic = section === 'all' || section === 'mic'
+  const showOutput = section === 'all' || section === 'output'
   const { t } = useI18n()
   const [prefs, setPrefs] = useState<AudioPreferences | null>(null)
   const [devices, setDevices] = useState<DeviceLists>({ inputs: [], outputs: [] })
@@ -213,7 +221,8 @@ export function AudioDeviceControls({ userId, compact = false }: AudioDeviceCont
         </button>
       )}
 
-      <section className="audio-controls__section" aria-label={t('audio.mic')}>
+      {showMic && (
+        <section className="audio-controls__section" aria-label={t('audio.mic')}>
         <div className="audio-controls__section-head">
           <span className="audio-controls__section-title">
             <i className="fa-solid fa-microphone" aria-hidden="true" /> {t('audio.mic')}
@@ -278,8 +287,10 @@ export function AudioDeviceControls({ userId, compact = false }: AudioDeviceCont
           </div>
         )}
       </section>
+      )}
 
-      <section className="audio-controls__section" aria-label={t('audio.output')}>
+      {showOutput && (
+        <section className="audio-controls__section" aria-label={t('audio.output')}>
         <div className="audio-controls__section-head">
           <span className="audio-controls__section-title">
             <i className="fa-solid fa-headphones" aria-hidden="true" /> {t('audio.output')}
@@ -348,6 +359,7 @@ export function AudioDeviceControls({ userId, compact = false }: AudioDeviceCont
           />
         </label>
       </section>
+      )}
     </div>
   )
 }

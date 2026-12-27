@@ -26,18 +26,18 @@ export function UserPanel({
   const { t } = useI18n()
   const navigate = useNavigate()
   const [statusOpen, setStatusOpen] = useState(false)
-  const [deviceOpen, setDeviceOpen] = useState(false)
+  const [deviceMenu, setDeviceMenu] = useState<'mic' | 'output' | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    if (!deviceOpen) return
+    if (!deviceMenu) return
     const handlePointerDown = (event: PointerEvent) => {
       if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
-        setDeviceOpen(false)
+        setDeviceMenu(null)
       }
     }
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDeviceOpen(false)
+      if (event.key === 'Escape') setDeviceMenu(null)
     }
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleEscape)
@@ -45,7 +45,7 @@ export function UserPanel({
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [deviceOpen])
+  }, [deviceMenu])
   const [micMuted, setMicMuted] = useState(() => localStorage.getItem('vyrara:mic-muted') === '1')
   const [deafened, setDeafened] = useState(() => localStorage.getItem('vyrara:deafened') === '1')
 
@@ -83,7 +83,7 @@ export function UserPanel({
           aria-label={t('panel.changeStatus')}
           aria-expanded={statusOpen}
           onClick={() => {
-            setDeviceOpen(false)
+            setDeviceMenu(null)
             setStatusOpen((open) => !open)
           }}
         >
@@ -126,13 +126,13 @@ export function UserPanel({
             <button
               className="icon-button user-panel__voice-chevron"
               type="button"
-              title={t('audio.devices')}
-              aria-label={t('audio.devices')}
+              title={t('audio.mic')}
+              aria-label={t('audio.mic')}
               aria-haspopup="menu"
-              aria-expanded={deviceOpen}
+              aria-expanded={deviceMenu === 'mic'}
               onClick={() => {
                 setStatusOpen(false)
-                setDeviceOpen((open) => !open)
+                setDeviceMenu((curr) => (curr === 'mic' ? null : 'mic'))
               }}
             >
               <i className="fa-solid fa-chevron-down" aria-hidden="true" />
@@ -154,13 +154,13 @@ export function UserPanel({
             <button
               className="icon-button user-panel__voice-chevron"
               type="button"
-              title={t('audio.devices')}
-              aria-label={t('audio.devices')}
+              title={t('audio.output')}
+              aria-label={t('audio.output')}
               aria-haspopup="menu"
-              aria-expanded={deviceOpen}
+              aria-expanded={deviceMenu === 'output'}
               onClick={() => {
                 setStatusOpen(false)
-                setDeviceOpen((open) => !open)
+                setDeviceMenu((curr) => (curr === 'output' ? null : 'output'))
               }}
             >
               <i className="fa-solid fa-chevron-down" aria-hidden="true" />
@@ -208,22 +208,30 @@ export function UserPanel({
         </button>
       </div>
 
-      {deviceOpen && (
-        <div className="audio-device-popover" role="menu" aria-label={t('audio.devices')}>
+      {deviceMenu && (
+        <div
+          className="audio-device-popover"
+          role="menu"
+          aria-label={deviceMenu === 'mic' ? t('audio.mic') : t('audio.output')}
+        >
           <div className="audio-device-popover__head">
             <span>
-              <i className="fa-solid fa-sliders" aria-hidden="true" /> {t('audio.devices')}
+              <i
+                className={`fa-solid ${deviceMenu === 'mic' ? 'fa-microphone' : 'fa-headphones'}`}
+                aria-hidden="true"
+              />{' '}
+              {deviceMenu === 'mic' ? t('audio.mic') : t('audio.output')}
             </span>
             <button
               type="button"
               className="audio-device-popover__close"
               aria-label={t('audio.close')}
-              onClick={() => setDeviceOpen(false)}
+              onClick={() => setDeviceMenu(null)}
             >
               <i className="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </div>
-          <AudioDeviceControls userId={user?.id ?? null} compact />
+          <AudioDeviceControls userId={user?.id ?? null} compact section={deviceMenu} />
         </div>
       )}
 
