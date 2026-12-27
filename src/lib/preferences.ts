@@ -19,7 +19,7 @@ export type TimeFormat = '24h' | '12h'
 export function readLanguage(): Language {
   try {
     const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
-    return stored === 'tr' || stored === 'en' ? stored : DEFAULT_LANGUAGE
+    return stored === 'tr' || stored === 'en' || stored === 'az' ? stored : DEFAULT_LANGUAGE
   } catch {
     return DEFAULT_LANGUAGE
   }

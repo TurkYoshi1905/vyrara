@@ -42,7 +42,8 @@ function apply(next: Language) {
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
     if (event.key !== LANGUAGE_STORAGE_KEY || !event.newValue) return
-    const next = event.newValue === 'en' ? 'en' : 'tr'
+    const next =
+      event.newValue === 'en' ? 'en' : event.newValue === 'az' ? 'az' : 'tr'
     if (next !== current) apply(next)
   })
 }
