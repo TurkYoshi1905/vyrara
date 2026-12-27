@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/ui/Avatar'
+import { useI18n } from '@/hooks/useI18n'
 import type { MemberStatus } from '@/types/workspace'
 
 export interface MentionCandidate {
@@ -16,6 +17,7 @@ interface MentionPickerProps {
 }
 
 export function MentionPicker({ query, candidates, onSelect }: MentionPickerProps) {
+  const { t } = useI18n()
   if (query === null) return null
 
   const normalized = query.toLowerCase()
@@ -30,8 +32,8 @@ export function MentionPicker({ query, candidates, onSelect }: MentionPickerProp
   if (filtered.length === 0) return null
 
   return (
-    <div className="mention-picker" role="listbox" aria-label="Kullanıcı etiketle">
-      <div className="mention-picker__head">ÜYELER</div>
+    <div className="mention-picker" role="listbox" aria-label={t('mention.title')}>
+      <div className="mention-picker__head">{t('mention.members')}</div>
       {filtered.map((member) => (
         <button
           key={member.id}

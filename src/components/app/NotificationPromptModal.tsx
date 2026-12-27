@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import {
   getDesktopNotificationPermission,
   requestDesktopNotificationPermission,
@@ -17,6 +18,7 @@ function isDismissedForever(): boolean {
 }
 
 export function NotificationPromptModal() {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [dontAskAgain, setDontAskAgain] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -84,23 +86,23 @@ export function NotificationPromptModal() {
             <i className="fa-solid fa-bell" />
           </span>
           <div>
-            <h2 id="notif-prompt-title">Masaüstü bildirimlerini aç</h2>
-            <p>Sekme arka plandayken önemli mesajları kaçırma.</p>
+            <h2 id="notif-prompt-title">{t('notifPrompt.title')}</h2>
+            <p>{t('notifPrompt.lead')}</p>
           </div>
         </div>
 
         <ul className="notif-prompt__list">
           <li>
             <i className="fa-solid fa-at" aria-hidden="true" />
-            <span>Bir kanalda @etiketlendiğinde anında haberdar ol</span>
+            <span>{t('notifPrompt.bulletMention')}</span>
           </li>
           <li>
             <i className="fa-solid fa-comment-dots" aria-hidden="true" />
-            <span>Yeni direkt mesaj geldiğinde tek tıkla sohbete dön</span>
+            <span>{t('notifPrompt.bulletDm')}</span>
           </li>
           <li>
             <i className="fa-solid fa-user-plus" aria-hidden="true" />
-            <span>Gelen arkadaşlık isteklerini gecikmeden gör</span>
+            <span>{t('notifPrompt.bulletFriend')}</span>
           </li>
         </ul>
 
@@ -110,7 +112,7 @@ export function NotificationPromptModal() {
             checked={dontAskAgain}
             onChange={(event) => setDontAskAgain(event.target.checked)}
           />
-          <span>Bir daha sorma</span>
+          <span>{t('notifPrompt.dontAsk')}</span>
         </label>
 
         <div className="compact-modal__actions">
@@ -120,7 +122,7 @@ export function NotificationPromptModal() {
             disabled={busy}
             onClick={handleDismiss}
           >
-            Şimdi değil
+            {t('notifPrompt.notNow')}
           </button>
           <button
             type="button"
@@ -128,7 +130,7 @@ export function NotificationPromptModal() {
             disabled={busy}
             onClick={() => void handleAllow()}
           >
-            <i className="fa-solid fa-bell" aria-hidden="true" /> İzin Ver
+            <i className="fa-solid fa-bell" aria-hidden="true" /> {t('notifPrompt.allow')}
           </button>
         </div>
       </div>

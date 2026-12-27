@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
@@ -16,6 +17,7 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
+  const { t } = useI18n()
   const { profile, user, refreshProfile } = useAuth()
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [bio, setBio] = useState(profile?.bio ?? '')
@@ -38,7 +40,7 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
   async function handleSave() {
     const clean = displayName.trim()
     if (clean.length < 2 || clean.length > 40) {
-      setNotice({ kind: 'error', text: 'Görünen ad 2-40 karakter olmalı.' })
+      setNotice({ kind: 'error', text: t('profileEdit.displayNameRule') })
       return
     }
     if (!user) return
@@ -58,9 +60,9 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
         .eq('id', user.id)
       if (error) throw error
       await refreshProfile()
-      setNotice({ kind: 'ok', text: 'Profil güncellendi.' })
+      setNotice({ kind: 'ok', text: t('profileEdit.savedNotice') })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Profil kaydedilemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('profileEdit.saveFailed')) })
     } finally {
       setBusy(false)
     }
@@ -75,16 +77,16 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// PROFİLİ DÜZENLE</span>
-          <h2 id="profile-modal-title">Kendini göster.</h2>
+          <span className="auth-eyebrow">{t('profileEdit.eyebrow')}</span>
+          <h2 id="profile-modal-title">{t('profileEdit.title')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
 
       <div className="profile-modal__body">
-        <aside className="profile-preview" aria-label="Profil önizlemesi">
+        <aside className="profile-preview" aria-label={t('profileEdit.preview')}>
           <div
             className="profile-preview__banner"
             style={bannerUrl.trim() ? { backgroundImage: `url(${bannerUrl.trim()})` } : undefined}
@@ -99,14 +101,14 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
               status={status}
               size={64}
             />
-            <h3>{displayName.trim() || 'Görünen ad'}</h3>
+            <h3>{displayName.trim() || t('profileEdit.displayName')}</h3>
             <span className="profile-preview__handle">@{profile?.username ?? 'kullanici'}</span>
             <span className={`profile-preview__status status-${status}`}>
-              <i className="fa-solid fa-circle" aria-hidden="true" /> {statusLabel(status)}
+              <i className="fa-solid fa-circle" aria-hidden="true" /> {statusLabel(status, t)}
             </span>
           </div>
           <p className="profile-preview__bio">
-            {bio.trim() || 'Kendini anlatan birkaç kelime burada görünecek.'}
+            {bio.trim() || t('profileEdit.bioHint')}
           </p>
           <span className="profile-preview__foot">Vyrara · {VERSION_LABEL}</span>
         </aside>
@@ -127,20 +129,20 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
               userId={user?.id ?? null}
               value={avatarUrl}
               prefix="avatar"
-              label="Avatar yükle"
+              label={t('profileEdit.avatarUpload')}
               onUploaded={(url) => setAvatarUrl(url)}
             />
             <AvatarUpload
               userId={user?.id ?? null}
               value={bannerUrl}
               prefix="banner"
-              label="Banner yükle"
+              label={t('profileEdit.bannerUpload')}
               onUploaded={(url) => setBannerUrl(url)}
             />
           </div>
 
           <label className="field">
-            <span className="field__label">Görünen ad</span>
+            <span className="field__label">{t('profileEdit.displayName')}</span>
             <span className="field__control">
               <i className="fa-regular fa-user" aria-hidden="true" />
               <input
@@ -152,30 +154,30 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
           </label>
 
           <label className="field">
-            <span className="field__label">Kullanıcı adı</span>
+            <span className="field__label">{t('friends.username')}</span>
             <span className="field__control field__control--prefix">
               <span className="field__prefix">@</span>
               <input value={profile?.username ?? ''} readOnly aria-readonly="true" />
             </span>
-            <span className="field__hint">Kullanıcı adı benzersizdir, değiştirilemez.</span>
+            <span className="field__hint">{t('profileEdit.usernameHint')}</span>
           </label>
 
           <label className="field">
             <span className="field__label">
-              Hakkımda <span className="field__counter">{bio.length}/160</span>
+              {t('profileEdit.about')} <span className="field__counter">{bio.length}/160</span>
             </span>
             <textarea
               className="profile-textarea"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={160}
-              placeholder="Ne yapıyorsun, nelere heyecanlısın?"
+              placeholder={t('profileEdit.bioPlaceholder')}
               rows={3}
             />
           </label>
 
           <label className="field">
-            <span className="field__label">Avatar bağlantısı</span>
+            <span className="field__label">{t('profileEdit.avatarUrl')}</span>
             <span className="field__control">
               <i className="fa-regular fa-image" aria-hidden="true" />
               <input
@@ -187,7 +189,7 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
           </label>
 
           <label className="field">
-            <span className="field__label">Banner bağlantısı</span>
+            <span className="field__label">{t('profileEdit.bannerUrl')}</span>
             <span className="field__control">
               <i className="fa-solid fa-panorama" aria-hidden="true" />
               <input
@@ -199,7 +201,7 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
           </label>
 
           <div className="field">
-            <span className="field__label">Durum</span>
+            <span className="field__label">{t('profileEdit.status')}</span>
             <div className="settings-status-grid">
               {STATUS_OPTIONS.map((option) => (
                 <button
@@ -212,7 +214,7 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
                     className={`fa-solid ${option.icon} status-${option.value}`}
                     aria-hidden="true"
                   />
-                  {option.label}
+                  {t(option.labelKey)}
                 </button>
               ))}
             </div>
@@ -227,7 +229,7 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
           onClick={onBack ?? onClose}
           disabled={busy}
         >
-          <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Geri
+          <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('crop.back')}
         </button>
         <button
           className="btn btn--primary"
@@ -237,11 +239,12 @@ export function ProfileModal({ open, onClose, onBack }: ProfileModalProps) {
         >
           {busy ? (
             <>
-              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Kaydediliyor
+              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+              {t('crop.saving')}
             </>
           ) : (
             <>
-              <i className="fa-solid fa-check" aria-hidden="true" /> Kaydet
+              <i className="fa-solid fa-check" aria-hidden="true" /> {t('crop.save')}
             </>
           )}
         </button>

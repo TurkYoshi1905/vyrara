@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { useFavoriteGifs } from '@/lib/favorite-gifs'
 import { fetchTrendingGifs, searchKlipyGifs } from '@/lib/klipy'
 import type { KlipyGif } from '@/lib/klipy'
@@ -12,6 +13,7 @@ interface GifPickerProps {
 }
 
 export function GifPicker({ onSelect, onClose }: GifPickerProps) {
+  const { t } = useI18n()
   const { user } = useAuth()
   const { favorites, isFavorite, toggle } = useFavoriteGifs(user?.id)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -56,7 +58,7 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
         })
         .catch((cause) => {
           if (cause instanceof DOMException && cause.name === 'AbortError') return
-          setError('GIF’ler yüklenemedi.')
+          setError(t('gif.loadFailed'))
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false)
@@ -80,7 +82,7 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
   const displayedGifs: KlipyGif[] = tab === 'favorites' ? visibleFavorites : gifs
 
   return (
-    <div ref={rootRef} className="gif-picker" role="dialog" aria-label="GIF seçici">
+    <div ref={rootRef} className="gif-picker" role="dialog" aria-label={t('gif.title')}>
       <div className="gif-picker__head">
         <label className="gif-picker__search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
@@ -88,15 +90,15 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={tab === 'favorites' ? 'Favori GIF’lerde ara...' : 'Klipy’de GIF ara...'}
-            aria-label="GIF ara"
+            placeholder={tab === 'favorites' ? t('gif.searchFav') : t('gif.searchKlipy')}
+            aria-label={t('gif.searchAria')}
             autoFocus
           />
           {query && (
             <button
               type="button"
               className="gif-picker__clear"
-              aria-label="Temizle"
+              aria-label={t('gif.clear')}
               onClick={() => setQuery('')}
             >
               <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -107,8 +109,8 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
           <button
             type="button"
             className="icon-button"
-            title="Farklı GIF’ler getir"
-            aria-label="Farklı GIF’ler getir"
+            title={t('gif.refresh')}
+            aria-label={t('gif.refresh')}
             onClick={() => setRefreshTick((n) => n + 1)}
           >
             <i className="fa-solid fa-arrows-rotate" aria-hidden="true" />
@@ -117,14 +119,14 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
         <button
           type="button"
           className="icon-button"
-          aria-label="GIF penceresini kapat"
+          aria-label={t('gif.close')}
           onClick={onClose}
         >
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="gif-picker__tabs" role="tablist" aria-label="GIF sekmeleri">
+      <div className="gif-picker__tabs" role="tablist" aria-label={t('gif.tabsAria')}>
         <button
           type="button"
           role="tab"
@@ -133,7 +135,7 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
           onClick={() => setTab('trending')}
         >
           <i className="fa-solid fa-fire" aria-hidden="true" />
-          <span>Popüler</span>
+          <span>{t('gif.trending')}</span>
         </button>
         <button
           type="button"
@@ -143,7 +145,7 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
           onClick={() => setTab('favorites')}
         >
           <i className="fa-solid fa-star" aria-hidden="true" />
-          <span>Favorilerim</span>
+          <span>{t('gif.favorites')}</span>
           {favorites.length > 0 && <small>{favorites.length}</small>}
         </button>
       </div>
@@ -152,7 +154,7 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
         {tab === 'trending' && loading ? (
           <div className="gif-picker__state">
             <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />
-            <span>GIF’ler yükleniyor...</span>
+            <span>{t('gif.loading')}</span>
           </div>
         ) : tab === 'trending' && error ? (
           <div className="gif-picker__state">{error}</div>
@@ -161,14 +163,10 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
             {tab === 'favorites' ? (
               <>
                 <i className="fa-regular fa-star" aria-hidden="true" />
-                <span>
-                  {query.trim()
-                    ? 'Aramanla eşleşen favori GIF yok.'
-                    : 'Henüz favori GIF eklemedin. Bir GIF’in üzerine gelip yıldıza tıkla.'}
-                </span>
+                <span>{query.trim() ? t('gif.noFavMatch') : t('gif.noFav')}</span>
               </>
             ) : (
-              <span>Sonuç bulunamadı.</span>
+              <span>{t('gif.noResults')}</span>
             )}
           </div>
         ) : (
@@ -191,8 +189,8 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
                   <button
                     type="button"
                     className={`gif-star-btn ${starred ? 'is-starred' : ''}`}
-                    title={starred ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-                    aria-label={starred ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+                    title={starred ? t('gif.removeFav') : t('gif.addFav')}
+                    aria-label={starred ? t('gif.removeFav') : t('gif.addFav')}
                     aria-pressed={starred}
                     onClick={(event) => {
                       event.stopPropagation()

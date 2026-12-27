@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { ServerLimitModal } from '@/components/app/ServerLimitModal'
 import { getInviteServer, joinServer, redeemInvite } from '@/lib/social'
@@ -28,6 +29,7 @@ export function CreateServerModal({
   onCreate,
   onJoined,
 }: CreateServerModalProps) {
+  const { t } = useI18n()
   const { user } = useAuth()
   const [mode, setMode] = useState<'create' | 'join'>('create')
   const [name, setName] = useState('')
@@ -61,18 +63,18 @@ export function CreateServerModal({
         return
       }
 
-      if (!user) throw new Error('Sunucuya katılmak için giriş yapmalısın.')
+      if (!user) throw new Error(t('createServer.needLogin'))
       const code = parseInviteCode(inviteInput)
       if (code.length < 4) {
-        throw new Error('Geçerli bir davet bağlantısı veya kodu gir.')
+        throw new Error(t('createServer.invalidCodeInput'))
       }
       const serverId = await getInviteServer(code)
       if (!serverId) {
-        throw new Error('Davet kodu geçersiz veya süresi dolmuş.')
+        throw new Error(t('createServer.invalidCode'))
       }
       const redeemed = await redeemInvite(code)
       if (!redeemed) {
-        throw new Error('Davet kodu geçersiz veya süresi dolmuş.')
+        throw new Error(t('createServer.invalidCode'))
       }
       await joinServer(serverId, user.id, redeemed.temporary_until)
       await onJoined?.(serverId)
@@ -82,7 +84,7 @@ export function CreateServerModal({
       setError(
         errorMessage(
           cause,
-          mode === 'create' ? 'Sunucu oluşturulamadı.' : 'Sunucuya katılınamadı.',
+          mode === 'create' ? t('createServer.createFailed') : t('invitePage.joinFailed'),
         ),
       )
     } finally {
@@ -96,13 +98,13 @@ export function CreateServerModal({
       <header className="modal-head">
         <div>
           <span className="auth-eyebrow">
-            {mode === 'create' ? '// YENİ SUNUCU' : '// SUNUCUYA KATIL'}
+            {mode === 'create' ? t('createServer.eyebrowNew') : t('createServer.eyebrowJoin')}
           </span>
           <h2 id="create-server-title">
-            {mode === 'create' ? 'Yer aç.' : 'Bir topluluğa katıl.'}
+            {mode === 'create' ? t('createServer.titleCreate') : t('createServer.titleJoin')}
           </h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
@@ -116,7 +118,7 @@ export function CreateServerModal({
             setError(null)
           }}
         >
-          <i className="fa-solid fa-plus" aria-hidden="true" /> Sunucu oluştur
+          <i className="fa-solid fa-plus" aria-hidden="true" /> {t('createServer.tabCreate')}
         </button>
         <button
           className={mode === 'join' ? 'is-active' : ''}
@@ -126,15 +128,14 @@ export function CreateServerModal({
             setError(null)
           }}
         >
-          <i className="fa-solid fa-right-to-bracket" aria-hidden="true" /> Sunucuya katıl
+          <i className="fa-solid fa-right-to-bracket" aria-hidden="true" />{' '}
+          {t('createServer.tabJoin')}
         </button>
       </div>
 
       <form className="modal-body" onSubmit={handleSubmit}>
         <p className="modal-lead">
-          {mode === 'create'
-            ? 'Adını ver; genel, duyurular ve ses kanalı hazır gelsin.'
-            : 'Arkadaşının gönderdiği davet linkini veya kodunu yapıştırıp hemen katıl.'}
+          {mode === 'create' ? t('createServer.leadCreate') : t('createServer.leadJoin')}
         </p>
 
         {error && (
@@ -146,14 +147,14 @@ export function CreateServerModal({
 
         {mode === 'create' ? (
           <label className="field">
-            <span className="field__label">Sunucu adı</span>
+            <span className="field__label">{t('createServer.serverName')}</span>
             <span className="field__control">
               <i className="fa-regular fa-comments" aria-hidden="true" />
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Mesela: Gece Kabini"
+                placeholder={t('createServer.namePlaceholder')}
                 minLength={2}
                 maxLength={80}
                 required
@@ -163,7 +164,7 @@ export function CreateServerModal({
           </label>
         ) : (
           <label className="field">
-            <span className="field__label">Davet bağlantısı veya kodu</span>
+            <span className="field__label">{t('createServer.inviteLabel')}</span>
             <span className="field__control">
               <i className="fa-solid fa-link" aria-hidden="true" />
               <input
@@ -175,23 +176,23 @@ export function CreateServerModal({
                 autoFocus
               />
             </span>
-            <span className="field__hint">Tam davet linki veya 10 haneli davet kodu girebilirsin.</span>
+            <span className="field__hint">{t('createServer.inviteHint')}</span>
           </label>
         )}
 
         <div className="modal-actions">
           <button className="btn btn--ghost" type="button" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </button>
           <button className="btn btn--primary" type="submit" disabled={busy}>
             {busy ? (
               <>
                 <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                {mode === 'create' ? 'Oluşturuluyor' : 'Katılınıyor'}
+                {mode === 'create' ? t('invite.creating') : t('invitePage.joining')}
               </>
             ) : (
               <>
-                {mode === 'create' ? 'Sunucuyu kur' : 'Sunucuya katıl'}{' '}
+                {mode === 'create' ? t('createServer.submitCreate') : t('createServer.submitJoin')}{' '}
                 <i className="fa-solid fa-arrow-right" aria-hidden="true" />
               </>
             )}

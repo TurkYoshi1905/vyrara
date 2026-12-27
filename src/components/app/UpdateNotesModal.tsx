@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
-import { UPDATE_NOTES } from '@/updates'
+import { useI18n } from '@/hooks/useI18n'
+import { UPDATE_NOTES, localizedUpdateNote } from '@/updates'
 import { APP_VERSION, VERSION_LABEL } from '@/version'
 
 function seenKey(version: string): string {
@@ -28,22 +29,24 @@ function markNotesSeen(version: string) {
  * Kapatıldığında (buton, X, Escape, backdrop) bir daha gösterilmez.
  */
 export function UpdateNotesModal() {
-  const note =
+  const { t, language } = useI18n()
+  const noteEntry =
     UPDATE_NOTES.find((entry) => entry.version === APP_VERSION) ?? UPDATE_NOTES[0] ?? null
+  const note = noteEntry ? localizedUpdateNote(noteEntry, language) : null
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    if (!note) return
-    if (!hasSeenNotes(note.version)) {
+    if (!noteEntry) return
+    if (!hasSeenNotes(noteEntry.version)) {
       const timer = window.setTimeout(() => setOpen(true), 600)
       return () => window.clearTimeout(timer)
     }
-  }, [note])
+  }, [noteEntry])
 
-  if (!note) return null
+  if (!note || !noteEntry) return null
 
   function close() {
-    markNotesSeen(note!.version)
+    markNotesSeen(noteEntry!.version)
     setOpen(false)
   }
 
@@ -51,13 +54,13 @@ export function UpdateNotesModal() {
     <Overlay open={open} onClose={close} labelledBy="update-notes-title" className="small-modal update-notes-modal">
       <header className="modal-head update-notes__head">
         <div>
-          <span className="auth-eyebrow">// GÜNCELLEME NOTLARI</span>
+          <span className="auth-eyebrow">{t('notes.eyebrow')}</span>
           <h2 id="update-notes-title">
-            {VERSION_LABEL} yayınlandı
+            {t('notes.published').replace('{version}', VERSION_LABEL)}
           </h2>
           <p className="update-notes__subtitle">{note.title}</p>
         </div>
-        <button className="modal-close" type="button" onClick={close} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={close} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
@@ -72,7 +75,7 @@ export function UpdateNotesModal() {
 
       <div className="modal-actions update-notes__actions">
         <button className="btn btn--primary" type="button" onClick={close} autoFocus>
-          <i className="fa-solid fa-check" aria-hidden="true" /> Anladım
+          <i className="fa-solid fa-check" aria-hidden="true" /> {t('serverLimit.action')}
         </button>
       </div>
     </Overlay>

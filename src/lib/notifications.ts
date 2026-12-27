@@ -1,3 +1,4 @@
+import { translateCurrent } from '@/lib/preferences'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 
 export interface NotificationItem {
@@ -98,7 +99,7 @@ function mapNotification(row: RawNotificationRow): NotificationItem {
     excerpt: row.excerpt,
     read_at: row.read_at,
     created_at: row.created_at,
-    actor_name: row.actor?.display_name ?? 'Üye',
+    actor_name: row.actor?.display_name ?? translateCurrent('common.member'),
     actor_username: row.actor?.username ?? 'uye',
     actor_avatar: row.actor?.avatar_url ?? null,
     channel_name: row.channel?.name ?? null,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { leaveServer } from '@/lib/social'
 import type { Server } from '@/types/workspace'
@@ -19,6 +20,7 @@ export function LeaveServerModal({
   userId,
   onLeft,
 }: LeaveServerModalProps) {
+  const { t } = useI18n()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,7 +39,7 @@ export function LeaveServerModal({
       onLeft(server.id)
       onClose()
     } catch (cause) {
-      setError(errorMessage(cause, 'Sunucudan ayrılınamadı.'))
+      setError(errorMessage(cause, t('leaveServer.failed')))
       setBusy(false)
     }
   }
@@ -46,14 +48,14 @@ export function LeaveServerModal({
     <Overlay open={open} onClose={onClose} labelledBy="leave-server-title" className="small-modal leave-server-modal">
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// ONAY</span>
-          <h2 id="leave-server-title">Sunucudan ayrıl?</h2>
+          <span className="auth-eyebrow">{t('common.confirmEyebrow')}</span>
+          <h2 id="leave-server-title">{t('leaveServer.title')}</h2>
         </div>
         <button
           className="modal-close"
           type="button"
           onClick={onClose}
-          aria-label="Kapat"
+          aria-label={t('common.close')}
           disabled={busy}
         >
           <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -62,8 +64,7 @@ export function LeaveServerModal({
 
       <div className="modal-body">
         <p className="modal-lead">
-          <strong>{server?.name ?? 'Bu sunucu'}</strong>dan ayrılacak ve üyeliklerin
-          kaldırılacak. Sunucuya tekrar davetle dönebilirsin.
+          {t('leaveServer.lead').replace('{name}', server?.name ?? t('common.thisServer'))}
         </p>
 
         {server && (
@@ -77,7 +78,7 @@ export function LeaveServerModal({
             )}
             <span>
               <strong>{server.name}</strong>
-              <small>Üyeliğin anında kaldırılacak</small>
+              <small>{t('leaveServer.notice')}</small>
             </span>
           </div>
         )}
@@ -91,7 +92,7 @@ export function LeaveServerModal({
 
         <div className="modal-actions">
           <button className="btn btn--ghost" type="button" onClick={onClose} disabled={busy}>
-            <i className="fa-solid fa-xmark" aria-hidden="true" /> Hayır
+            <i className="fa-solid fa-xmark" aria-hidden="true" /> {t('common.no')}
           </button>
           <button
             className="btn btn--danger"
@@ -104,7 +105,7 @@ export function LeaveServerModal({
             ) : (
               <i className="fa-solid fa-door-open" aria-hidden="true" />
             )}
-            Evet, Ayrıl
+            {t('leaveServer.confirm')}
           </button>
         </div>
       </div>

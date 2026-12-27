@@ -1,4 +1,5 @@
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import { formatBytes, MAX_CHAT_FILE_BYTES } from '@/lib/chat-upload'
 
 export interface FileLimitInfo {
@@ -12,6 +13,7 @@ interface FileLimitModalProps {
 }
 
 export function FileLimitModal({ info, onClose }: FileLimitModalProps) {
+  const { t } = useI18n()
   const ratio = info ? Math.min(100, Math.round((info.fileSize / MAX_CHAT_FILE_BYTES) * 100)) : 0
 
   return (
@@ -23,10 +25,10 @@ export function FileLimitModal({ info, onClose }: FileLimitModalProps) {
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// YÜKLEME SINIRI</span>
-          <h2 id="file-limit-title">Dosya boyutu 10 MB sınırını aşıyor</h2>
+          <span className="auth-eyebrow">{t('fileLimit.eyebrow')}</span>
+          <h2 id="file-limit-title">{t('fileLimit.title')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
@@ -38,8 +40,9 @@ export function FileLimitModal({ info, onClose }: FileLimitModalProps) {
             <div className="file-limit__meta">
               <strong>{info?.fileName}</strong>
               <small>
-                Seçilen boyut: <strong>{info ? formatBytes(info.fileSize) : '—'}</strong> · Maksimum
-                sınır: <strong>10.00 MB</strong>
+                {t('fileLimit.selectedSize')}:{' '}
+                <strong>{info ? formatBytes(info.fileSize) : '—'}</strong> ·{' '}
+                {t('fileLimit.maxLimit')}: <strong>10.00 MB</strong>
               </small>
             </div>
           </div>
@@ -49,14 +52,12 @@ export function FileLimitModal({ info, onClose }: FileLimitModalProps) {
         </div>
 
         <p className="modal-lead">
-          Hızlı ve kararlı sohbet deneyimi için tek seferde en fazla <strong>10 MB</strong> dosya
-          veya görsel paylaşabilirsin. Dosyayı sıkıştırıp ya da daha küçük bir sürümünü seçip tekrar
-          deneyebilirsin.
+          {t('fileLimit.leadBefore')} <strong>10 MB</strong> {t('fileLimit.leadAfter')}
         </p>
 
         <div className="modal-actions">
           <button className="btn btn--primary" type="button" onClick={onClose}>
-            <i className="fa-solid fa-check" aria-hidden="true" /> Anladım
+            <i className="fa-solid fa-check" aria-hidden="true" /> {t('serverLimit.action')}
           </button>
         </div>
       </div>

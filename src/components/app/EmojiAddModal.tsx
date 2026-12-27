@@ -157,33 +157,33 @@ export function EmojiAddModal({
   async function handleSubmit() {
     if (busy || rendering || !natural) return
     if (!nameValid) {
-      setError('Emoji adı 2-32 karakter; küçük harf, rakam ve alt çizgi olabilir.')
+      setError(t('emojiAdd.nameRule'))
       return
     }
     if (nameTaken) {
-      setError('Bu emoji adı bu sunucuda zaten kullanılıyor.')
+      setError(t('emojiAdd.nameTaken'))
       return
     }
     setRendering(true)
     setError(null)
     try {
       const image = imgRef.current
-      if (!image || !natural) throw new Error('Görsel henüz hazır değil.')
+      if (!image || !natural) throw new Error(t('emojiAdd.imageNotReady'))
       const canvas = renderCanvas(OUTPUT_SIZE)
-      if (!canvas) throw new Error('Canvas bağlamı oluşturulamadı.')
+      if (!canvas) throw new Error(t('crop.canvasFailed'))
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((b) => resolve(b), 'image/png'),
       )
-      if (!blob) throw new Error('Emoji görseli oluşturulamadı.')
+      if (!blob) throw new Error(t('emojiAdd.createFailed'))
       if (blob.size > 256 * 1024) {
-        throw new Error('Emoji görseli 256 KB sınırını aşıyor. Daha sade bir görsel deneyin.')
+        throw new Error(t('emojiAdd.tooLarge'))
       }
       setBusy(true)
       const emoji = await createServerEmoji(server.id, userId, blob, cleanName)
       onUploaded(emoji)
       onClose()
     } catch (cause) {
-      setError(errorMessage(cause, 'Emoji yüklenemedi.'))
+      setError(errorMessage(cause, t('emojiAdd.uploadFailed')))
     } finally {
       setRendering(false)
       setBusy(false)
@@ -208,7 +208,7 @@ export function EmojiAddModal({
             <button
               type="button"
               className="modal-close"
-              aria-label="Kapat"
+              aria-label={t('common.close')}
               disabled={submitting}
               onClick={onClose}
             >
@@ -218,7 +218,7 @@ export function EmojiAddModal({
             <button
               type="button"
               className="emoji-editor__reset"
-              aria-label="Tüm düzenlemeleri sıfırla"
+              aria-label={t('emojiAdd.resetAll')}
               disabled={submitting}
               onClick={handleReset}
             >
@@ -259,7 +259,7 @@ export function EmojiAddModal({
               <img
                 ref={imgRef}
                 src={src}
-                alt="Emoji önizlemesi"
+                alt={t('emojiAdd.preview')}
                 draggable={false}
                 className="emoji-editor__image"
                 onLoad={(event) => {
@@ -282,7 +282,7 @@ export function EmojiAddModal({
             <button
               type="button"
               className="emoji-editor__ctl"
-              aria-label="90 derece döndür"
+              aria-label={t('emojiAdd.rotate90')}
               disabled={submitting}
               onClick={() => setRotation((r) => (r + 90) % 360)}
             >
@@ -291,7 +291,7 @@ export function EmojiAddModal({
             <button
               type="button"
               className={`emoji-editor__ctl ${flipX ? 'is-active' : ''}`}
-              aria-label="Yatay çevir"
+              aria-label={t('crop.flipHorizontal')}
               aria-pressed={flipX}
               disabled={submitting}
               onClick={() => setFlipX((v) => !v)}
@@ -306,7 +306,7 @@ export function EmojiAddModal({
                 max={3.5}
                 step={0.05}
                 value={zoom}
-                aria-label="Yakınlaştırma oranı"
+                aria-label={t('crop.zoomLabel')}
                 disabled={submitting}
                 onChange={(event) => setZoom(parseFloat(event.target.value))}
               />
@@ -328,7 +328,7 @@ export function EmojiAddModal({
             </div>
             <div className="emoji-editor__preview-box">
               {previewSrc ? (
-                <img src={previewSrc} alt="Emoji tekil önizleme" width={56} height={56} draggable={false} />
+                <img src={previewSrc} alt={t('emojiAdd.singlePreview')} width={56} height={56} draggable={false} />
               ) : null}
             </div>
           </div>
@@ -349,7 +349,7 @@ export function EmojiAddModal({
                 <button
                   type="button"
                   className="emoji-editor__clear"
-                  aria-label="Emoji adını temizle"
+                  aria-label={t('emojiAdd.clearName')}
                   onClick={() => setName('')}
                 >
                   <i className="fa-solid fa-circle-xmark" aria-hidden="true" />
@@ -357,9 +357,9 @@ export function EmojiAddModal({
               )}
             </span>
             {nameTaken ? (
-              <span className="field__hint is-error">Bu isim kullanılıyor.</span>
+              <span className="field__hint is-error">{t('emojiAdd.nameTakenShort')}</span>
             ) : (
-              <span className="field__hint">2-32 karakter · küçük harf, rakam, alt çizgi</span>
+              <span className="field__hint">{t('emojiAdd.nameHint')}</span>
             )}
           </label>
 
@@ -376,7 +376,7 @@ export function EmojiAddModal({
                 </span>
               )}
               <strong>{server.name}</strong>
-              <small>{slotsLeft} açık yuva</small>
+              <small>{t('emojiAdd.slotsLeft').replace('{n}', String(slotsLeft))}</small>
             </div>
           </div>
 
@@ -394,7 +394,8 @@ export function EmojiAddModal({
           >
             {submitting ? (
               <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Yükleniyor
+                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                {t('upload.uploading')}
               </>
             ) : (
               t('emojis.complete')

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useI18n } from '@/hooks/useI18n'
 
 interface ImageCropModalProps {
   file: File | null
@@ -23,6 +24,7 @@ export function ImageCropModal({
   onCancel,
   onConfirm,
 }: ImageCropModalProps) {
+  const { t } = useI18n()
   const [src, setSrc] = useState<string | null>(null)
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
   const [zoom, setZoom] = useState(1)
@@ -107,7 +109,7 @@ export function ImageCropModal({
       canvas.width = outW
       canvas.height = outH
       const ctx = canvas.getContext('2d')
-      if (!ctx) throw new Error('Canvas bağlamı oluşturulamadı.')
+      if (!ctx) throw new Error(t('crop.canvasFailed'))
 
       ctx.fillStyle = '#0B0E12'
       ctx.fillRect(0, 0, outW, outH)
@@ -125,7 +127,7 @@ export function ImageCropModal({
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob(
           (result) => {
-            if (!result) reject(new Error('Görsel kaydedilemedi.'))
+            if (!result) reject(new Error(t('crop.saveFailed')))
             else resolve(result)
           },
           'image/webp',
@@ -143,7 +145,7 @@ export function ImageCropModal({
       className="crop-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={isBanner ? 'Kapak görselini düzenle' : 'Profil fotoğrafını düzenle'}
+      aria-label={isBanner ? t('crop.editBanner') : t('crop.editAvatar')}
       onClick={() => {
         if (!busy && !rendering) onCancel()
       }}
@@ -152,14 +154,14 @@ export function ImageCropModal({
         <header className="crop-modal__head">
           <div>
             <span className="auth-eyebrow">
-              // {isBanner ? 'KAPAK DÜZENLEYİCİ' : 'PROFİL FOTOĞRAFI'}
+              // {isBanner ? t('crop.eyebrowBanner') : t('crop.eyebrowAvatar')}
             </span>
-            <h3>{isBanner ? 'Kapak kadrajını ayarla' : 'Görseli kırp ve hizala'}</h3>
+            <h3>{isBanner ? t('crop.subtitle') : t('crop.subtitleAvatar')}</h3>
           </div>
           <button
             type="button"
             className="modal-close"
-            aria-label="Kapat"
+            aria-label={t('common.close')}
             disabled={busy || rendering}
             onClick={onCancel}
           >
@@ -205,7 +207,7 @@ export function ImageCropModal({
           <img
             ref={imgRef}
             src={src}
-            alt="Kırpma önizlemesi"
+            alt={t('crop.preview')}
             draggable={false}
             className="crop-stage__image"
             onLoad={(event) => {
@@ -227,8 +229,7 @@ export function ImageCropModal({
         </div>
 
         <p className="crop-hint">
-          <i className="fa-solid fa-up-down-left-right" aria-hidden="true" /> Fotoğrafı sürükleyerek
-          kadrajı ayarla
+          <i className="fa-solid fa-up-down-left-right" aria-hidden="true" /> {t('crop.dragHint')}
         </p>
 
         <div className="crop-controls">
@@ -236,8 +237,8 @@ export function ImageCropModal({
             <button
               type="button"
               className="crop-icon-btn"
-              title="Uzaklaştır"
-              aria-label="Uzaklaştır"
+              title={t('crop.zoomOut')}
+              aria-label={t('crop.zoomOut')}
               onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}
             >
               <i className="fa-solid fa-magnifying-glass-minus" aria-hidden="true" />
@@ -248,14 +249,14 @@ export function ImageCropModal({
               max={3.5}
               step={0.05}
               value={zoom}
-              aria-label="Yakınlaştırma oranı"
+              aria-label={t('crop.zoomLabel')}
               onChange={(event) => setZoom(parseFloat(event.target.value))}
             />
             <button
               type="button"
               className="crop-icon-btn"
-              title="Yakınlaştır"
-              aria-label="Yakınlaştır"
+              title={t('crop.zoomIn')}
+              aria-label={t('crop.zoomIn')}
               onClick={() => setZoom((z) => Math.min(3.5, +(z + 0.15).toFixed(2)))}
             >
               <i className="fa-solid fa-magnifying-glass-plus" aria-hidden="true" />
@@ -266,47 +267,47 @@ export function ImageCropModal({
             <button
               type="button"
               className="crop-tool-btn"
-              title="90° sola döndür"
+              title={t('crop.rotateLeft')}
               onClick={() => setRotation((r) => (r - 90 + 360) % 360)}
             >
               <i className="fa-solid fa-rotate-left" aria-hidden="true" />
-              <span>Sola</span>
+              <span>{t('crop.left')}</span>
             </button>
             <button
               type="button"
               className="crop-tool-btn"
-              title="90° sağa döndür"
+              title={t('crop.rotateRight')}
               onClick={() => setRotation((r) => (r + 90) % 360)}
             >
               <i className="fa-solid fa-rotate-right" aria-hidden="true" />
-              <span>Sağa</span>
+              <span>{t('crop.right')}</span>
             </button>
             <button
               type="button"
               className={`crop-tool-btn ${flipX ? 'is-active' : ''}`}
-              title="Yatay çevir"
+              title={t('crop.flipHorizontal')}
               onClick={() => setFlipX((v) => !v)}
             >
               <i className="fa-solid fa-left-right" aria-hidden="true" />
-              <span>Yatay</span>
+              <span>{t('crop.horizontal')}</span>
             </button>
             <button
               type="button"
               className={`crop-tool-btn ${flipY ? 'is-active' : ''}`}
-              title="Dikey çevir"
+              title={t('crop.flipVertical')}
               onClick={() => setFlipY((v) => !v)}
             >
               <i className="fa-solid fa-up-down" aria-hidden="true" />
-              <span>Dikey</span>
+              <span>{t('crop.vertical')}</span>
             </button>
             <button
               type="button"
               className="crop-tool-btn"
-              title="Sıfırla"
+              title={t('crop.reset')}
               onClick={handleReset}
             >
               <i className="fa-solid fa-arrows-rotate" aria-hidden="true" />
-              <span>Sıfırla</span>
+              <span>{t('crop.reset')}</span>
             </button>
           </div>
         </div>
@@ -318,7 +319,7 @@ export function ImageCropModal({
             disabled={busy || rendering}
             onClick={onCancel}
           >
-            <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Geri
+            <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('crop.back')}
           </button>
           <button
             type="button"
@@ -328,11 +329,12 @@ export function ImageCropModal({
           >
             {busy || rendering ? (
               <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Kaydediliyor
+                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                {t('crop.saving')}
               </>
             ) : (
               <>
-                <i className="fa-solid fa-check" aria-hidden="true" /> Kaydet
+                <i className="fa-solid fa-check" aria-hidden="true" /> {t('crop.save')}
               </>
             )}
           </button>

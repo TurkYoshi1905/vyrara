@@ -1,19 +1,25 @@
+import { useI18n } from '@/hooks/useI18n'
+
 interface TypingIndicatorProps {
   names: string[]
 }
 
 export function TypingIndicator({ names }: TypingIndicatorProps) {
+  const { t } = useI18n()
   if (names.length === 0) return null
 
   let label: string
   if (names.length === 1) {
-    label = `${names[0]} yazıyor`
+    label = t('typing.one').replace('{name}', names[0])
   } else if (names.length === 2) {
-    label = `${names[0]} ve ${names[1]} yazıyor`
+    label = t('typing.two').replace('{a}', names[0]).replace('{b}', names[1])
   } else if (names.length === 3) {
-    label = `${names[0]}, ${names[1]} ve ${names[2]} yazıyor`
+    label = t('typing.three')
+      .replace('{a}', names[0])
+      .replace('{b}', names[1])
+      .replace('{c}', names[2])
   } else {
-    label = 'Birden fazla kullanıcı yazıyor'
+    label = t('common.typingMultiple')
   }
 
   return (

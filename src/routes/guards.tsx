@@ -2,15 +2,17 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
+import { useI18n } from '@/hooks/useI18n'
 
 function LoadingGate() {
+  const { t } = useI18n()
   return (
     <div className="boot-screen">
       <div className="boot-screen__mark">
         <BrandMark size={72} />
       </div>
       <p className="boot-screen__text">
-        Vyrara bağlanıyor<span className="dots">...</span>
+        {t('boot.connecting')}<span className="dots">...</span>
       </p>
     </div>
   )

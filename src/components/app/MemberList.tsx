@@ -87,7 +87,7 @@ export function MemberList({
           <button
             type="button"
             className="member-search__clear"
-            aria-label="Aramayı temizle"
+            aria-label={t('common.clearSearch')}
             onClick={() => setQuery('')}
           >
             <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -116,7 +116,7 @@ export function MemberList({
                     key={member.id}
                     className={`member-row ${member.status === 'invisible' ? 'is-offline' : ''}`}
                     type="button"
-                    title={`${member.display_name} (@${member.username}) · ${statusLabel(member.status)}`}
+                    title={`${member.display_name} (@${member.username}) · ${statusLabel(member.status, t)}`}
                     onClick={() => onOpenProfile(member)}
                   >
                     <Avatar

@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useI18n } from '@/hooks/useI18n'
+import type { TranslationKey } from '@/i18n'
 
 const SITE_ORIGIN = 'https://vyrara.vercel.app'
 
@@ -10,64 +12,56 @@ interface SeoMeta {
   noindex?: boolean
 }
 
-function resolveRouteSeo(pathname: string): SeoMeta {
+function resolveRouteSeo(
+  pathname: string,
+  t: (key: TranslationKey) => string,
+): SeoMeta {
   if (pathname === '/' || pathname === '') {
-    return {
-      title: 'Vyrara — Gerçek Zamanlı Topluluk ve Sohbet Platformu',
-      description:
-        'Vyrara; arkadaş grupları, oyun toplulukları ve ekipler için hızlı, sade ve gerçek zamanlı sohbet platformudur. Ücretsiz sunucu kur, kanal aç, özel roller ver, GIF ve dosya paylaş.',
-      canonicalPath: '/',
-    }
+    return { title: t('seo.homeTitle'), description: t('seo.homeDesc'), canonicalPath: '/' }
   }
   if (pathname === '/changelog') {
     return {
-      title: 'Sürüm Geçmişi ve Yenilikler — Vyrara',
-      description:
-        'Vyrara’nın tüm sürümlerini, yeni özelliklerini ve hata düzeltmelerini arayarak incele.',
+      title: t('seo.changelogTitle'),
+      description: t('seo.changelogDesc'),
       canonicalPath: '/changelog',
     }
   }
   if (pathname === '/rules') {
     return {
-      title: 'Platform Kuralları — Vyrara',
-      description:
-        'Vyrara topluluk kuralları, 13+ yaş şartı, hesap güvenliği ve sunucu kullanım ilkeleri.',
+      title: t('seo.rulesTitle'),
+      description: t('seo.rulesDesc'),
       canonicalPath: '/rules',
     }
   }
   if (pathname === '/login') {
-    return {
-      title: 'Giriş Yap — Vyrara',
-      description: 'Vyrara hesabına giriş yap ve topluluk sohbetlerine kaldığın yerden devam et.',
-      canonicalPath: '/login',
-    }
+    return { title: t('seo.loginTitle'), description: t('seo.loginDesc'), canonicalPath: '/login' }
   }
   if (pathname === '/register') {
     return {
-      title: 'Kayıt Ol — Vyrara',
-      description: 'Ücretsiz Vyrara hesabını oluştur, kendi sunucunu kur ve arkadaşlarınla sohbet et.',
+      title: t('seo.registerTitle'),
+      description: t('seo.registerDesc'),
       canonicalPath: '/register',
     }
   }
   if (pathname === '/forgot-password') {
     return {
-      title: 'Şifremi Unuttum — Vyrara',
-      description: 'Vyrara hesabının şifresini sıfırlamak için bağlantı iste.',
+      title: t('seo.forgotTitle'),
+      description: t('seo.forgotDesc'),
       canonicalPath: '/forgot-password',
       noindex: true,
     }
   }
   if (pathname.startsWith('/invite/')) {
     return {
-      title: 'Sunucu Daveti — Vyrara',
-      description: 'Vyrara üzerinde bir topluluk sunucusuna davet edildin.',
+      title: t('seo.inviteTitle'),
+      description: t('seo.inviteDesc'),
       canonicalPath: pathname,
       noindex: true,
     }
   }
   return {
-    title: 'Vyrara — Sohbet',
-    description: 'Vyrara gerçek zamanlı topluluk ve sohbet uygulaması.',
+    title: t('seo.defaultTitle'),
+    description: t('seo.defaultDesc'),
     canonicalPath: pathname,
     noindex: true,
   }
@@ -80,9 +74,10 @@ function setMetaContent(selector: string, content: string) {
 
 export function RouteSeo() {
   const { pathname } = useLocation()
+  const { t } = useI18n()
 
   useEffect(() => {
-    const seo = resolveRouteSeo(pathname)
+    const seo = resolveRouteSeo(pathname, t)
     const canonicalUrl = `${SITE_ORIGIN}${seo.canonicalPath === '/' ? '/' : seo.canonicalPath}`
 
     document.title = seo.title
@@ -102,7 +97,7 @@ export function RouteSeo() {
 
     const canonicalEl = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (canonicalEl) canonicalEl.href = canonicalUrl
-  }, [pathname])
+  }, [pathname, t])
 
   return null
 }

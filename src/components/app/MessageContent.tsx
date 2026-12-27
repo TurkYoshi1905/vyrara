@@ -3,6 +3,7 @@ import { ImageLightbox } from '@/components/app/ImageLightbox'
 import type { LightboxMediaMeta } from '@/components/app/ImageLightbox'
 import { TwemojiText } from '@/components/ui/Twemoji'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { downloadMedia } from '@/lib/download-media'
 import { useFavoriteGifs } from '@/lib/favorite-gifs'
 import { extractInviteCodes, extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
@@ -171,6 +172,7 @@ export function MessageContent({
   onGoToServer?: (serverId: string) => void
 }) {
   const { user } = useAuth()
+  const { t } = useI18n()
   const { isFavorite, toggle } = useFavoriteGifs(user?.id)
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
 
@@ -196,7 +198,7 @@ export function MessageContent({
           className="btn btn--ghost message-file-card__dl"
           onClick={() => void downloadMedia(fileUrl, fileName)}
         >
-          <i className="fa-solid fa-download" aria-hidden="true" /> İndir
+          <i className="fa-solid fa-download" aria-hidden="true" /> {t('common.download')}
         </button>
       </div>
     )
@@ -256,22 +258,22 @@ export function MessageContent({
             <button
               type="button"
               className="message-media-btn"
-              title="Görseli büyüt"
-              aria-label="Görseli büyüt"
+              title={t('messageContent.enlarge')}
+              aria-label={t('messageContent.enlarge')}
               onClick={() => setLightboxSrc(url)}
             >
-              <img className="message-media-img" src={url} alt="Sohbet görseli" loading="lazy" />
+              <img className="message-media-img" src={url} alt={t('messageContent.chatImageAlt')} loading="lazy" />
             </button>
             {isGif && (
               <button
                 type="button"
                 className={`gif-star-btn message-media-star ${starred ? 'is-starred' : ''}`}
-                title={starred ? 'Favorilerden çıkar' : 'GIF’i favorilere ekle'}
-                aria-label={starred ? 'Favorilerden çıkar' : 'GIF’i favorilere ekle'}
+                title={starred ? t('messageContent.favRemove') : t('messageContent.favAdd')}
+                aria-label={starred ? t('messageContent.favRemove') : t('messageContent.favAdd')}
                 aria-pressed={starred}
                 onClick={(event) => {
                   event.stopPropagation()
-                  toggle({ url, previewUrl: url, title: 'Sohbet GIF' })
+                  toggle({ url, previewUrl: url, title: t('common.chatGif') })
                 }}
               >
                 <i

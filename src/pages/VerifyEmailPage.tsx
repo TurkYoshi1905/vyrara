@@ -193,7 +193,7 @@ export function VerifyEmailPage() {
         </div>
 
         <p className="waiting-card__foot">
-          Vyrara Labs · {VERSION_LABEL} · Where the energy gathers.
+          Vyrara Labs · {VERSION_LABEL} · {t('app.tagline')}
         </p>
       </div>
     </main>

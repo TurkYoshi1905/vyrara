@@ -36,8 +36,8 @@ import {
 } from '@/lib/notifications'
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { supabase } from '@/lib/supabase'
-import { UPDATE_NOTES } from '@/updates'
-import { APP_VERSION, FOUNDED_DATE, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
+import { UPDATE_NOTES, localizedUpdateNote } from '@/updates'
+import { APP_VERSION, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
 import type { MemberStatus } from '@/types/workspace'
 
 type TabKey = 'account' | 'profile' | 'voice' | 'appearance' | 'language' | 'security' | 'about'
@@ -135,7 +135,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   async function handleSaveProfile() {
     const clean = displayName.trim()
     if (clean.length < 2 || clean.length > 40) {
-      setNotice({ kind: 'error', text: 'Görünen ad 2-40 karakter olmalı.' })
+      setNotice({ kind: 'error', text: t('profileEdit.displayNameRule') })
       return
     }
     setBusy(true)
@@ -157,10 +157,10 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       }
       setNotice({
         kind: 'ok',
-        text: configured ? 'Profil kaydedildi.' : 'Önizlemede yerel olarak değiştirildi.',
+        text: configured ? t('settingsModal.profileSaved') : t('settingsModal.previewLocal'),
       })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Profil kaydedilemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('profileEdit.saveFailed')) })
     } finally {
       setBusy(false)
     }
@@ -196,10 +196,10 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       setResetCooldown(60)
       setNotice({
         kind: 'ok',
-        text: `Şifre sıfırlama bağlantısı ${user.email} adresine gönderildi. Gelen kutunu (ve gereksiz klasörünü) kontrol et.`,
+        text: t('settingsModal.resetSent').replace('{email}', user.email),
       })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Bağlantı gönderilemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('settingsModal.connectionFailed')) })
     } finally {
       setBusy(false)
     }
@@ -230,9 +230,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     try {
       await switchToSavedAccount(account)
       setSavedAccounts(loadSavedAccounts())
-      setNotice({ kind: 'ok', text: `@${account.username} hesabına geçildi.` })
+      setNotice({
+        kind: 'ok',
+        text: t('settingsModal.switchedTo').replace('{username}', account.username),
+      })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Hesap değiştirilemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('settingsModal.accountSwitchFailed')) })
     } finally {
       setBusy(false)
     }
@@ -249,9 +252,9 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       setAddPassword('')
       setAddAccountOpen(false)
       setSavedAccounts(loadSavedAccounts())
-      setNotice({ kind: 'ok', text: 'Yeni hesap eklendi ve oturum açıldı.' })
+      setNotice({ kind: 'ok', text: t('settingsModal.accountAdded') })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Hesap eklenemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('settingsModal.accountAddFailed')) })
     } finally {
       setBusy(false)
     }
@@ -264,23 +267,23 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         <button
           type="button"
           className="modal-close settings-mobile-back"
-          aria-label="Kategorilere dön"
+          aria-label={t('settingsModal.backToCategories')}
           onClick={() => setMobileDetail(false)}
         >
           <i className="fa-solid fa-arrow-left" aria-hidden="true" />
         </button>
         <div>
-          <span className="auth-eyebrow">// AYARLAR</span>
+          <span className="auth-eyebrow">{t('settingsModal.eyebrow')}</span>
           <h2 id="settings-title">{t('settings.title')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
 
       <div className="settings-layout">
-        <nav className="settings-tabs" aria-label="Ayarlar bölümleri">
-          <span className="settings-tabs__group">KULLANICI</span>
+        <nav className="settings-tabs" aria-label={t('settingsModal.sectionsAria')}>
+          <span className="settings-tabs__group">{t('settingsModal.userGroup')}</span>
           {TABS.slice(0, 3).map((item) => (
             <button
               key={item.key}
@@ -298,7 +301,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               <i className="fa-solid fa-chevron-right settings-tabs__chevron" aria-hidden="true" />
             </button>
           ))}
-          <span className="settings-tabs__group">UYGULAMA</span>
+          <span className="settings-tabs__group">{t('settingsModal.appGroup')}</span>
           {TABS.slice(3).map((item) => (
             <button
               key={item.key}
@@ -331,19 +334,19 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
           {tab === 'account' && (
             <section className="settings-section">
-              <h3>Hesap bilgileri</h3>
-              <p className="settings-lead">Oturumunu, kimliğini ve kayıtlı hesaplarını buradan yönet.</p>
+              <h3>{t('settingsModal.accountInfo')}</h3>
+              <p className="settings-lead">{t('settingsModal.accountInfoLead')}</p>
               <div className="settings-rows">
                 <div className="settings-row">
-                  <span>E-posta</span>
+                  <span>{t('settings.email')}</span>
                   <strong>{user?.email ?? '—'}</strong>
                 </div>
                 <div className="settings-row">
-                  <span>Kullanıcı adı</span>
+                  <span>{t('friends.username')}</span>
                   <strong>@{profile?.username ?? '—'}</strong>
                 </div>
                 <div className="settings-row">
-                  <span>Sürüm</span>
+                  <span>{t('settingsModal.version')}</span>
                   <strong>{VERSION_LABEL}</strong>
                 </div>
               </div>
@@ -356,7 +359,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 >
                   <i className="fa-solid fa-envelope" aria-hidden="true" />
                   {resetCooldown > 0
-                    ? `Tekrar gönder (${resetCooldown} sn)`
+                    ? t('settingsModal.resendIn').replace('{n}', String(resetCooldown))
                     : t('settings.passwordReset')}
                 </button>
                 <button
@@ -365,17 +368,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   onClick={() => setEditProfileModalOpen(true)}
                 >
                   <i className="fa-solid fa-user-pen" aria-hidden="true" />
-                  Profili düzenle
+                  {t('settingsModal.editProfile')}
                 </button>
               </div>
 
               <div className="account-switcher">
                 <div className="account-switcher__head">
                   <div>
-                    <h4>Hızlı hesap değiştirme</h4>
-                    <p className="settings-footnote">
-                      Birden fazla Vyrara hesabı ekleyip tek tıkla geçiş yapabilirsin.
-                    </p>
+                    <h4>{t('settingsModal.quickSwitch')}</h4>
+                    <p className="settings-footnote">{t('settingsModal.quickSwitchLead')}</p>
                   </div>
                   <button
                     className="btn btn--primary account-switcher__add-btn"
@@ -383,14 +384,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     disabled={busy}
                     onClick={() => setAddAccountOpen((value) => !value)}
                   >
-                    <i className="fa-solid fa-user-plus" aria-hidden="true" /> Hesap ekle
+                    <i className="fa-solid fa-user-plus" aria-hidden="true" />{' '}
+                    {t('settingsModal.addAccount')}
                   </button>
                 </div>
 
                 {addAccountOpen && (
                   <form className="account-switcher__form" onSubmit={(e) => void handleAddAccount(e)}>
                     <label className="field">
-                      <span className="field__label">E-posta</span>
+                      <span className="field__label">{t('settings.email')}</span>
                       <span className="field__control">
                         <i className="fa-regular fa-envelope" aria-hidden="true" />
                         <input
@@ -403,14 +405,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       </span>
                     </label>
                     <label className="field">
-                      <span className="field__label">Şifre</span>
+                      <span className="field__label">{t('settingsModal.password')}</span>
                       <span className="field__control">
                         <i className="fa-solid fa-lock" aria-hidden="true" />
                         <input
                           type="password"
                           value={addPassword}
                           onChange={(e) => setAddPassword(e.target.value)}
-                          placeholder="Hesap şifresi"
+                          placeholder={t('settingsModal.accountPassword')}
                           required
                         />
                       </span>
@@ -421,10 +423,11 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                         type="button"
                         onClick={() => setAddAccountOpen(false)}
                       >
-                        İptal
+                        {t('common.cancel')}
                       </button>
                       <button className="btn btn--primary" type="submit" disabled={busy}>
-                        <i className="fa-solid fa-right-to-bracket" aria-hidden="true" /> Ekle ve geçiş yap
+                        <i className="fa-solid fa-right-to-bracket" aria-hidden="true" />{' '}
+                        {t('settingsModal.addAndSwitch')}
                       </button>
                     </div>
                   </form>
@@ -450,7 +453,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                           </small>
                         </div>
                         {isCurrent ? (
-                          <span className="account-switcher__badge">Aktif</span>
+                          <span className="account-switcher__badge">{t('settingsModal.activeBadge')}</span>
                         ) : (
                           <div className="account-switcher__item-actions">
                             <button
@@ -459,13 +462,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                               disabled={busy}
                               onClick={() => void handleSwitchAccount(account)}
                             >
-                              <i className="fa-solid fa-repeat" aria-hidden="true" /> Geçiş yap
+                              <i className="fa-solid fa-repeat" aria-hidden="true" />{' '}
+                              {t('settingsModal.switchTo')}
                             </button>
                             <button
                               className="icon-button icon-button--danger"
                               type="button"
-                              title="Listeden kaldır"
-                              aria-label="Listeden kaldır"
+                              title={t('settingsModal.removeFromList')}
+                              aria-label={t('settingsModal.removeFromList')}
                               disabled={busy}
                               onClick={() => setSavedAccounts(removeSavedAccount(account.id))}
                             >
@@ -493,12 +497,13 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   type="button"
                   onClick={() => setEditProfileModalOpen(true)}
                 >
-                  <i className="fa-solid fa-up-right-from-square" aria-hidden="true" /> Profili düzenle
+                  <i className="fa-solid fa-up-right-from-square" aria-hidden="true" />{' '}
+                  {t('settingsModal.editProfile')}
                 </button>
               </div>
 
               <div className="settings-profile-grid">
-                <aside className="profile-preview" aria-label="Profil önizlemesi">
+                <aside className="profile-preview" aria-label={t('profileEdit.preview')}>
                   <div
                     className="profile-preview__banner"
                     style={
@@ -515,16 +520,16 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       status={status}
                       size={64}
                     />
-                    <h3>{displayName.trim() || 'Görünen ad'}</h3>
+                    <h3>{displayName.trim() || t('profileEdit.displayName')}</h3>
                     <span className="profile-preview__handle">
                       @{profile?.username ?? 'kullanici'}
                     </span>
                     <span className={`profile-preview__status status-${status}`}>
-                      <i className="fa-solid fa-circle" aria-hidden="true" /> {statusLabel(status)}
+                      <i className="fa-solid fa-circle" aria-hidden="true" /> {statusLabel(status, t)}
                     </span>
                   </div>
                   <p className="profile-preview__bio">
-                    {bio.trim() || 'Kendini anlatan birkaç kelime burada görünecek.'}
+                    {bio.trim() || t('profileEdit.bioHint')}
                   </p>
                   <span className="profile-preview__foot">Vyrara · {VERSION_LABEL}</span>
                 </aside>
@@ -548,7 +553,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   </div>
 
                   <label className="field">
-                    <span className="field__label">Görünen ad</span>
+                    <span className="field__label">{t('profileEdit.displayName')}</span>
                     <span className="field__control">
                       <i className="fa-regular fa-user" aria-hidden="true" />
                       <input
@@ -561,30 +566,30 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   </label>
 
                   <label className="field">
-                    <span className="field__label">Kullanıcı adı</span>
+                    <span className="field__label">{t('friends.username')}</span>
                     <span className="field__control field__control--prefix">
                       <span className="field__prefix">@</span>
                       <input value={profile?.username ?? ''} readOnly aria-readonly="true" />
                     </span>
-                    <span className="field__hint">Kullanıcı adı benzersizdir, değiştirilemez.</span>
+                    <span className="field__hint">{t('profileEdit.usernameHint')}</span>
                   </label>
 
                   <label className="field">
                     <span className="field__label">
-                      Hakkımda <span className="field__counter">{bio.length}/160</span>
+                      {t('profileEdit.about')} <span className="field__counter">{bio.length}/160</span>
                     </span>
                     <textarea
                       className="profile-textarea"
                       value={bio}
                       onChange={(event) => setBio(event.target.value)}
                       maxLength={160}
-                      placeholder="Ne yapıyorsun, nelere heyecanlısın?"
+                      placeholder={t('profileEdit.bioPlaceholder')}
                       rows={3}
                     />
                   </label>
 
                   <label className="field">
-                    <span className="field__label">Avatar bağlantısı</span>
+                    <span className="field__label">{t('profileEdit.avatarUrl')}</span>
                     <span className="field__control">
                       <i className="fa-regular fa-image" aria-hidden="true" />
                       <input
@@ -596,7 +601,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   </label>
 
                   <label className="field">
-                    <span className="field__label">Banner bağlantısı</span>
+                    <span className="field__label">{t('profileEdit.bannerUrl')}</span>
                     <span className="field__control">
                       <i className="fa-solid fa-panorama" aria-hidden="true" />
                       <input
@@ -608,7 +613,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   </label>
 
                   <div className="field">
-                    <span className="field__label">Durum</span>
+                    <span className="field__label">{t('profileEdit.status')}</span>
                     <div className="settings-status-grid">
                       {STATUS_OPTIONS.map((option) => (
                         <button
@@ -621,7 +626,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                             className={`fa-solid ${option.icon} status-${option.value}`}
                             aria-hidden="true"
                           />
-                          {option.label}
+                          {t(option.labelKey)}
                         </button>
                       ))}
                     </div>
@@ -636,7 +641,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     {busy ? (
                       <>
                         <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                        Kaydediliyor
+                        {t('crop.saving')}
                       </>
                     ) : (
                       <>
@@ -659,8 +664,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
           {tab === 'appearance' && (
             <section className="settings-section">
-              <h3>Görünüm</h3>
-              <p className="settings-lead">Arayüz senin ritmine uysun.</p>
+              <h3>{t('settingsModal.appearanceTitle')}</h3>
+              <p className="settings-lead">{t('settingsModal.appearanceLead')}</p>
 
               <div className="field">
                 <span className="field__label">{t('settings.theme')}</span>
@@ -687,7 +692,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               <div className="settings-choice">
                 <span>
                   <strong>{t('settings.density')}</strong>
-                  <small>Satır aralığı ve panel boşlukları</small>
+                  <small>{t('settingsModal.densityLabel')}</small>
                 </span>
                 <div className="settings-segment">
                   <button
@@ -695,21 +700,21 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     type="button"
                     onClick={() => setDensity('comfortable')}
                   >
-                    Rahat
+                    {t('settingsModal.comfortable')}
                   </button>
                   <button
                     className={density === 'compact' ? 'is-active' : ''}
                     type="button"
                     onClick={() => setDensity('compact')}
                   >
-                    Sıkı
+                    {t('settingsModal.compact')}
                   </button>
                 </div>
               </div>
               <div className="settings-choice">
                 <span>
-                  <strong>Yazı boyutu</strong>
-                  <small>Sohbet ve arayüz metin ölçeği</small>
+                  <strong>{t('settingsModal.fontSize')}</strong>
+                  <small>{t('settingsModal.fontSizeHint')}</small>
                 </span>
                 <div className="settings-segment">
                   <button
@@ -720,7 +725,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       applyFontScale('sm')
                     }}
                   >
-                    Küçük
+                    {t('settingsModal.small')}
                   </button>
                   <button
                     className={fontScale === 'md' ? 'is-active' : ''}
@@ -730,7 +735,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       applyFontScale('md')
                     }}
                   >
-                    Normal
+                    {t('settingsModal.normal')}
                   </button>
                   <button
                     className={fontScale === 'lg' ? 'is-active' : ''}
@@ -740,15 +745,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       applyFontScale('lg')
                     }}
                   >
-                    Büyük
+                    {t('settingsModal.large')}
                   </button>
                 </div>
               </div>
 
               <div className="settings-choice">
                 <span>
-                  <strong>Saat biçimi</strong>
-                  <small>Mesaj zaman damgaları</small>
+                  <strong>{t('settingsModal.timeFormat')}</strong>
+                  <small>{t('settingsModal.timeFormatHint')}</small>
                 </span>
                 <div className="settings-segment">
                   <button
@@ -759,7 +764,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       writeTimeFormat('24h')
                     }}
                   >
-                    24 saat
+                    {t('settingsModal.hours24')}
                   </button>
                   <button
                     className={timeFormat === '12h' ? 'is-active' : ''}
@@ -769,15 +774,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       writeTimeFormat('12h')
                     }}
                   >
-                    12 saat
+                    {t('settingsModal.hours12')}
                   </button>
                 </div>
               </div>
 
               <div className="settings-choice">
                 <span>
-                  <strong>Bildirim sesi</strong>
-                  <small>Yeni etiket ve mesajlarda yumuşak uyarı sesi</small>
+                  <strong>{t('settingsModal.notificationSound')}</strong>
+                  <small>{t('settingsModal.soundToggle')}</small>
                 </span>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                   <button
@@ -785,7 +790,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     className="btn btn--quiet"
                     onClick={() => playSoftNotificationChime()}
                     disabled={!soundEnabled}
-                    title="Bildirim sesini test et"
+                    title={t('settingsModal.testSound')}
                   >
                     <i className="fa-solid fa-volume-high" aria-hidden="true" />
                   </button>
@@ -794,7 +799,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     type="button"
                     role="switch"
                     aria-checked={soundEnabled}
-                    aria-label="Bildirim sesi"
+                    aria-label={t('settingsModal.notificationSound')}
                     onClick={() => {
                       const next = !soundEnabled
                       setSoundEnabled(next)
@@ -810,7 +815,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               <div className="settings-choice">
                 <span>
                   <strong>{t('settings.reduceMotion')}</strong>
-                  <small>Nabız ve geçiş animasyonlarını durdur</small>
+                  <small>{t('settingsModal.reduceMotion')}</small>
                 </span>
                 <button
                   className={`settings-toggle ${reduceMotion ? 'is-on' : ''}`}
@@ -823,14 +828,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   <span />
                 </button>
               </div>
-              <p className="settings-footnote">Tercihler bu tarayıcıda saklanır.</p>
+              <p className="settings-footnote">{t('settingsModal.prefsStored')}</p>
             </section>
           )}
 
           {tab === 'language' && (
             <section className="settings-section">
               <h3>{t('settings.language')}</h3>
-              <p className="settings-lead">Uygulamanın dilini seç.</p>
+              <p className="settings-lead">{t('settingsModal.languageLead')}</p>
 
               <div className="field">
                 <span className="field__label">{t('settings.language')}</span>
@@ -862,25 +867,27 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
           {tab === 'security' && (
             <section className="settings-section">
-              <h3>Güvenlik</h3>
-              <p className="settings-lead">Oturumları kontrol altında tut.</p>
+              <h3>{t('settings.security')}</h3>
+              <p className="settings-lead">{t('settingsModal.securityLead')}</p>
               <div className="settings-rows">
                 <div className="settings-row">
-                  <span>Oturum durumu</span>
-                  <strong className="status-online">Aktif</strong>
+                  <span>{t('settingsModal.sessionStatus')}</span>
+                  <strong className="status-online">{t('settingsModal.activeBadge')}</strong>
                 </div>
                 <div className="settings-row">
-                  <span>Koruma</span>
+                  <span>{t('settingsModal.protection')}</span>
                   <strong>Row Level Security</strong>
                 </div>
                 <div className="settings-row">
-                  <span>Aktif cihaz</span>
+                  <span>{t('settingsModal.activeDevice')}</span>
                   <strong>
                     <i
                       className={`fa-solid ${currentDevice === 'mobile' ? 'fa-mobile-screen' : 'fa-desktop'}`}
                       aria-hidden="true"
                     />{' '}
-                    {currentDevice === 'mobile' ? 'Mobil tarayıcı' : 'Masaüstü tarayıcı'}
+                    {currentDevice === 'mobile'
+                      ? t('settingsModal.mobileBrowser')
+                      : t('settingsModal.desktopBrowser')}
                   </strong>
                 </div>
               </div>
@@ -898,21 +905,21 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 type="button"
                 onClick={() => void signOut()}
               >
-                Bu cihazdan çık
+                {t('settingsModal.signOutDevice')}
               </button>
 
               <div className="settings-danger-zone">
-                <h4>Masaüstü Bildirimleri</h4>
+                <h4>{t('settingsModal.desktopNotifications')}</h4>
                 <p className="settings-footnote">
-                  @etiketlendiğinde Chrome / tarayıcı masaüstü bildirimi al. Mevcut durum:{' '}
+                  {t('settingsModal.notifStateLead')}{' '}
                   <strong>
                     {notifPermission === 'granted'
-                      ? 'Açık'
+                      ? t('settingsModal.notifOpen')
                       : notifPermission === 'denied'
-                        ? 'Engelli (Tarayıcı ayarlarından aç)'
+                        ? t('settingsModal.notifBlocked')
                         : notifPermission === 'unsupported'
-                          ? 'Desteklenmiyor'
-                          : 'İzin bekleniyor'}
+                          ? t('settingsModal.notifUnsupported')
+                          : t('settingsModal.notifPending')}
                   </strong>
                 </p>
                 {notifPermission === 'default' && (
@@ -923,22 +930,22 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       void requestDesktopNotificationPermission().then(setNotifPermission)
                     }
                   >
-                    <i className="fa-solid fa-bell" aria-hidden="true" /> Masaüstü bildirimlerine izin ver
+                    <i className="fa-solid fa-bell" aria-hidden="true" />{' '}
+                    {t('settingsModal.allowDesktop')}
                   </button>
                 )}
               </div>
 
               <div className="settings-danger-zone">
-                <h4>Tehlikeli Bölge — Hesabı Sil</h4>
-                <p className="settings-footnote">
-                  Hesabını, profilini, mesajlarını ve sahip olduğun sunucuları kalıcı olarak kaldırır.
-                </p>
+                <h4>{t('settingsModal.dangerZone')}</h4>
+                <p className="settings-footnote">{t('settingsModal.deleteAccountLead')}</p>
                 <button
                   className="btn btn--danger"
                   type="button"
                   onClick={() => setDeleteAccountOpen(true)}
                 >
-                  <i className="fa-solid fa-trash-can" aria-hidden="true" /> Hesabı kalıcı sil
+                  <i className="fa-solid fa-trash-can" aria-hidden="true" />{' '}
+                  {t('settingsModal.deleteAccountBtn')}
                 </button>
               </div>
             </section>
@@ -947,29 +954,29 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           {tab === 'about' && (
             <section className="settings-section">
               <h3>Vyrara</h3>
-              <p className="settings-lead">Where the energy gathers.</p>
+              <p className="settings-lead">{t('app.tagline')}</p>
               <div className="settings-rows">
                 <div className="settings-row">
-                  <span>Sürüm</span>
+                  <span>{t('settingsModal.version')}</span>
                   <strong>{APP_VERSION}</strong>
                 </div>
                 <div className="settings-row">
-                  <span>Kanal</span>
+                  <span>{t('settingsModal.channel')}</span>
                   <strong>{PHASE}</strong>
                 </div>
                 <div className="settings-row">
-                  <span>Yayın tarihi</span>
+                  <span>{t('settingsModal.releaseDate')}</span>
                   <strong>{RELEASE_DATE}</strong>
                 </div>
                 <div className="settings-row">
-                  <span>Kuruluş tarihi</span>
-                  <strong>{FOUNDED_DATE}</strong>
+                  <span>{t('settingsModal.foundedDate')}</span>
+                  <strong>{t('common.foundedDate')}</strong>
                 </div>
               </div>
 
               <div className="settings-changelog">
                 <div className="settings-changelog__top">
-                  <h4>Sürüm Notları</h4>
+                  <h4>{t('settingsModal.releaseNotes')}</h4>
                   <button
                     type="button"
                     className="btn btn--ghost"
@@ -978,45 +985,48 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       navigate('/changelog')
                     }}
                   >
-                    <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" /> Bütün Sürüm
-                    Geçmişine Git
+                    <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />{' '}
+                    {t('settingsModal.allHistory')}
                   </button>
                 </div>
                 <div className="settings-changelog__list">
-                  {UPDATE_NOTES.slice(0, 3).map((entry) => (
+                  {UPDATE_NOTES.slice(0, 3).map((entry) => {
+                    const localized = localizedUpdateNote(entry, language)
+                    return (
                     <article key={entry.version} className="settings-changelog__card">
                       <div className="settings-changelog__head">
                         <strong>v{entry.version}</strong>
-                        <span>{entry.title}</span>
+                        <span>{localized.title}</span>
                         <time>{entry.date}</time>
                       </div>
                       <ul>
-                        {entry.notes.map((line) => (
+                        {localized.notes.map((line) => (
                           <li key={line}>{line}</li>
                         ))}
                       </ul>
                     </article>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
               <div className="settings-shortcuts">
-                <h4>Klavye Kısayolları</h4>
+                <h4>{t('settingsModal.shortcuts')}</h4>
                 <div className="settings-shortcuts__grid">
                   <div>
                     <kbd>@kullanici</kbd>
-                    <span>Üye etiketle</span>
+                    <span>{t('settingsModal.shortcutMention')}</span>
                   </div>
                   <div>
                     <kbd>:emoji</kbd>
-                    <span>Hızlı emoji önerisi</span>
+                    <span>{t('settingsModal.shortcutEmoji')}</span>
                   </div>
                   <div>
                     <kbd>+ / - / 0</kbd>
-                    <span>Lightbox yakınlaştır / sıfırla</span>
+                    <span>{t('settingsModal.shortcutLightbox')}</span>
                   </div>
                   <div>
                     <kbd>Esc</kbd>
-                    <span>Açık pencereyi kapat</span>
+                    <span>{t('settingsModal.shortcutClose')}</span>
                   </div>
                 </div>
               </div>

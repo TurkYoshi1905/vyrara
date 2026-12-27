@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { translateCurrent } from '@/lib/preferences'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 
 interface TypingUser {
@@ -38,7 +39,7 @@ export function useTypingIndicator(
           setTypingUsers((prev) => prev.filter((item) => item.userId !== data.userId))
           return
         }
-        const name = data.displayName?.trim() || 'Bir üye'
+        const name = data.displayName?.trim() || translateCurrent('common.someMember')
         const expiresAt = Date.now() + EXPIRE_MS
         setTypingUsers((prev) => {
           const rest = prev.filter((item) => item.userId !== data.userId)

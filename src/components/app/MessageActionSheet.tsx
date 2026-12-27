@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useI18n } from '@/hooks/useI18n'
 import { Twemoji } from '@/components/ui/Twemoji'
 import { QUICK_REACTION_EMOJIS } from '@/components/app/MessageReactions'
 
@@ -29,6 +30,7 @@ export function MessageActionSheet({
   onReact,
   onQuickReact,
 }: MessageActionSheetProps) {
+  const { t } = useI18n()
   useEffect(() => {
     if (!target) return
     function handleKey(event: KeyboardEvent) {
@@ -49,18 +51,18 @@ export function MessageActionSheet({
       <div
         className="msg-sheet"
         role="menu"
-        aria-label="Mesaj işlemleri"
+        aria-label={t('common.messageActions')}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="msg-sheet__handle" aria-hidden="true" />
         {onQuickReact && (
-          <div className="msg-sheet__reactions" role="toolbar" aria-label="Hızlı tepki">
+          <div className="msg-sheet__reactions" role="toolbar" aria-label={t('reactions.quick')}>
             {QUICK_REACTION_EMOJIS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 className="msg-sheet__reaction-btn"
-                aria-label={`${emoji} tepkisi ekle`}
+                aria-label={t('reactions.addReaction').replace('{emoji}', emoji)}
                 onClick={() => {
                   onQuickReact(target, emoji)
                   onClose()
@@ -82,7 +84,7 @@ export function MessageActionSheet({
             }}
           >
             <i className="fa-regular fa-face-smile" aria-hidden="true" />
-            <span>Tepki Ver</span>
+            <span>{t('sheet.react')}</span>
           </button>
         )}
         {target.own && (
@@ -96,7 +98,7 @@ export function MessageActionSheet({
             }}
           >
             <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
-            <span>Mesajı Düzenle</span>
+            <span>{t('common.editMessage')}</span>
           </button>
         )}
         <button
@@ -109,7 +111,7 @@ export function MessageActionSheet({
           }}
         >
           <i className="fa-regular fa-copy" aria-hidden="true" />
-          <span>Metni Kopyala</span>
+          <span>{t('common.copyText')}</span>
         </button>
         {target.own && (
           <button
@@ -122,7 +124,7 @@ export function MessageActionSheet({
             }}
           >
             <i className="fa-solid fa-trash-can" aria-hidden="true" />
-            <span>Mesajı Sil</span>
+            <span>{t('common.deleteMessage')}</span>
           </button>
         )}
       </div>

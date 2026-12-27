@@ -26,7 +26,7 @@ export function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!rulesAccepted) {
-      setError('Devam etmek için en az 13 yaşında olduğunu ve Platform Kurallarını kabul etmelisin.')
+      setError(t('auth.rulesRequiredError'))
       return
     }
     setError(null)
@@ -42,7 +42,7 @@ export function RegisterPage() {
       }
       navigate(AUTH_ROUTES.app, { replace: true })
     } catch (cause) {
-      setError(errorMessage(cause, 'Kayıt tamamlanamadı. Tekrar dene.'))
+      setError(errorMessage(cause, t('auth.registerFailed')))
     } finally {
       setBusy(false)
     }
@@ -60,8 +60,8 @@ export function RegisterPage() {
           <div className="pulse-line" aria-hidden="true">
             <span />
           </div>
-          <h2>Burada enerji var.</h2>
-          <p>Topluluğa katıl, kanallarda yerini al ve gerçek zamanlı sohbete başla.</p>
+          <h2>{t('auth.registerBrandTitle')}</h2>
+          <p>{t('auth.registerBrandLead')}</p>
         </div>
 
         <div className="auth-brand__bottom">
@@ -74,7 +74,7 @@ export function RegisterPage() {
       <section className="auth-panel">
         <div className="auth-card auth-card--register">
           <header className="auth-card__head">
-            <span className="auth-eyebrow">// YENİ HESAP</span>
+            <span className="auth-eyebrow">// {t('auth.registerEyebrow')}</span>
             <h1>{t('auth.registerTitle')}</h1>
             <p>{t('auth.registerSubtitle')}</p>
           </header>
@@ -95,7 +95,7 @@ export function RegisterPage() {
                       type="text"
                       name="displayName"
                       autoComplete="nickname"
-                      placeholder="Herkesin göreceği ad"
+                      placeholder={t('auth.displayNamePlaceholder')}
                       value={displayName}
                       onChange={(event) => setDisplayName(event.target.value)}
                       maxLength={40}
@@ -116,12 +116,12 @@ export function RegisterPage() {
                       value={username}
                       onChange={(event) => setUsername(event.target.value.toLowerCase())}
                       pattern="[a-z0-9_]{3,20}"
-                      title="3-20 karakter; küçük harf, sayı ve alt çizgi"
+                      title={t('auth.usernameTitle')}
                       maxLength={20}
                       required
                     />
                   </span>
-                  <span className="field__hint">3-20 karakter · küçük harf, sayı, _</span>
+                  <span className="field__hint">{t('auth.usernameHint')}</span>
                 </label>
 
                 <label className="field">
@@ -132,7 +132,7 @@ export function RegisterPage() {
                       type="email"
                       name="email"
                       autoComplete="email"
-                      placeholder="sen@ornek.com"
+                      placeholder={t('auth.emailPlaceholder')}
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
                       required
@@ -148,7 +148,7 @@ export function RegisterPage() {
                       type={showPassword ? 'text' : 'password'}
                       name="password"
                       autoComplete="new-password"
-                      placeholder="En az 8 karakter"
+                      placeholder={t('auth.passwordMinPlaceholder')}
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
                       minLength={8}
@@ -157,7 +157,7 @@ export function RegisterPage() {
                     <button
                       type="button"
                       className="field__toggle"
-                      aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                      aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                       onClick={() => setShowPassword((value) => !value)}
                     >
                       <i className={showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'} />
@@ -173,11 +173,11 @@ export function RegisterPage() {
                     required
                   />
                   <span>
-                    En az 13 yaşındayım;{' '}
+                    {t('auth.rulesAcceptPrefix')}{' '}
                     <Link to="/rules" target="_blank" rel="noopener noreferrer">
-                      Vyrara Platform Kuralları
-                    </Link>
-                    ’nı okudum ve kabul ediyorum.
+                      {t('auth.rulesLink')}
+                    </Link>{' '}
+                    {t('auth.rulesAcceptSuffix')}
                   </span>
                 </label>
 
@@ -189,7 +189,7 @@ export function RegisterPage() {
                   {busy ? (
                     <>
                       <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                      Gönderiliyor
+                      {t('auth.sending')}
                     </>
                   ) : (
                     <>

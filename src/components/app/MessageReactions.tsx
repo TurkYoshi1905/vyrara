@@ -62,11 +62,15 @@ function reactionSummary(
   userIds: string[],
   resolveUserName: (userId: string) => string,
   label: string,
+  t: (key: 'reactions.reacted' | 'reactions.andMore') => string,
 ): string {
   const names = userIds.slice(0, 2).map(resolveUserName)
   const extra = userIds.length - names.length
-  const prefix = extra > 0 ? `${names.join(', ')} ve ${extra} kişi daha` : names.join(', ')
-  return `${prefix} ${label} tepkisini verdi`
+  const prefix =
+    extra > 0
+      ? `${names.join(', ')} ${t('reactions.andMore').replace('{extra}', String(extra))}`
+      : names.join(', ')
+  return t('reactions.reacted').replace('{names}', prefix).replace('{label}', label)
 }
 
 interface ReactionPillsProps {
@@ -96,7 +100,7 @@ export const ReactionPills = memo(function ReactionPills({
         const custom = group.customEmojiId ? resolveCustomEmoji(group.customEmojiId) : null
         const label = custom ? `:${custom.name}:` : group.emoji
         const mine = currentUserId !== null && group.userIds.includes(currentUserId)
-        const summary = reactionSummary(group.userIds, resolveUserName, label ?? '')
+        const summary = reactionSummary(group.userIds, resolveUserName, label ?? '', t)
 
         return (
           <EmojiTooltip
@@ -117,7 +121,9 @@ export const ReactionPills = memo(function ReactionPills({
               type="button"
               className={`reaction-pill ${mine ? 'is-active' : ''}`}
               aria-pressed={mine}
-              aria-label={`${label} tepkisi, ${group.userIds.length} kişi`}
+              aria-label={t('reactions.pillAria')
+              .replace('{label}', label ?? '')
+              .replace('{n}', String(group.userIds.length))}
               onClick={() => onToggle(selection)}
             >
               {custom ? (
@@ -142,13 +148,13 @@ interface ReactionQuickBarProps {
 export function ReactionQuickBar({ onQuickToggle, onOpenPicker }: ReactionQuickBarProps) {
   const { t } = useI18n()
   return (
-    <span className="reaction-quickbar" role="toolbar" aria-label="Hızlı tepki">
+    <span className="reaction-quickbar" role="toolbar" aria-label={t('reactions.quick')}>
       {QUICK_REACTION_EMOJIS.map((emoji) => (
         <button
           key={emoji}
           type="button"
           className="reaction-quickbar__btn"
-          aria-label={`${emoji} tepkisi ekle`}
+          aria-label={t('reactions.addReaction').replace('{emoji}', emoji)}
           onClick={(event) => onQuickToggle(emoji, event)}
         >
           <Twemoji emoji={emoji} size={18} />

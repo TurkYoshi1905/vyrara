@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
+import { useI18n } from '@/hooks/useI18n'
 import { UPDATE_NOTES } from '@/updates'
-import { FOUNDED_DATE, VERSION_LABEL } from '@/version'
+import { VERSION_LABEL } from '@/version'
 import '@/styles/changelog.css'
 
 type ChannelFilter = 'all' | 'release' | 'beta'
 
 export function ChangelogPage() {
+  const { t, language } = useI18n()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [channel, setChannel] = useState<ChannelFilter>('all')
@@ -20,8 +22,10 @@ export function ChangelogPage() {
       if (entry.version.toLowerCase().includes(q)) return true
       if (`v${entry.version}`.toLowerCase().includes(q)) return true
       if (entry.title.toLowerCase().includes(q)) return true
+      if (entry.titleEn?.toLowerCase().includes(q)) return true
       if (entry.date.toLowerCase().includes(q)) return true
-      return entry.notes.some((note) => note.toLowerCase().includes(q))
+      if (entry.notes.some((note) => note.toLowerCase().includes(q))) return true
+      return entry.notesEn?.some((note) => note.toLowerCase().includes(q)) ?? false
     })
   }, [query, channel])
 
@@ -38,8 +42,8 @@ export function ChangelogPage() {
           <div className="changelog-header__brand">
             <BrandMark size={40} />
             <div>
-              <span className="auth-eyebrow">// VYRARA · SÜRÜM GEÇMİŞİ</span>
-              <h1>Sürüm Notları</h1>
+              <span className="auth-eyebrow">// {t('changelog.eyebrow')}</span>
+              <h1>{t('changelog.title')}</h1>
             </div>
           </div>
           <div className="changelog-header__actions">
@@ -48,47 +52,44 @@ export function ChangelogPage() {
               className="btn btn--ghost"
               onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/app'))}
             >
-              <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Geri dön
+              <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('common.back')}
             </button>
           </div>
         </header>
 
         <section className="changelog-intro">
-          <p>
-            Vyrara’nın ilk gününden bugüne kadar yayınlanan tüm sürümlerini, yeni özelliklerini ve
-            hata düzeltmelerini buradan inceleyebilirsin.
-          </p>
+          <p>{t('changelog.intro')}</p>
           <div className="changelog-meta">
             <span>
-              <i className="fa-solid fa-tag" aria-hidden="true" /> Güncel:{' '}
+              <i className="fa-solid fa-tag" aria-hidden="true" /> {t('changelog.current')}:{' '}
               <strong>{VERSION_LABEL}</strong>
             </span>
             <span>
-              <i className="fa-regular fa-calendar" aria-hidden="true" /> Kuruluş:{' '}
-              <strong>{FOUNDED_DATE}</strong>
+              <i className="fa-regular fa-calendar" aria-hidden="true" /> {t('common.founded')}:{' '}
+              <strong>{t('common.foundedDate')}</strong>
             </span>
             <span>
-              <i className="fa-solid fa-layer-group" aria-hidden="true" /> Toplam:{' '}
-              <strong>{UPDATE_NOTES.length} sürüm</strong>
+              <i className="fa-solid fa-layer-group" aria-hidden="true" /> {t('changelog.total')}:{' '}
+              <strong>{t('changelog.totalVersions').replace('{n}', String(UPDATE_NOTES.length))}</strong>
             </span>
           </div>
         </section>
 
-        <section className="changelog-toolbar" aria-label="Sürüm filtreleme">
+        <section className="changelog-toolbar" aria-label={t('changelog.toolbarAria')}>
           <div className="changelog-search">
             <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Sürüm, özellik veya değişiklik ara... (örn. 0.1.2, GIF, rol)"
-              aria-label="Sürüm notlarında ara"
+              placeholder={t('changelog.searchPlaceholder')}
+              aria-label={t('changelog.searchAria')}
             />
             {query && (
               <button
                 type="button"
                 className="changelog-search__clear"
-                aria-label="Aramayı temizle"
+                aria-label={t('common.clearSearch')}
                 onClick={() => setQuery('')}
               >
                 <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -96,7 +97,7 @@ export function ChangelogPage() {
             )}
           </div>
 
-          <div className="changelog-filters" role="tablist" aria-label="Sürüm kanalı">
+          <div className="changelog-filters" role="tablist" aria-label={t('changelog.filtersAria')}>
             <button
               type="button"
               role="tab"
@@ -104,7 +105,7 @@ export function ChangelogPage() {
               className={`changelog-filter ${channel === 'all' ? 'is-active' : ''}`}
               onClick={() => setChannel('all')}
             >
-              Tümü <small>{UPDATE_NOTES.length}</small>
+              {t('changelog.tabAll')} <small>{UPDATE_NOTES.length}</small>
             </button>
             <button
               type="button"
@@ -113,7 +114,7 @@ export function ChangelogPage() {
               className={`changelog-filter ${channel === 'release' ? 'is-active' : ''}`}
               onClick={() => setChannel('release')}
             >
-              Kararlı <small>{releaseCount}</small>
+              {t('changelog.tabRelease')} <small>{releaseCount}</small>
             </button>
             <button
               type="button"
@@ -130,16 +131,18 @@ export function ChangelogPage() {
         <div className="changelog-summary">
           <span>
             {filtered.length === UPDATE_NOTES.length
-              ? `Tüm sürümler listeleniyor (${filtered.length})`
-              : `${filtered.length} / ${UPDATE_NOTES.length} sürüm eşleşti`}
+              ? t('changelog.summaryAll').replace('{n}', String(filtered.length))
+              : t('changelog.summaryFiltered')
+                  .replace('{a}', String(filtered.length))
+                  .replace('{b}', String(UPDATE_NOTES.length))}
           </span>
         </div>
 
         {filtered.length === 0 ? (
           <div className="changelog-empty">
             <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-            <h2>Eşleşen sürüm bulunamadı</h2>
-            <p>Farklı bir anahtar kelime dene veya kanal filtresini sıfırla.</p>
+            <h2>{t('changelog.emptyTitle')}</h2>
+            <p>{t('changelog.emptyLead')}</p>
             <button
               type="button"
               className="btn btn--ghost"
@@ -148,7 +151,7 @@ export function ChangelogPage() {
                 setChannel('all')
               }}
             >
-              Filtreyi temizle
+              {t('changelog.clearFilters')}
             </button>
           </div>
         ) : (
@@ -160,15 +163,15 @@ export function ChangelogPage() {
                   <div className="changelog-card__rail">
                     <span className="changelog-card__version">v{entry.version}</span>
                     <span className={`changelog-card__phase is-${entry.phase}`}>
-                      {entry.phase === 'release' ? 'Kararlı' : 'Beta'}
+                      {entry.phase === 'release' ? t('changelog.tabRelease') : t('changelog.tabBeta')}
                     </span>
-                    {isLatest && <span className="changelog-card__latest">Güncel</span>}
+                    {isLatest && <span className="changelog-card__latest">{t('changelog.current')}</span>}
                     <time className="changelog-card__date">{entry.date}</time>
                   </div>
                   <div className="changelog-card__body">
-                    <h2>{entry.title}</h2>
+                    <h2>{language === 'en' && entry.titleEn ? entry.titleEn : entry.title}</h2>
                     <ul>
-                      {entry.notes.map((line) => (
+                      {(language === 'en' && entry.notesEn ? entry.notesEn : entry.notes).map((line) => (
                         <li key={line}>{line}</li>
                       ))}
                     </ul>
@@ -181,12 +184,13 @@ export function ChangelogPage() {
 
         <footer className="changelog-footer">
           <span>
-            Vyrara · <strong>{VERSION_LABEL}</strong> · Kuruluş: <strong>{FOUNDED_DATE}</strong>
+            Vyrara · <strong>{VERSION_LABEL}</strong> · {t('common.founded')}:{' '}
+            <strong>{t('common.foundedDate')}</strong>
           </span>
           <div className="changelog-footer__links">
-            <Link to="/">Ana sayfa</Link>
-            <Link to="/rules">Platform Kuralları</Link>
-            <Link to="/app">Uygulamaya geç</Link>
+            <Link to="/">{t('common.home')}</Link>
+            <Link to="/rules">{t('common.platformRules')}</Link>
+            <Link to="/app">{t('common.goToApp')}</Link>
           </div>
         </footer>
       </div>

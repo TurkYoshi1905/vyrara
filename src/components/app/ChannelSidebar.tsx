@@ -168,18 +168,18 @@ export function ChannelSidebar({
           aria-hidden="true"
         />
         <span>{channel.name}</span>
-        {channel.kind === 'voice' && <span className="channel-item__live">CANLI</span>}
+        {channel.kind === 'voice' && <span className="channel-item__live">{t('sidebar.liveBadge')}</span>}
       </button>
     )
   }
 
   return (
-    <aside className="channel-sidebar" aria-label="Kanallar">
+    <aside className="channel-sidebar" aria-label={t('sidebar.channelsAria')}>
       <header className="channel-sidebar__head" ref={menuRootRef}>
         <button
           className="channel-sidebar__title"
           type="button"
-          aria-label="Sunucu menüsünü aç"
+          aria-label={t('sidebar.openServerMenu')}
           aria-expanded={menuOpen}
           aria-haspopup="menu"
           onClick={() => setMenuOpen((open) => !open)}
@@ -190,7 +190,7 @@ export function ChannelSidebar({
       </header>
 
       {menuOpen && (
-        <div className="server-menu" role="menu" aria-label="Sunucu menüsü">
+        <div className="server-menu" role="menu" aria-label={t('sidebar.serverMenu')}>
           <button
             className="server-menu__item"
             type="button"
@@ -201,7 +201,7 @@ export function ChannelSidebar({
             }}
           >
             <i className="fa-solid fa-user-plus" aria-hidden="true" />
-            <span>Üye Davet Et</span>
+            <span>{t('sidebar.inviteMember')}</span>
           </button>
           {canOpenSettings && (
             <button
@@ -214,7 +214,7 @@ export function ChannelSidebar({
               }}
             >
               <i className="fa-solid fa-gear" aria-hidden="true" />
-              <span>Sunucu Ayarları</span>
+              <span>{t('sidebar.serverSettings')}</span>
             </button>
           )}
           {canLeaveServer && onLeaveServer && (
@@ -228,7 +228,7 @@ export function ChannelSidebar({
               }}
             >
               <i className="fa-solid fa-door-open" aria-hidden="true" />
-              <span>Sunucudan Ayrıl</span>
+              <span>{t('sidebar.leaveServer')}</span>
             </button>
           )}
         </div>
@@ -274,8 +274,8 @@ export function ChannelSidebar({
                   <button
                     className="channel-group__add"
                     type="button"
-                    title="Bu kategoriye kanal ekle"
-                    aria-label={`${category.name} kategorisine kanal ekle`}
+                    title={t('sidebar.addChannelToCategory')}
+                    aria-label={t('sidebar.addChannelToCategoryAria').replace('{name}', category.name)}
                     onClick={() => onCreateChannel(category.id)}
                   >
                     <i className="fa-solid fa-plus" aria-hidden="true" />
@@ -285,7 +285,7 @@ export function ChannelSidebar({
               {!isCollapsed && (
                 <>
                   {items.map(renderChannel)}
-                  {items.length === 0 && <p className="channel-group__empty">Henüz kanal yok.</p>}
+                  {items.length === 0 && <p className="channel-group__empty">{t('sidebar.noChannels')}</p>}
                 </>
               )}
             </section>
@@ -309,8 +309,8 @@ export function ChannelSidebar({
               <button
                 className="channel-group__add"
                 type="button"
-                title="Kanal veya kategori ekle"
-                aria-label="Kanal veya kategori ekle"
+                title={t('sidebar.addChannelOrCategory')}
+                aria-label={t('sidebar.addChannelOrCategory')}
                 onClick={() => onCreateChannel(null)}
               >
                 <i className="fa-solid fa-plus" aria-hidden="true" />

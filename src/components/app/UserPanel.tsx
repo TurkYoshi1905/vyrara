@@ -79,8 +79,8 @@ export function UserPanel({
         <button
           className="user-panel__avatar-button"
           type="button"
-          title="Durumu değiştir"
-          aria-label="Durumu değiştir"
+          title={t('panel.changeStatus')}
+          aria-label={t('panel.changeStatus')}
           aria-expanded={statusOpen}
           onClick={() => {
             setDeviceOpen(false)
@@ -100,8 +100,8 @@ export function UserPanel({
         <button
           className="user-panel__names"
           type="button"
-          title="Profili aç"
-          aria-label="Profili aç"
+          title={t('panel.openProfile')}
+          aria-label={t('panel.openProfile')}
           onClick={onOpenProfile}
         >
           <strong>{profile?.display_name ?? 'Misafir'}</strong>
@@ -112,8 +112,8 @@ export function UserPanel({
           <button
             className={`icon-button user-panel__voice-btn ${effectiveMicMuted ? 'is-off' : 'is-on'}`}
             type="button"
-            title={effectiveMicMuted ? 'Mikrofonu aç' : 'Mikrofonu kapat'}
-            aria-label={effectiveMicMuted ? 'Mikrofonu aç' : 'Mikrofonu kapat'}
+            title={effectiveMicMuted ? t('panel.micUnmute') : t('panel.micMute')}
+            aria-label={effectiveMicMuted ? t('panel.micUnmute') : t('panel.micMute')}
             aria-pressed={effectiveMicMuted}
             onClick={toggleMic}
           >
@@ -125,8 +125,8 @@ export function UserPanel({
           <button
             className={`icon-button user-panel__voice-btn ${deafened ? 'is-off' : 'is-on'}`}
             type="button"
-            title={deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat'}
-            aria-label={deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat'}
+            title={deafened ? t('panel.headphoneOn') : t('panel.headphoneOff')}
+            aria-label={deafened ? t('panel.headphoneOn') : t('panel.headphoneOff')}
             aria-pressed={deafened}
             onClick={toggleDeafen}
           >
@@ -213,7 +213,7 @@ export function UserPanel({
       )}
 
       {statusOpen && (
-        <div className="status-menu" role="menu" aria-label="Durum seçenekleri">
+        <div className="status-menu" role="menu" aria-label={t('panel.statusOptions')}>
           {STATUS_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -229,7 +229,7 @@ export function UserPanel({
                 className={`fa-solid ${option.icon} status-${option.value}`}
                 aria-hidden="true"
               />
-              <span>{option.label}</span>
+              <span>{t(option.labelKey)}</span>
             </button>
           ))}
         </div>

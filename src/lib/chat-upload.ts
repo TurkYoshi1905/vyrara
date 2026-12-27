@@ -1,3 +1,4 @@
+import { translateCurrent } from '@/lib/preferences'
 import { supabase } from '@/lib/supabase'
 
 export const MAX_CHAT_FILE_BYTES = 10 * 1024 * 1024 // 10 MB
@@ -11,7 +12,7 @@ export class FileTooLargeError extends Error {
   readonly maxSize: number
 
   constructor(fileName: string, fileSize: number, maxSize = MAX_CHAT_FILE_BYTES) {
-    super(`"${fileName}" dosyası 10 MB sınırını aşıyor.`)
+    super(translateCurrent('libErrors.fileTooLargeNamed').replace('{name}', fileName))
     this.name = 'FileTooLargeError'
     this.fileName = fileName
     this.fileSize = fileSize

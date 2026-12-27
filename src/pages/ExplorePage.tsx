@@ -14,7 +14,7 @@ import '@/styles/explore.css'
 
 export function ExplorePage() {
   const { user, loading: authLoading } = useAuth()
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const navigate = useNavigate()
   const [servers, setServers] = useState<DiscoverServer[]>([])
   const [loading, setLoading] = useState(true)
@@ -44,14 +44,15 @@ export function ExplorePage() {
   }, [user?.id])
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('tr')
+    const locale = language === 'en' ? 'en' : 'tr'
+    const needle = query.trim().toLocaleLowerCase(locale)
     if (!needle) return servers
     return servers.filter(
       (server) =>
-        server.name.toLocaleLowerCase('tr').includes(needle) ||
-        (server.description ?? '').toLocaleLowerCase('tr').includes(needle),
+        server.name.toLocaleLowerCase(locale).includes(needle) ||
+        (server.description ?? '').toLocaleLowerCase(locale).includes(needle),
     )
-  }, [servers, query])
+  }, [servers, query, language])
 
   async function handleAction(server: DiscoverServer) {
     if (!user || joiningId) return
@@ -78,9 +79,15 @@ export function ExplorePage() {
       localStorage.setItem(`vyrara.server.${user.id}`, server.id)
       navigate(`/app?server=${encodeURIComponent(server.id)}`)
     } catch (cause) {
-      const message = errorMessage(cause, t('explore.joinFailed'))
-      if (message.includes('Sunucu sınırına ulaştınız')) setLimitOpen(true)
-      else setError(message)
+      const rawMessage = cause instanceof Error ? cause.message : ''
+      if (
+        rawMessage.includes('Sunucu sınırına ulaştınız') ||
+        rawMessage.toLowerCase().includes('server limit')
+      ) {
+        setLimitOpen(true)
+        return
+      }
+      setError(errorMessage(cause, t('explore.joinFailed')))
     } finally {
       setJoiningId(null)
     }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { createCategory, createChannel } from '@/lib/server-settings'
 import type { ChannelCategory } from '@/types/workspace'
@@ -22,6 +23,7 @@ export function CreateChannelModal({
   presetCategoryId,
   onChanged,
 }: CreateChannelModalProps) {
+  const { t } = useI18n()
   const [mode, setMode] = useState<'channel' | 'category'>('channel')
   const [name, setName] = useState('')
   const [kind, setKind] = useState<'text' | 'voice'>('text')
@@ -53,7 +55,7 @@ export function CreateChannelModal({
       setName('')
       onClose()
     } catch (cause) {
-      setError(errorMessage(cause, 'İşlem tamamlanamadı.'))
+      setError(errorMessage(cause, t('friends.actionFailed')))
     } finally {
       setBusy(false)
     }
@@ -68,10 +70,12 @@ export function CreateChannelModal({
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// YENİ</span>
-          <h2 id="create-channel-title">{mode === 'channel' ? 'Kanal aç.' : 'Kategori kur.'}</h2>
+          <span className="auth-eyebrow">{t('createChannel.eyebrowNew')}</span>
+          <h2 id="create-channel-title">
+            {mode === 'channel' ? t('createChannel.title') : t('createChannel.titleCategory')}
+          </h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
@@ -82,14 +86,14 @@ export function CreateChannelModal({
           type="button"
           onClick={() => setMode('channel')}
         >
-          <i className="fa-solid fa-hashtag" aria-hidden="true" /> Kanal
+          <i className="fa-solid fa-hashtag" aria-hidden="true" /> {t('createChannel.tabChannel')}
         </button>
         <button
           className={mode === 'category' ? 'is-active' : ''}
           type="button"
           onClick={() => setMode('category')}
         >
-          <i className="fa-solid fa-folder" aria-hidden="true" /> Kategori
+          <i className="fa-solid fa-folder" aria-hidden="true" /> {t('createChannel.tabCategory')}
         </button>
       </div>
 
@@ -102,7 +106,9 @@ export function CreateChannelModal({
         )}
 
         <label className="field">
-          <span className="field__label">{mode === 'channel' ? 'Kanal adı' : 'Kategori adı'}</span>
+          <span className="field__label">
+              {mode === 'channel' ? t('createChannel.channelName') : t('createChannel.categoryName')}
+            </span>
           <span className="field__control">
             <i
               className={`fa-solid ${mode === 'channel' ? 'fa-hashtag' : 'fa-folder'}`}
@@ -113,7 +119,7 @@ export function CreateChannelModal({
               onChange={(event) =>
                 setName(mode === 'channel' ? event.target.value.toLowerCase() : event.target.value)
               }
-              placeholder={mode === 'channel' ? 'kanal-adi' : 'Örneğin: PROJELER'}
+              placeholder={mode === 'channel' ? 'kanal-adi' : t('createChannel.namePlaceholder')}
               maxLength={40}
               minLength={2}
               required
@@ -125,34 +131,34 @@ export function CreateChannelModal({
         {mode === 'channel' && (
           <>
             <div className="field">
-              <span className="field__label">Tür</span>
+              <span className="field__label">{t('createChannel.type')}</span>
               <div className="create-kind-row">
                 <button
                   className={kind === 'text' ? 'is-active' : ''}
                   type="button"
                   onClick={() => setKind('text')}
                 >
-                  <i className="fa-solid fa-hashtag" aria-hidden="true" /> Yazılı
+                  <i className="fa-solid fa-hashtag" aria-hidden="true" /> {t('createChannel.textType')}
                 </button>
                 <button
                   className={kind === 'voice' ? 'is-active' : ''}
                   type="button"
                   onClick={() => setKind('voice')}
                 >
-                  <i className="fa-solid fa-volume-high" aria-hidden="true" /> Sesli
+                  <i className="fa-solid fa-volume-high" aria-hidden="true" /> {t('createChannel.voiceType')}
                 </button>
               </div>
             </div>
 
             {categories.length > 0 && (
               <label className="field">
-                <span className="field__label">Kategori</span>
+                <span className="field__label">{t('createChannel.category')}</span>
                 <select
                   className="settings-select"
                   value={categoryId}
                   onChange={(event) => setCategoryId(event.target.value)}
                 >
-                  <option value="">Kategorisiz</option>
+                  <option value="">{t('createChannel.uncategorized')}</option>
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
                       {category.name}
@@ -166,7 +172,7 @@ export function CreateChannelModal({
 
         <div className="modal-actions">
           <button className="btn btn--ghost" type="button" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </button>
           <button
             className="btn btn--primary"
@@ -175,11 +181,12 @@ export function CreateChannelModal({
           >
             {busy ? (
               <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Oluşturuluyor
+                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                {t('invite.creating')}
               </>
             ) : (
               <>
-                Oluştur <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                {t('createChannel.submit')} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
               </>
             )}
           </button>

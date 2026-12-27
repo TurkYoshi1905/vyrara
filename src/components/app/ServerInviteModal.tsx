@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
+import type { TranslationKey } from '@/i18n'
 import { errorMessage } from '@/lib/error-message'
 import {
   createInvite,
@@ -28,22 +30,22 @@ interface LinkMeta {
   channelId: string | null
 }
 
-const EXPIRY_OPTIONS = [
-  { value: '43200', label: '30 gün' },
-  { value: '10080', label: '7 gün' },
-  { value: '1440', label: '1 gün' },
-  { value: '60', label: '1 saat' },
-  { value: 'never', label: 'Hiç sona ermez' },
+const EXPIRY_OPTIONS: Array<{ value: string; labelKey: TranslationKey }> = [
+  { value: '43200', labelKey: 'invite.expiry30' },
+  { value: '10080', labelKey: 'invite.expiry7' },
+  { value: '1440', labelKey: 'invite.expiry1' },
+  { value: '60', labelKey: 'invite.expiry1h' },
+  { value: 'never', labelKey: 'invite.expiryNever' },
 ]
 
-const MAX_USES_OPTIONS = [
-  { value: 'unlimited', label: 'Limit yok' },
-  { value: '1', label: '1 kullanım' },
-  { value: '5', label: '5 kullanım' },
-  { value: '10', label: '10 kullanım' },
-  { value: '25', label: '25 kullanım' },
-  { value: '50', label: '50 kullanım' },
-  { value: '100', label: '100 kullanım' },
+const MAX_USES_OPTIONS: Array<{ value: string; labelKey?: TranslationKey }> = [
+  { value: 'unlimited', labelKey: 'invite.usesUnlimited' },
+  { value: '1' },
+  { value: '5' },
+  { value: '10' },
+  { value: '25' },
+  { value: '50' },
+  { value: '100' },
 ]
 
 function deriveExpirySel(expiresAt: string | null): string {
@@ -62,6 +64,7 @@ export function ServerInviteModal({
   channels,
   currentUserId,
 }: ServerInviteModalProps) {
+  const { t } = useI18n()
   const [view, setView] = useState<'main' | 'settings'>('main')
   const [friends, setFriends] = useState<FriendView[]>([])
   const [friendsLoading, setFriendsLoading] = useState(false)
@@ -132,7 +135,7 @@ export function ServerInviteModal({
       })
       return true
     } catch (cause) {
-      setError(errorMessage(cause, 'Davet bağlantısı oluşturulamadı.'))
+      setError(errorMessage(cause, t('invite.createFailed')))
       return false
     } finally {
       setCreating(false)
@@ -205,10 +208,7 @@ export function ServerInviteModal({
       } catch (cause) {
         if (active) {
           setError(
-            errorMessage(
-              cause,
-              'Davet bağlantısı oluşturulamadı. Davet oluşturma yetkin olmayabilir.',
-            ),
+            errorMessage(cause, t('invite.createFailedNoPerm')),
           )
         }
       }
@@ -235,7 +235,7 @@ export function ServerInviteModal({
     const ok = await createFreshLink(targetChannelId)
     if (!ok) return
     setView('main')
-    setNotice('Yeni davet bağlantısı oluşturuldu.')
+    setNotice(t('invite.createdNotice'))
   }
 
   async function handleChannelChange(channelId: string) {
@@ -247,7 +247,7 @@ export function ServerInviteModal({
       maxUses: linkMeta.maxUses,
       isTemporary: linkMeta.isTemporary,
     })
-    if (ok) setNotice('Bağlantı yeni varış kanalıyla güncellendi.')
+    if (ok) setNotice(t('invite.channelUpdatedNotice'))
   }
 
   async function handleCopy() {
@@ -257,7 +257,7 @@ export function ServerInviteModal({
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      setError('Bağlantı kopyalanamadı; bağlantıyı elle kopyalayabilirsin.')
+      setError(t('invite.copyFailed'))
     }
   }
 
@@ -270,11 +270,11 @@ export function ServerInviteModal({
       await sendDmMessage(
         dmId,
         currentUserId,
-        `${server.name} sunucusuna davetlisiniz: ${inviteUrl}`,
+        t('invite.dmMessage').replace('{server}', server.name).replace('{link}', inviteUrl),
       )
       setSentIds((prev) => new Set(prev).add(friend.id))
     } catch (cause) {
-      setError(errorMessage(cause, 'Davet gönderilemedi.'))
+      setError(errorMessage(cause, t('invite.sendFailed')))
     } finally {
       setSendingId(null)
     }
@@ -282,12 +282,12 @@ export function ServerInviteModal({
 
   function expiryLabel(): string {
     if (!linkMeta) return ''
-    if (!linkMeta.expiresAt) return 'Bu bağlantının süresi dolmaz.'
+    if (!linkMeta.expiresAt) return t('invite.expiresNever')
     const remaining = new Date(linkMeta.expiresAt).getTime() - Date.now()
-    if (remaining <= 0) return 'Bu bağlantının süresi doldu.'
+    if (remaining <= 0) return t('invite.expiresPassed')
     const hours = Math.round(remaining / 3600000)
-    if (hours < 24) return `Bu bağlantı ${Math.max(hours, 1)} saat içinde dolacak.`
-    return `Bu bağlantı ${Math.round(hours / 24)} gün içinde dolacak.`
+    if (hours < 24) return t('invite.expiresInHours').replace('{n}', String(Math.max(hours, 1)))
+    return t('invite.expiresInDays').replace('{n}', String(Math.round(hours / 24)))
   }
 
   if (!server) return null
@@ -303,17 +303,17 @@ export function ServerInviteModal({
         <>
           <header className="modal-head">
             <div>
-              <span className="auth-eyebrow">// DAVET BAĞLANTISI</span>
-              <h2 id="server-invite-title">Davet bağlantısı ayarları</h2>
+              <span className="auth-eyebrow">{t('invite.settingsEyebrow')}</span>
+              <h2 id="server-invite-title">{t('invite.settingsTitle')}</h2>
             </div>
-            <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+            <button className="modal-close" type="button" onClick={onClose} aria-label={t('invite.close')}>
               <i className="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </header>
 
           <div className="modal-body server-invite__settings">
             <div className="field">
-              <span className="field__label">Daha sonra sona erer</span>
+              <span className="field__label">{t('invite.expiresAfter')}</span>
               <select
                 className="settings-select"
                 value={expirySel}
@@ -324,14 +324,14 @@ export function ServerInviteModal({
               >
                 {EXPIRY_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="field">
-              <span className="field__label">Maksimum kullanım sayısı</span>
+              <span className="field__label">{t('invite.maxUsesLabel')}</span>
               <select
                 className="settings-select"
                 value={maxUsesSel}
@@ -339,7 +339,9 @@ export function ServerInviteModal({
               >
                 {MAX_USES_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {option.labelKey
+                      ? t(option.labelKey)
+                      : t('invite.uses').replace('{n}', option.value)}
                   </option>
                 ))}
               </select>
@@ -347,17 +349,14 @@ export function ServerInviteModal({
 
             <div className="role-perm-switch">
               <div>
-                <strong>Geçici üyelik ver</strong>
-                <small>
-                  Geçici üyelere bir rol atanmadığı takdirde, bağlantı sona erdiğinde
-                  sunucudan otomatik çıkarılırlar.
-                </small>
+                <strong>{t('invite.temporary')}</strong>
+                <small>{t('invite.temporaryDesc')}</small>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={temporary}
-                aria-label="Geçici üyelik ver"
+                aria-label={t('invite.temporary')}
                 className={`settings-toggle ${temporary ? 'is-on' : ''}`}
                 disabled={expirySel === 'never'}
                 onClick={() => setTemporary((value) => !value)}
@@ -366,9 +365,7 @@ export function ServerInviteModal({
               </button>
             </div>
 
-            <p className="server-invite__hint">
-              Yeni bağlantı oluşturduğunda bu sunucudaki eski davet bağlantıların geçersiz olur.
-            </p>
+            <p className="server-invite__hint">{t('invite.newLinkHint')}</p>
 
             {error && (
               <div className="settings-notice settings-notice--error" role="alert">
@@ -384,7 +381,7 @@ export function ServerInviteModal({
                 onClick={() => setView('main')}
                 disabled={creating}
               >
-                Vazgeç
+                {t('invite.cancel')}
               </button>
               <button
                 type="button"
@@ -394,10 +391,11 @@ export function ServerInviteModal({
               >
                 {creating ? (
                   <>
-                    <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Oluşturuluyor
+                    <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                    {t('invite.creating')}
                   </>
                 ) : (
-                  'Yeni Bağlantı Oluştur'
+                  t('invite.createNew')
                 )}
               </button>
             </div>
@@ -407,41 +405,34 @@ export function ServerInviteModal({
         <>
           <header className="modal-head">
             <div>
-              <span className="auth-eyebrow">// SUNUCUYA DAVET</span>
+              <span className="auth-eyebrow">{t('invite.eyebrow')}</span>
               <h2 id="server-invite-title">
-                Arkadaşlarını {server.name} sunucusuna davet et
+                {t('invite.title').replace('{server}', server.name)}
               </h2>
             </div>
-            <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+            <button className="modal-close" type="button" onClick={onClose} aria-label={t('invite.close')}>
               <i className="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </header>
 
           <div className="modal-body server-invite">
             <p className="modal-lead">
-              Davet edilenler{' '}
-              {targetChannel ? (
-                <>
-                  <i className="fa-solid fa-hashtag" aria-hidden="true" /> {targetChannel.name}{' '}
-                  kanalına
-                </>
-              ) : (
-                'sunucuya'
-              )}{' '}
-              yönlendirilir.
+              {targetChannel
+                ? t('invite.leadWithChannel').replace('{channel}', targetChannel.name)
+                : t('invite.leadToServer')}
             </p>
 
             <div className="server-invite__channel-row">
-              <span className="field__label">Varış kanalı</span>
+              <span className="field__label">{t('invite.targetChannel')}</span>
               <select
                 className="settings-select settings-select--compact"
                 value={targetChannelId ?? ''}
                 disabled={!code || creating || textChannels.length === 0}
                 onChange={(event) => void handleChannelChange(event.target.value)}
-                aria-label="Varış kanalı"
+                aria-label={t('invite.targetChannel')}
               >
                 {textChannels.length === 0 ? (
-                  <option value="">Metin kanalı yok</option>
+                  <option value="">{t('invite.noTextChannel')}</option>
                 ) : (
                   textChannels.map((channel) => (
                     <option key={channel.id} value={channel.id}>
@@ -458,20 +449,18 @@ export function ServerInviteModal({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Arkadaşlarını ara"
-                aria-label="Arkadaşlarını ara"
+                placeholder={t('invite.searchFriends')}
+                aria-label={t('invite.searchFriends')}
               />
             </label>
 
             <div className="server-invite__list">
               {friendsLoading ? (
-                <p className="server-invite__empty">Arkadaşlar yükleniyor…</p>
+                <p className="server-invite__empty">{t('invite.friendsLoading')}</p>
               ) : friends.length === 0 ? (
-                <p className="server-invite__empty">
-                  Henüz arkadaşın yok. Bağlantıyı kopyalayıp paylaşabilirsin.
-                </p>
+                <p className="server-invite__empty">{t('invite.noFriends')}</p>
               ) : filteredFriends.length === 0 ? (
-                <p className="server-invite__empty">Aramanla eşleşen arkadaş yok.</p>
+                <p className="server-invite__empty">{t('invite.noMatch')}</p>
               ) : (
                 filteredFriends.map((friend) => {
                   const sent = sentIds.has(friend.id)
@@ -499,15 +488,15 @@ export function ServerInviteModal({
                       >
                         {sent ? (
                           <>
-                            <i className="fa-solid fa-check" aria-hidden="true" /> Gönderildi
+                            <i className="fa-solid fa-check" aria-hidden="true" /> {t('invite.sent')}
                           </>
                         ) : sending ? (
                           <>
                             <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                            Gönderiliyor
+                            {t('invite.sending')}
                           </>
                         ) : (
-                          'Davet et'
+                          t('invite.invite')
                         )}
                       </button>
                     </div>
@@ -530,14 +519,14 @@ export function ServerInviteModal({
             )}
 
             <div className="server-invite__link-block">
-              <span className="field__label">Sunucu davet bağlantısı</span>
+              <span className="field__label">{t('invite.linkLabel')}</span>
               <div className="server-invite__link-row">
                 <input
                   type="text"
                   readOnly
                   value={inviteUrl}
-                  placeholder="Bağlantı oluşturuluyor…"
-                  aria-label="Davet bağlantısı"
+                  placeholder={t('invite.linkCreating')}
+                  aria-label={t('invite.linkAria')}
                   onFocus={(event) => event.currentTarget.select()}
                 />
                 <button
@@ -548,11 +537,11 @@ export function ServerInviteModal({
                 >
                   {copied ? (
                     <>
-                      <i className="fa-solid fa-check" aria-hidden="true" /> Kopyalandı
+                      <i className="fa-solid fa-check" aria-hidden="true" /> {t('invite.copied')}
                     </>
                   ) : (
                     <>
-                      <i className="fa-solid fa-link" aria-hidden="true" /> Kopyala
+                      <i className="fa-solid fa-link" aria-hidden="true" /> {t('invite.copy')}
                     </>
                   )}
                 </button>
@@ -564,7 +553,7 @@ export function ServerInviteModal({
                   className="server-invite__settings-link"
                   onClick={openSettings}
                 >
-                  <i className="fa-solid fa-gear" aria-hidden="true" /> Bağlantı ayarları
+                  <i className="fa-solid fa-gear" aria-hidden="true" /> {t('invite.linkSettings')}
                 </button>
               </div>
             </div>

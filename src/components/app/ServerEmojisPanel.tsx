@@ -51,7 +51,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
     setLoading(true)
     void refresh()
       .catch((cause) => {
-        if (active) setNotice({ kind: 'error', text: errorMessage(cause, 'Emojiler okunamadı.') })
+        if (active) setNotice({ kind: 'error', text: errorMessage(cause, t('emojisPanel.loadFailed')) })
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -59,6 +59,8 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
     return () => {
       active = false
     }
+    // t yalnızca dil değişiminde sabit; ilk yükleme yeterli.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh])
 
   const memberById = new Map(members.map((member) => [member.user_id, member]))
@@ -69,9 +71,9 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
     if (!file) return
     setNotice(null)
     if (file.size > SOURCE_MAX_BYTES) {
-      setNotice({ kind: 'error', text: 'Kaynak görsel en fazla 10 MB olabilir.' })
+      setNotice({ kind: 'error', text: t('emojisPanel.sourceTooLarge') })
     } else if (!file.type.startsWith('image/')) {
-      setNotice({ kind: 'error', text: 'Yalnızca görsel dosyası seçebilirsin.' })
+      setNotice({ kind: 'error', text: t('emojisPanel.onlyImage') })
     } else {
       setPendingFile(file)
     }
@@ -84,7 +86,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
     } catch (cause) {
       setNotice({
         kind: 'error',
-        text: errorMessage(cause, `:${emoji.name}: eklendi ancak liste yenilenemedi.`),
+        text: errorMessage(cause, t('emojisPanel.addedRefreshFailed').replace('{name}', `:${emoji.name}:`)),
       })
       return
     }
@@ -95,14 +97,14 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
       category: 'emoji',
       targetLabel: `:${emoji.name}:`,
     })
-    setNotice({ kind: 'ok', text: `:${emoji.name}: eklendi.` })
+    setNotice({ kind: 'ok', text: t('emojisPanel.added').replace('{name}', `:${emoji.name}:`) })
   }
 
   async function handleRenameSave(emoji: CustomEmoji) {
     const clean = renameValue.trim().toLowerCase()
     if (busyKey) return
     if (!/^[a-z0-9_]{2,32}$/.test(clean)) {
-      setNotice({ kind: 'error', text: 'Emoji adı 2-32 karakter; küçük harf, rakam ve alt çizgi olabilir.' })
+      setNotice({ kind: 'error', text: t('emojisPanel.invalidName') })
       return
     }
     if (clean === emoji.name) {
@@ -123,9 +125,9 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
         targetLabel: `:${emoji.name}:`,
         details: { name: `:${clean}:` },
       })
-      setNotice({ kind: 'ok', text: `Emoji adı :${clean}: oldu.` })
+      setNotice({ kind: 'ok', text: t('emojisPanel.renamed').replace('{name}', `:${clean}:`) })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Emoji adı kaydedilemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('emojisPanel.saveFailed')) })
     } finally {
       setBusyKey(null)
     }
@@ -146,9 +148,9 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
         category: 'emoji',
         targetLabel: `:${emoji.name}:`,
       })
-      setNotice({ kind: 'ok', text: `:${emoji.name}: silindi.` })
+      setNotice({ kind: 'ok', text: t('emojisPanel.deleted').replace('{name}', `:${emoji.name}:`) })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Emoji silinemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('emojisPanel.deleteFailed')) })
     } finally {
       setBusyKey(null)
     }
@@ -168,7 +170,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
               type="file"
               className="visually-hidden"
               accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
-              aria-label="Emoji görseli seç"
+              aria-label={t('emojisPanel.pickImageAria')}
               onChange={(event) => handleSelectFile(event.target.files?.[0])}
             />
             <button
@@ -184,8 +186,11 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
       </div>
 
       <p className="settings-footnote">
-        {emojis.length} / {SERVER_EMOJI_LIMIT} kullanıldı — {slotsLeft} açık yuva
-        {isFull && canEdit ? ' (limit doldu)' : ''}
+        {t('emojisPanel.used')
+          .replace('{used}', String(emojis.length))
+          .replace('{limit}', String(SERVER_EMOJI_LIMIT))
+          .replace('{slots}', String(slotsLeft))}
+        {isFull && canEdit ? t('emojisPanel.limitFull') : ''}
       </p>
 
       {notice && (
@@ -195,10 +200,10 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
       )}
 
       {loading ? (
-        <p className="settings-footnote">Emojiler yükleniyor…</p>
+        <p className="settings-footnote">{t('emojisPanel.loading')}</p>
       ) : emojis.length === 0 ? (
         <p className="settings-footnote">
-          Henüz özel emoji yok. {canEdit ? 'İlk emojiyi ekle.' : ''}
+          {t('emojisPanel.empty')} {canEdit ? t('emojisPanel.emptyAddFirst') : ''}
         </p>
       ) : (
         <div className="settings-member-list">
@@ -223,7 +228,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                         value={renameValue}
                         maxLength={32}
                         autoComplete="off"
-                        aria-label="Yeni emoji adı"
+                        aria-label={t('emojisPanel.newNameAria')}
                         onChange={(event) => setRenameValue(event.target.value.toLowerCase())}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter') void handleRenameSave(emoji)
@@ -236,7 +241,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                         disabled={busyKey !== null}
                         onClick={() => void handleRenameSave(emoji)}
                       >
-                        Kaydet
+                        {t('settings.save')}
                       </button>
                       <button
                         type="button"
@@ -244,7 +249,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                         disabled={busyKey !== null}
                         onClick={() => setRenamingId(null)}
                       >
-                        Vazgeç
+                        {t('common.cancel')}
                       </button>
                     </span>
                   ) : (
@@ -253,11 +258,11 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                   <small>
                     {creator ? (
                       <span className="server-emojis-panel__creator">
-                        <Avatar src={creator.avatar_url} name={creator.display_name} size={16} />@
-                        {creator.username} tarafından eklendi
+                        <Avatar src={creator.avatar_url} name={creator.display_name} size={16} />
+                        {t('emojisPanel.addedBy').replace('{name}', `@${creator.username}`)}
                       </span>
                     ) : (
-                      'Bilinmeyen üye tarafından eklendi'
+                      t('emojisPanel.addedByUnknown')
                     )}
                   </small>
                 </div>
@@ -270,7 +275,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                         disabled={busyKey !== null}
                         onClick={() => void handleDelete(emoji)}
                       >
-                        {busyKey === `delete:${emoji.id}` ? 'Siliniyor…' : 'Evet, sil'}
+                        {busyKey === `delete:${emoji.id}` ? t('common.deleting') : t('common.yesDelete')}
                       </button>
                       <button
                         type="button"
@@ -278,7 +283,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                         disabled={busyKey !== null}
                         onClick={() => setDeleteConfirmId(null)}
                       >
-                        Vazgeç
+                        {t('common.cancel')}
                       </button>
                     </span>
                   ) : (
@@ -286,7 +291,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                       <button
                         type="button"
                         className="icon-button"
-                        aria-label={`:${emoji.name}: adını düzenle`}
+                        aria-label={t('emojisPanel.editAria').replace('{name}', `:${emoji.name}:`)}
                         onClick={() => {
                           setRenamingId(emoji.id)
                           setRenameValue(emoji.name)
@@ -298,7 +303,7 @@ export function ServerEmojisPanel({ server, canEdit }: ServerEmojisPanelProps) {
                       <button
                         type="button"
                         className="icon-button icon-button--danger"
-                        aria-label={`:${emoji.name}: emojisini sil`}
+                        aria-label={t('emojisPanel.deleteAria').replace('{name}', `:${emoji.name}:`)}
                         onClick={() => setDeleteConfirmId(emoji.id)}
                       >
                         <i className="fa-solid fa-trash-can" aria-hidden="true" />

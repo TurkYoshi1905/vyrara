@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { translateCurrent } from '@/lib/preferences'
 import { supabase } from '@/lib/supabase'
 
 export interface FavoriteGif {
@@ -81,7 +82,7 @@ export async function syncFavoriteGifs(userId: string): Promise<FavoriteGif[]> {
       id: row.gif_id ?? row.url,
       url: row.url,
       previewUrl: row.preview_url,
-      title: row.title || 'Favori GIF',
+      title: row.title || translateCurrent('common.favoriteGif'),
       addedAt: new Date(row.created_at).getTime() || Date.now(),
     }),
   )
@@ -132,7 +133,7 @@ export function toggleFavoriteGif(
     id: gif.id || gif.url,
     url: gif.url,
     previewUrl: gif.previewUrl || gif.url,
-    title: gif.title?.trim() || 'Favori GIF',
+    title: gif.title?.trim() || translateCurrent('common.favoriteGif'),
     addedAt: Date.now(),
   }
   saveFavoriteGifs(userId, [next, ...current])

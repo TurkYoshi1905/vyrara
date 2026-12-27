@@ -1,67 +1,30 @@
 import { Link } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
-import { FOUNDED_DATE, VERSION_LABEL } from '@/version'
+import { useI18n } from '@/hooks/useI18n'
+import type { TranslationKey } from '@/i18n'
+import { VERSION_LABEL } from '@/version'
 import '@/styles/landing.css'
 
-const AUDIENCES = [
-  {
-    icon: 'fa-gamepad',
-    title: 'Oyun Toplulukları',
-    desc: 'Klan kanalları, rol yetkileri ve düşük gecikmeli sohbetle ekibini tek yerde topla.',
-  },
-  {
-    icon: 'fa-user-group',
-    title: 'Arkadaş Grupları',
-    desc: 'Gereksiz karmaşa olmadan direkt mesajlar, GIF’ler ve hızlı medya paylaşımıyla iletişimde kal.',
-  },
-  {
-    icon: 'fa-code',
-    title: 'Proje ve Yazılım Ekipleri',
-    desc: 'Kategorili kanallar, sürükle-bırak düzeni ve 10 MB’a kadar dosya paylaşımıyla düzenli çalış.',
-  },
-  {
-    icon: 'fa-tower-broadcast',
-    title: 'İçerik Üreticileri',
-    desc: 'Takipçilerin için özel renkli roller oluştur, duyuru kanalları aç ve topluluğunu büyüt.',
-  },
-] as const
+const AUDIENCES: Array<{ icon: string; titleKey: TranslationKey; descKey: TranslationKey }> = [
+  { icon: 'fa-gamepad', titleKey: 'landing.aud1Title', descKey: 'landing.aud1Desc' },
+  { icon: 'fa-user-group', titleKey: 'landing.aud2Title', descKey: 'landing.aud2Desc' },
+  { icon: 'fa-code', titleKey: 'landing.aud3Title', descKey: 'landing.aud3Desc' },
+  { icon: 'fa-tower-broadcast', titleKey: 'landing.aud4Title', descKey: 'landing.aud4Desc' },
+]
 
-const FEATURES = [
-  {
-    icon: 'fa-bolt',
-    title: 'Gerçek Zamanlı Sohbet',
-    desc: 'Yeni mesajlar, düzenlemeler ve silmeler sayfa yenilemeden tüm üyelere anında yansır.',
-  },
-  {
-    icon: 'fa-shield-halved',
-    title: 'Gelişmiş Rol Stüdyosu',
-    desc: 'Özel renkli roller, 10 farklı yetki anahtarı ve üye kartlarında canlı rol rozetleri.',
-  },
-  {
-    icon: 'fa-bell',
-    title: '@Etiketleme ve Masaüstü Bildirimi',
-    desc: 'Bir kanalda veya DM’de etiketlendiğinde uygulama içi ve tarayıcı bildirimiyle anında haberin olsun.',
-  },
-  {
-    icon: 'fa-photo-film',
-    title: 'GIF ve Optimize Medya',
-    desc: 'Klipy destekli GIF arama, WebP sıkıştırmalı görsel yükleme ve tam ekran inceleyici.',
-  },
-  {
-    icon: 'fa-grip-vertical',
-    title: 'Esnek Kanal Düzeni',
-    desc: 'Kategoriler oluştur, kanalları sürükle-bırak ile sırala ve davet linkiyle saniyeler içinde katıl.',
-  },
-  {
-    icon: 'fa-repeat',
-    title: 'Hızlı Hesap Geçişi',
-    desc: 'Birden fazla Vyrara hesabını tarayıcında kaydet ve tek tıkla oturumlar arasında geçiş yap.',
-  },
-] as const
+const FEATURES: Array<{ icon: string; titleKey: TranslationKey; descKey: TranslationKey }> = [
+  { icon: 'fa-bolt', titleKey: 'landing.feat1Title', descKey: 'landing.feat1Desc' },
+  { icon: 'fa-shield-halved', titleKey: 'landing.feat2Title', descKey: 'landing.feat2Desc' },
+  { icon: 'fa-bell', titleKey: 'landing.feat3Title', descKey: 'landing.feat3Desc' },
+  { icon: 'fa-photo-film', titleKey: 'landing.feat4Title', descKey: 'landing.feat4Desc' },
+  { icon: 'fa-grip-vertical', titleKey: 'landing.feat5Title', descKey: 'landing.feat5Desc' },
+  { icon: 'fa-repeat', titleKey: 'landing.feat6Title', descKey: 'landing.feat6Desc' },
+]
 
 export function LandingPage() {
   const { session, isVerified } = useAuth()
+  const { t } = useI18n()
   const loggedIn = Boolean(session && isVerified)
 
   return (
@@ -73,24 +36,24 @@ export function LandingPage() {
             <span>VYRARA</span>
           </Link>
 
-          <nav className="landing-nav__links" aria-label="Ana menü">
-            <a href="#ozellikler">Özellikler</a>
-            <a href="#kimler-icin">Kimler İçin?</a>
-            <Link to="/rules">Platform Kuralları</Link>
+          <nav className="landing-nav__links" aria-label={t('landing.navAria')}>
+            <a href="#ozellikler">{t('landing.navFeatures')}</a>
+            <a href="#kimler-icin">{t('landing.navWho')}</a>
+            <Link to="/rules">{t('common.platformRules')}</Link>
           </nav>
 
           <div className="landing-nav__cta">
             {loggedIn ? (
               <Link className="btn btn--primary" to="/app">
-                Uygulamayı Aç <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                {t('landing.openApp')} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
               </Link>
             ) : (
               <>
                 <Link className="btn btn--ghost" to="/login">
-                  Giriş Yap
+                  {t('common.login')}
                 </Link>
                 <Link className="btn btn--primary" to="/register">
-                  Kayıt Ol
+                  {t('common.register')}
                 </Link>
               </>
             )}
@@ -102,27 +65,26 @@ export function LandingPage() {
         <section className="landing-hero">
           <div className="landing-container landing-hero__grid">
             <div className="landing-hero__copy">
-              <span className="auth-eyebrow">// GERÇEK ZAMANLI TOPLULUK · {VERSION_LABEL}</span>
-              <h1>Topluluğun, kanalların ve sohbetin tek merkezde.</h1>
-              <p>
-                Vyrara; arkadaş grupları, oyun toplulukları ve ekipler için tarayıcıda anında
-                çalışan, hızlı ve sade sohbet platformudur. Kurulum gerekmez — sunucunu aç,
-                arkadaşlarını davet et ve konuşmaya başla.
-              </p>
+              <span className="auth-eyebrow">
+                // {t('landing.eyebrow').replace('{version}', VERSION_LABEL)}
+              </span>
+              <h1>{t('landing.heroTitle')}</h1>
+              <p>{t('landing.heroLead')}</p>
 
               <div className="landing-hero__actions">
                 {loggedIn ? (
                   <Link className="btn btn--primary" to="/app">
-                    <i className="fa-solid fa-comments" aria-hidden="true" /> Vyrara’ya Geç
+                    <i className="fa-solid fa-comments" aria-hidden="true" /> {t('landing.goVyrara')}
                   </Link>
                 ) : (
                   <>
                     <Link className="btn btn--primary" to="/register">
-                      <i className="fa-solid fa-user-plus" aria-hidden="true" /> Ücretsiz Hesap
-                      Oluştur
+                      <i className="fa-solid fa-user-plus" aria-hidden="true" />{' '}
+                      {t('landing.createFreeAccount')}
                     </Link>
                     <Link className="btn btn--ghost" to="/login">
-                      <i className="fa-solid fa-right-to-bracket" aria-hidden="true" /> Giriş Yap
+                      <i className="fa-solid fa-right-to-bracket" aria-hidden="true" />{' '}
+                      {t('common.login')}
                     </Link>
                   </>
                 )}
@@ -130,29 +92,29 @@ export function LandingPage() {
 
               <div className="landing-hero__meta">
                 <span>
-                  <i className="fa-solid fa-check" aria-hidden="true" /> Tarayıcıdan anında erişim
+                  <i className="fa-solid fa-check" aria-hidden="true" /> {t('landing.metaBrowser')}
                 </span>
                 <span>
-                  <i className="fa-solid fa-check" aria-hidden="true" /> Canlı mesaj ve medya
+                  <i className="fa-solid fa-check" aria-hidden="true" /> {t('landing.metaLive')}
                 </span>
                 <span>
-                  <i className="fa-solid fa-check" aria-hidden="true" /> Mobil ve masaüstü uyumlu
+                  <i className="fa-solid fa-check" aria-hidden="true" /> {t('landing.metaMobile')}
                 </span>
               </div>
             </div>
 
-            <div className="landing-preview" aria-label="Vyrara arayüz önizlemesi">
+            <div className="landing-preview" aria-label={t('landing.previewAria')}>
               <div className="landing-preview__rail">
                 <span className="landing-preview__dot is-brand">V</span>
                 <span className="landing-preview__dot is-active">G</span>
                 <span className="landing-preview__dot">T</span>
               </div>
               <div className="landing-preview__channels">
-                <div className="landing-preview__server">Gece Kabini</div>
-                <span className="landing-preview__cat">KANALLAR</span>
-                <div className="landing-preview__ch is-active"># genel</div>
-                <div className="landing-preview__ch"># duyurular</div>
-                <div className="landing-preview__ch"># medya-paylasim</div>
+                <div className="landing-preview__server">{t('landing.previewServer')}</div>
+                <span className="landing-preview__cat">{t('chat.channelsTitle').toUpperCase()}</span>
+                <div className="landing-preview__ch is-active">{t('landing.previewChGeneral')}</div>
+                <div className="landing-preview__ch">{t('landing.previewChAnnouncements')}</div>
+                <div className="landing-preview__ch">{t('landing.previewChMedia')}</div>
               </div>
               <div className="landing-preview__chat">
                 <div className="landing-preview__msg">
@@ -160,12 +122,12 @@ export function LandingPage() {
                   <div>
                     <div className="landing-preview__msg-head">
                       <strong style={{ color: '#C6FF33' }}>Yoshi</strong>
-                      <span className="landing-preview__role">Yönetici</span>
+                      <span className="landing-preview__role">{t('serverCfg.permAdministrator')}</span>
                       <small>21:42:10</small>
                     </div>
                     <p>
-                      <span className="landing-preview__mention">@ekip</span> yeni sürüm yayında,
-                      kanala bekliyorum!
+                      <span className="landing-preview__mention">@ekip</span>{' '}
+                      {t('landing.previewMsg1Suffix')}
                     </p>
                   </div>
                 </div>
@@ -176,7 +138,7 @@ export function LandingPage() {
                       <strong>Mert</strong>
                       <small>21:42:28</small>
                     </div>
-                    <p>Hemen geldim, yeni GIF ve resim önizleyici çok akıcı olmuş.</p>
+                    <p>{t('landing.previewMsg2')}</p>
                   </div>
                 </div>
               </div>
@@ -186,19 +148,17 @@ export function LandingPage() {
 
         <section id="kimler-icin" className="landing-section">
           <div className="landing-container">
-            <span className="auth-eyebrow">// HEDEF KİTLE</span>
-            <h2>Kimler için tasarlandı?</h2>
-            <p className="landing-section__lead">
-              Ağır uygulamalara gerek kalmadan düzenli iletişim kurmak isteyen herkes için.
-            </p>
+            <span className="auth-eyebrow">// {t('landing.audiencesEyebrow')}</span>
+            <h2>{t('landing.audiencesTitle')}</h2>
+            <p className="landing-section__lead">{t('landing.audiencesLead')}</p>
             <div className="landing-grid landing-grid--4">
               {AUDIENCES.map((item) => (
-                <article key={item.title} className="landing-card">
+                <article key={item.titleKey} className="landing-card">
                   <span className="landing-card__icon">
                     <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
                   </span>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
+                  <h3>{t(item.titleKey)}</h3>
+                  <p>{t(item.descKey)}</p>
                 </article>
               ))}
             </div>
@@ -207,19 +167,17 @@ export function LandingPage() {
 
         <section id="ozellikler" className="landing-section landing-section--alt">
           <div className="landing-container">
-            <span className="auth-eyebrow">// ÖZELLİKLER</span>
-            <h2>İhtiyacın olan her şey tek pencerede.</h2>
-            <p className="landing-section__lead">
-              Sade arayüz, canlı senkronizasyon ve güçlü sunucu yönetimi bir arada.
-            </p>
+            <span className="auth-eyebrow">// {t('landing.featuresEyebrow')}</span>
+            <h2>{t('landing.featuresTitle')}</h2>
+            <p className="landing-section__lead">{t('landing.featuresLead')}</p>
             <div className="landing-grid landing-grid--3">
               {FEATURES.map((item) => (
-                <article key={item.title} className="landing-card">
+                <article key={item.titleKey} className="landing-card">
                   <span className="landing-card__icon">
                     <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
                   </span>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
+                  <h3>{t(item.titleKey)}</h3>
+                  <p>{t(item.descKey)}</p>
                 </article>
               ))}
             </div>
@@ -229,11 +187,11 @@ export function LandingPage() {
         <section className="landing-cta-band">
           <div className="landing-container landing-cta-band__box">
             <div>
-              <h2>Kendi topluluğunu dakikalar içinde kur.</h2>
-              <p>Ücretsiz hesabını oluştur, sunucunu aç ve davet linkini paylaş.</p>
+              <h2>{t('landing.ctaTitle')}</h2>
+              <p>{t('landing.ctaLead')}</p>
             </div>
             <Link className="btn btn--primary" to={loggedIn ? '/app' : '/register'}>
-              {loggedIn ? 'Uygulamayı Aç' : 'Hemen Başla'}{' '}
+              {loggedIn ? t('landing.openApp') : t('landing.getStarted')}{' '}
               <i className="fa-solid fa-arrow-right" aria-hidden="true" />
             </Link>
           </div>
@@ -245,15 +203,15 @@ export function LandingPage() {
           <div className="landing-footer__brand">
             <BrandMark size={24} />
             <span>
-              Vyrara · <strong>{VERSION_LABEL}</strong> · Kuruluş: {FOUNDED_DATE} · Where the energy
-              gathers.
+              Vyrara · <strong>{VERSION_LABEL}</strong> · {t('common.founded')}:{' '}
+              {t('common.foundedDate')} · {t('app.tagline')}
             </span>
           </div>
           <div className="landing-footer__links">
-            <Link to="/changelog">Sürüm Geçmişi</Link>
-            <Link to="/rules">Platform Kuralları</Link>
-            <Link to="/login">Giriş Yap</Link>
-            <Link to="/register">Kayıt Ol</Link>
+            <Link to="/changelog">{t('common.changelog')}</Link>
+            <Link to="/rules">{t('common.platformRules')}</Link>
+            <Link to="/login">{t('common.login')}</Link>
+            <Link to="/register">{t('common.register')}</Link>
           </div>
         </div>
       </footer>

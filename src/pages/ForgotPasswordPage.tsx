@@ -46,7 +46,7 @@ export function ForgotPasswordPage() {
           <div className="pulse-line" aria-hidden="true">
             <span />
           </div>
-          <h2>Where the energy gathers.</h2>
+          <h2>{t('app.tagline')}</h2>
           <p>{t('auth.forgotBrandLead')}</p>
         </div>
 
@@ -95,7 +95,7 @@ export function ForgotPasswordPage() {
                       type="email"
                       name="email"
                       autoComplete="email"
-                      placeholder="sen@ornek.com"
+                      placeholder={t('auth.emailPlaceholder')}
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
                       required

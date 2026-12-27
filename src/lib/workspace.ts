@@ -1,4 +1,5 @@
 import { loadEffectivePresence } from '@/lib/presence'
+import { translateCurrent } from '@/lib/preferences'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type { CustomRole, ServerMemberRole } from '@/types/server-settings'
 import type {
@@ -220,11 +221,11 @@ export async function createServer(
     {
       server_id: created.id,
       name: 'genel',
-      topic: 'Herkes burada başlar.',
+      topic: translateCurrent('libErrors.defaultChannelTopic'),
       kind: 'text',
       position: 0,
     },
-    { server_id: created.id, name: 'genel-ses', topic: 'Sohbet odası', kind: 'voice', position: 1 },
+    { server_id: created.id, name: 'genel-ses', topic: translateCurrent('libErrors.defaultVoiceTopic'), kind: 'voice', position: 1 },
   ])
   if (channelError) console.error('[Vyrara] Varsayılan kanallar eklenemedi:', channelError.message)
 

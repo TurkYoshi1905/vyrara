@@ -1,4 +1,5 @@
 import { loadEffectivePresence } from '@/lib/presence'
+import { translateCurrent } from '@/lib/preferences'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type {
   AuditLogCategory,
@@ -77,7 +78,7 @@ export async function loadServerMembers(serverId: string): Promise<ServerMemberV
   ).map((row) => ({
     user_id: row.user_id,
     role: row.role,
-    display_name: row.profiles?.display_name ?? 'Üye',
+    display_name: row.profiles?.display_name ?? translateCurrent('common.member'),
     username: row.profiles?.username ?? 'uye',
     avatar_url: row.profiles?.avatar_url ?? null,
     status: row.profiles?.status ?? 'online',
@@ -421,7 +422,7 @@ export async function loadServerAuditLogs(
       id: row.id,
       server_id: row.server_id,
       actor_id: row.actor_id,
-      actor_name: actorObj?.display_name || 'Bilinmeyen üye',
+      actor_name: actorObj?.display_name || translateCurrent('common.unknownMember'),
       actor_username: actorObj?.username || null,
       actor_avatar: actorObj?.avatar_url ?? null,
       action: row.action,

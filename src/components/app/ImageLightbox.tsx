@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from '@/components/ui/Avatar'
+import { useI18n } from '@/hooks/useI18n'
 import { downloadMedia } from '@/lib/download-media'
 import { formatMessageDateTime } from '@/lib/format'
 
@@ -22,6 +23,7 @@ const MIN_ZOOM = 0.5
 const MAX_ZOOM = 3.5
 
 export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
+  const { t } = useI18n()
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
@@ -94,10 +96,10 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
 
   const fileLabel = (() => {
     try {
-      const pathPart = new URL(src).pathname.split('/').pop() || 'Görsel'
+      const pathPart = new URL(src).pathname.split('/').pop() || t('lightbox.image')
       return decodeURIComponent(pathPart).slice(0, 48)
     } catch {
-      return 'Görsel'
+      return t('lightbox.image')
     }
   })()
 
@@ -127,7 +129,7 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
       className="lightbox-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Görsel inceleyici"
+      aria-label={t('lightbox.viewer')}
       onClick={() => {
         if (justDraggedRef.current) {
           justDraggedRef.current = false
@@ -149,7 +151,7 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
                 }
               }}
               disabled={!meta.onAuthorClick}
-              title={meta.onAuthorClick ? 'Profili görüntüle' : undefined}
+              title={meta.onAuthorClick ? t('dm.viewProfile') : undefined}
             >
               <Avatar
                 src={meta.authorAvatar}
@@ -172,15 +174,15 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
               <span title={fileLabel}>{fileLabel}</span>
             </>
           )}
-          {zoom > 1 && <small className="lightbox-topbar__hint">Sürükleyerek gezinebilirsin</small>}
+          {zoom > 1 && <small className="lightbox-topbar__hint">{t('lightbox.dragHint')}</small>}
         </div>
 
         <div className="lightbox-toolbar">
           <button
             type="button"
             className="lightbox-btn"
-            title="Uzaklaştır (-)"
-            aria-label="Uzaklaştır"
+            title={t('lightbox.zoomOutAria')}
+            aria-label={t('crop.zoomOut')}
             onClick={() => applyZoom((z) => z - 0.25)}
           >
             <i className="fa-solid fa-magnifying-glass-minus" aria-hidden="true" />
@@ -188,7 +190,7 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
           <button
             type="button"
             className="lightbox-btn lightbox-btn--zoom"
-            title="Boyutu ve konumu sıfırla (0)"
+            title={t('lightbox.resetView')}
             onClick={() => {
               setZoom(1)
               setPan({ x: 0, y: 0 })
@@ -199,8 +201,8 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
           <button
             type="button"
             className="lightbox-btn"
-            title="Yakınlaştır (+)"
-            aria-label="Yakınlaştır"
+            title={t('lightbox.zoomInAria')}
+            aria-label={t('crop.zoomIn')}
             onClick={() => applyZoom((z) => z + 0.25)}
           >
             <i className="fa-solid fa-magnifying-glass-plus" aria-hidden="true" />
@@ -213,15 +215,15 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
             href={src}
             target="_blank"
             rel="noopener noreferrer"
-            title="Orijinali yeni sekmede aç"
-            aria-label="Orijinali yeni sekmede aç"
+            title={t('lightbox.openOriginal')}
+            aria-label={t('lightbox.openOriginal')}
           >
             <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
           </a>
           <button
             type="button"
             className="lightbox-btn"
-            aria-label="Görseli indir"
+            aria-label={t('lightbox.download')}
             onClick={() => {
               if (src) void downloadMedia(src)
             }}
@@ -231,8 +233,8 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
           <button
             type="button"
             className="lightbox-btn"
-            title={copied ? 'Kopyalandı' : 'Bağlantıyı kopyala'}
-            aria-label="Bağlantıyı kopyala"
+            title={copied ? t('invite.copied') : t('lightbox.copyLink')}
+            aria-label={t('lightbox.copyLink')}
             onClick={() => void handleCopy()}
           >
             <i className={copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'} aria-hidden="true" />
@@ -240,8 +242,8 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
           <button
             type="button"
             className="lightbox-btn is-close"
-            title="Kapat (Esc)"
-            aria-label="Kapat"
+            title={t('lightbox.closeEsc')}
+            aria-label={t('common.close')}
             onClick={onClose}
           >
             <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -275,7 +277,7 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
       >
         <img
           src={src}
-          alt="Sohbet görseli"
+          alt={t('lightbox.chatImage')}
           draggable={false}
           className={`lightbox-image ${zoom > 1 ? 'is-zoomed' : ''} ${dragging ? 'is-dragging' : ''}`}
           style={{

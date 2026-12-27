@@ -456,7 +456,7 @@ export function DirectMessagesPage() {
       await setDmReaction(messageId, user.id, emoji, !mine)
     } catch (cause) {
       setDmReactions((prev) => applyReactionToggle(prev, messageId, user.id, selection, mine))
-      setNotice({ kind: 'error', text: errorMessage(cause, 'Tepki kaydedilemedi.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('reactions.saveFailed')) })
     } finally {
       setDmReactionBusyKeys((prev) => {
         const next = new Set(prev)
@@ -504,7 +504,7 @@ export function DirectMessagesPage() {
       id: message.id,
       content: message.content,
       created_at: message.created_at,
-      authorName: own ? (profile?.display_name ?? t('dm.you')) : (active?.display_name ?? 'Üye'),
+      authorName: own ? (profile?.display_name ?? t('dm.you')) : (active?.display_name ?? t('common.member')),
       authorAvatar: own ? (profile?.avatar_url ?? null) : (active?.avatar_url ?? null),
       authorStatus: own ? (ownStatus ?? profile?.status ?? 'online') : (active?.status ?? 'online'),
     })
@@ -634,7 +634,7 @@ export function DirectMessagesPage() {
   const { typingNames, notifyTyping, stopTyping } = useTypingIndicator(
     dmId ? `dm:${dmId}` : null,
     user?.id,
-    profile?.display_name ?? profile?.username ?? 'Üye',
+    profile?.display_name ?? profile?.username ?? t('common.member'),
   )
 
   async function handleStatusChange(status: MemberStatus) {
@@ -696,7 +696,7 @@ export function DirectMessagesPage() {
       if (cause instanceof FileTooLargeError) {
         setFileLimitInfo({ fileName: cause.fileName, fileSize: cause.fileSize })
       } else {
-        setNotice({ kind: 'error', text: errorMessage(cause, 'Dosya yüklenemedi.') })
+        setNotice({ kind: 'error', text: errorMessage(cause, t('common.uploadFailed')) })
       }
     } finally {
       setUploading(false)
@@ -775,7 +775,7 @@ export function DirectMessagesPage() {
           />
         </label>
 
-        <div className="dm-filter-tabs" role="tablist" aria-label="Arkadaş filtresi">
+        <div className="dm-filter-tabs" role="tablist" aria-label={t('dm.filterFriends')}>
           <button
             type="button"
             role="tab"
@@ -783,7 +783,7 @@ export function DirectMessagesPage() {
             className={`dm-filter-tab ${listFilter === 'all' ? 'is-active' : ''}`}
             onClick={() => setListFilter('all')}
           >
-            Tümü <span>{allContacts.length}</span>
+            {t('dm.filterAll')} <span>{allContacts.length}</span>
           </button>
           <button
             type="button"
@@ -792,7 +792,7 @@ export function DirectMessagesPage() {
             className={`dm-filter-tab ${listFilter === 'online' ? 'is-active' : ''}`}
             onClick={() => setListFilter('online')}
           >
-            Çevrimiçi <span>{allContacts.filter((f) => f.status !== 'invisible').length}</span>
+            {t('common.online')} <span>{allContacts.filter((f) => f.status !== 'invisible').length}</span>
           </button>
           <button
             type="button"
@@ -801,7 +801,7 @@ export function DirectMessagesPage() {
             className={`dm-filter-tab ${listFilter === 'requests' ? 'is-active' : ''}`}
             onClick={() => setListFilter('requests')}
           >
-            İstekler{' '}
+            {t('dm.filterRequests')}{' '}
             {requests.length + outgoingRequests.length > 0 && (
               <span className={requests.length > 0 ? 'is-alert' : ''}>
                 {requests.length + outgoingRequests.length}
@@ -816,7 +816,7 @@ export function DirectMessagesPage() {
           ) : listFilter !== 'requests' && (
             <>
               <h3 className="dm-list__section-title">
-                {listFilter === 'online' ? 'Çevrimiçi arkadaşlar' : t('friends.title')}{' '}
+                {listFilter === 'online' ? t('dm.onlineFriends') : t('friends.title')}{' '}
                 <span className="dm-list__count">
                   {listFilter === 'online'
                     ? filtered.filter((f) => f.status !== 'invisible').length
@@ -918,10 +918,10 @@ export function DirectMessagesPage() {
           {(listFilter === 'requests' || outgoingRequests.length > 0) && (
             <>
               <h3 className="dm-list__section-title dm-list__section-title--spaced">
-                Gönderilen istekler <span className="dm-list__count">{outgoingRequests.length}</span>
+                {t('dm.outgoingRequests')} <span className="dm-list__count">{outgoingRequests.length}</span>
               </h3>
               {outgoingRequests.length === 0 && listFilter === 'requests' && (
-                <p className="settings-footnote">Gönderdiğin bekleyen istek yok.</p>
+                <p className="settings-footnote">{t('dm.noOutgoing')}</p>
               )}
               {outgoingRequests.map((request) => (
                 <div key={request.id} className="dm-list__item dm-list__item--static">
@@ -935,18 +935,18 @@ export function DirectMessagesPage() {
                   />
                   <span className="dm-list__names">
                     <strong>{request.display_name}</strong>
-                    <small>@{request.username} · Bekliyor</small>
+                    <small>@{request.username} · {t('dm.pendingLabel')}</small>
                   </span>
                   <button
                     className="icon-button icon-button--danger"
                     type="button"
-                    title="İsteği geri çek"
-                    aria-label={`${request.display_name} isteğini geri çek`}
+                    title={t('dm.withdrawRequest')}
+                    aria-label={t('dm.withdrawNamedAria').replace('{name}', request.display_name)}
                     disabled={busy}
                     onClick={() =>
                       void run(
                         () => cancelFriendRequest(request.id, user!.id),
-                        'Arkadaşlık isteği geri çekildi.',
+                        t('dm.requestWithdrawn'),
                       )
                     }
                   >
@@ -982,7 +982,7 @@ export function DirectMessagesPage() {
               type="button"
               className="dm-chat__profile-trigger"
               onClick={() => setProfileTarget(active)}
-              title="Profili görüntüle"
+              title={t('dm.viewProfile')}
             >
               <Avatar
                 className={`dm-chat__avatar status-${active.status}`}
@@ -1007,8 +1007,8 @@ export function DirectMessagesPage() {
               <button
                 className="icon-button icon-button--danger"
                 type="button"
-                title="DM sohbetini sil"
-                aria-label="DM sohbetini sil"
+                title={t('dm.deleteConversation')}
+                aria-label={t('dm.deleteConversation')}
                 disabled={busy}
                 onClick={() => setDeleteDmTarget(active)}
               >
@@ -1025,7 +1025,7 @@ export function DirectMessagesPage() {
                 onClick={() =>
                   void run(
                     () => removeFriend(user!.id, active.id),
-                    'Arkadaşlıktan çıkarıldı; DM mesajların korundu.',
+                    t('dm.removedFriendNotice'),
                   )
                 }
               >
@@ -1054,7 +1054,7 @@ export function DirectMessagesPage() {
                   className="btn btn--ghost"
                   onClick={() => setCreateOpen(true)}
                 >
-                  <i className="fa-solid fa-compass" aria-hidden="true" /> Sunucu kur / katıl
+                  <i className="fa-solid fa-compass" aria-hidden="true" /> {t('dm.createOrJoinServer')}
                 </button>
               </div>
             </div>
@@ -1111,7 +1111,10 @@ export function DirectMessagesPage() {
                     <button
                       type="button"
                       className="message__avatar-trigger"
-                      aria-label={`${own ? (profile?.display_name ?? t('dm.you')) : active.display_name} profilini aç`}
+                      aria-label={t('common.openProfileOf').replace(
+                        '{name}',
+                        own ? (profile?.display_name ?? t('dm.you')) : active.display_name,
+                      )}
                       onClick={() => {
                         const target = own ? profile : active
                         if (target) setProfileTarget(target)
@@ -1155,7 +1158,7 @@ export function DirectMessagesPage() {
                             {formatMessageDateTime(message.created_at)}
                           </time>
                           {message.edited_at && (
-                            <span className="message__edited">(düzenlendi)</span>
+                            <span className="message__edited">{t('common.edited')}</span>
                           )}
                         </header>
                       )}
@@ -1184,7 +1187,7 @@ export function DirectMessagesPage() {
                               onClick={() => setEditingId(null)}
                               disabled={editBusy}
                             >
-                              İptal
+                              {t('common.cancel')}
                             </button>
                             <button
                               type="button"
@@ -1192,7 +1195,7 @@ export function DirectMessagesPage() {
                               onClick={() => void handleSaveEdit(message.id)}
                               disabled={editBusy || !editDraft.trim()}
                             >
-                              Kaydet
+                              {t('settings.save')}
                             </button>
                           </div>
                         </div>
@@ -1227,10 +1230,10 @@ export function DirectMessagesPage() {
                             resolveCustomEmoji={() => null}
                             resolveUserName={(userId) =>
                               userId === user?.id
-                                ? 'Sen'
+                                ? t('dm.you')
                                 : userId === active.id
                                   ? active.display_name
-                                  : 'Üye'
+                                  : t('common.member')
                             }
                             onToggle={(selection) => {
                               if (selection.kind === 'unicode')
@@ -1238,14 +1241,14 @@ export function DirectMessagesPage() {
                             }}
                           />
                           {grouped && message.edited_at && (
-                            <span className="message__edited">(düzenlendi)</span>
+                            <span className="message__edited">{t('common.edited')}</span>
                           )}
                         </>
                       )}
                     </div>
 
                     {!isEditing && (
-                      <div className="message__toolbar" role="toolbar" aria-label="Mesaj işlemleri">
+                      <div className="message__toolbar" role="toolbar" aria-label={t('common.messageActions')}>
                         <ReactionQuickBar
                           onQuickToggle={(emoji) => void toggleDmReaction(message.id, emoji)}
                           onOpenPicker={(event) => openDmReactionPicker(message.id, event)}
@@ -1254,8 +1257,8 @@ export function DirectMessagesPage() {
                           <button
                             type="button"
                             className="message__tool-btn"
-                            title="Mesajı düzenle"
-                            aria-label="Mesajı düzenle"
+                            title={t('common.editMessage')}
+                            aria-label={t('common.editMessage')}
                             onClick={() => startEdit(message)}
                           >
                             <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
@@ -1264,8 +1267,8 @@ export function DirectMessagesPage() {
                         <button
                           type="button"
                           className="message__tool-btn"
-                          title="Metni kopyala"
-                          aria-label="Metni kopyala"
+                          title={t('common.copyText')}
+                          aria-label={t('common.copyText')}
                           onClick={() => void navigator.clipboard.writeText(message.content)}
                         >
                           <i className="fa-regular fa-copy" aria-hidden="true" />
@@ -1274,8 +1277,8 @@ export function DirectMessagesPage() {
                           <button
                             type="button"
                             className="message__tool-btn is-danger"
-                            title="Mesajı sil"
-                            aria-label="Mesajı sil"
+                            title={t('common.deleteMessage')}
+                            aria-label={t('common.deleteMessage')}
                             onClick={() => openDeleteFor(message)}
                           >
                             <i className="fa-solid fa-trash-can" aria-hidden="true" />
@@ -1316,8 +1319,8 @@ export function DirectMessagesPage() {
             <button
               className="composer__tool"
               type="button"
-              title="Resim veya dosya yükle (Maks. 10 MB)"
-              aria-label="Resim veya dosya yükle"
+              title={t('common.attachFileHint')}
+              aria-label={t('common.attachFile')}
               disabled={!dmId || uploading}
               onClick={() => fileInputRef.current?.click()}
             >
@@ -1352,8 +1355,8 @@ export function DirectMessagesPage() {
               className={`composer__tool composer__gif-btn ${gifOpen ? 'is-active' : ''}`}
               type="button"
               data-picker-trigger="gif"
-              title="Klipy GIF gönder"
-              aria-label="GIF seç"
+              title={t('common.gifSend')}
+              aria-label={t('common.gifSelect')}
               aria-expanded={gifOpen}
               disabled={!dmId}
               onClick={() => {
@@ -1499,11 +1502,11 @@ export function DirectMessagesPage() {
               setDmId(null)
               setActive(null)
               setMobileView('list')
-              setNotice({ kind: 'ok', text: 'DM sohbeti kalıcı olarak silindi.' })
+              setNotice({ kind: 'ok', text: t('dm.deletedNotice') })
               await refresh()
             })
             .catch((cause) => {
-              setNotice({ kind: 'error', text: errorMessage(cause, 'Sohbet silinemedi.') })
+              setNotice({ kind: 'error', text: errorMessage(cause, t('dm.deleteFailed')) })
             })
             .finally(() => setDeleteDmBusy(false))
         }}

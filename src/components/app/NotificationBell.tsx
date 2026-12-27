@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { formatMessageDateTime } from '@/lib/format'
 import {
   getDesktopNotificationPermission,
@@ -19,6 +20,7 @@ interface NotificationBellProps {
 }
 
 export function NotificationBell({ onNavigateServerChannel }: NotificationBellProps) {
+  const { t } = useI18n()
   const { user } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -74,7 +76,7 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
       const title =
         incoming.kind === 'dm_mention'
           ? `${incoming.actor_name} (DM)`
-          : `${incoming.actor_name} · #${incoming.channel_name ?? 'kanal'}`
+          : `${incoming.actor_name} · #${incoming.channel_name ?? t('bell.channelFallback')}`
       showDesktopNotification(title, incoming.excerpt, () => openNotificationTarget(incoming))
     })
 
@@ -82,7 +84,7 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
       active = false
       unsubscribe()
     }
-  }, [user?.id, openNotificationTarget])
+  }, [user?.id, openNotificationTarget, t])
 
   useEffect(() => {
     if (!liveToast) return
@@ -102,8 +104,8 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
       <button
         type="button"
         className={`icon-button notif-bell ${open ? 'is-active' : ''}`}
-        title="Bildirimler"
-        aria-label="Bildirimler"
+        title={t('bell.title')}
+        aria-label={t('bell.title')}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -114,9 +116,9 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
       </button>
 
       {open && (
-        <div className="notif-popover" role="dialog" aria-label="Bildirimler">
+        <div className="notif-popover" role="dialog" aria-label={t('bell.title')}>
           <header className="notif-popover__head">
-            <strong>Bildirimler</strong>
+            <strong>{t('bell.title')}</strong>
             {unreadCount > 0 && user && (
               <button
                 type="button"
@@ -129,23 +131,23 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
                   )
                 }}
               >
-                Tümünü okundu say
+                {t('bell.markAll')}
               </button>
             )}
           </header>
 
           {permission === 'default' && (
             <div className="notif-permission-bar">
-              <span>Etiketlendiğinde masaüstü bildirimi al.</span>
+              <span>{t('bell.mentionHint')}</span>
               <button type="button" className="btn btn--primary" onClick={() => void handleEnableDesktop()}>
-                İzin ver
+                {t('notifPrompt.allow')}
               </button>
             </div>
           )}
 
           <div className="notif-popover__list">
             {items.length === 0 ? (
-              <p className="notif-popover__empty">Henüz bildirimin yok.</p>
+              <p className="notif-popover__empty">{t('bell.empty')}</p>
             ) : (
               items.map((item) => (
                 <button
@@ -160,8 +162,11 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
                       <strong>{item.actor_name}</strong>{' '}
                       <span>
                         {item.kind === 'dm_mention'
-                          ? 'seni DM’de etiketledi'
-                          : `#${item.channel_name ?? 'kanal'} kanalında etiketledi`}
+                          ? t('bell.dmMentioned')
+                          : t('bell.channelMentioned').replace(
+                              '{channel}',
+                              item.channel_name ?? t('bell.channelFallback'),
+                            )}
                       </span>
                     </div>
                     <p className="notif-item__excerpt">{item.excerpt}</p>
@@ -187,7 +192,7 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
               <small>
                 {liveToast.kind === 'dm_mention'
                   ? '· DM'
-                  : `· #${liveToast.channel_name ?? 'kanal'}`}
+                  : `· #${liveToast.channel_name ?? t('bell.channelFallback')}`}
               </small>
             </strong>
             <span>{liveToast.excerpt}</span>

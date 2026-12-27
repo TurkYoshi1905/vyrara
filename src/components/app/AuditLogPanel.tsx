@@ -1,51 +1,53 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
+import { useI18n } from '@/hooks/useI18n'
+import type { TranslationKey } from '@/i18n'
 import { errorMessage } from '@/lib/error-message'
 import { formatMessageDateTime } from '@/lib/format'
 import { loadServerAuditLogs } from '@/lib/server-settings'
 import type { AuditLogCategory, ServerAuditLogEntry } from '@/types/server-settings'
 
-const CATEGORY_TABS: Array<{ key: 'all' | AuditLogCategory; label: string; icon: string }> = [
-  { key: 'all', label: 'Tümü', icon: 'fa-list' },
-  { key: 'server', label: 'Sunucu', icon: 'fa-server' },
-  { key: 'channel', label: 'Kanallar', icon: 'fa-hashtag' },
-  { key: 'role', label: 'Roller', icon: 'fa-shield-halved' },
-  { key: 'member', label: 'Üyeler', icon: 'fa-users' },
-  { key: 'emoji', label: 'İfadeler', icon: 'fa-face-smile' },
+const CATEGORY_TABS: Array<{ key: 'all' | AuditLogCategory; labelKey: TranslationKey; icon: string }> = [
+  { key: 'all', labelKey: 'audit.catAll', icon: 'fa-list' },
+  { key: 'server', labelKey: 'audit.catServer', icon: 'fa-server' },
+  { key: 'channel', labelKey: 'audit.catChannel', icon: 'fa-hashtag' },
+  { key: 'role', labelKey: 'audit.catRole', icon: 'fa-shield-halved' },
+  { key: 'member', labelKey: 'audit.catMember', icon: 'fa-users' },
+  { key: 'emoji', labelKey: 'audit.catEmoji', icon: 'fa-face-smile' },
 ]
 
-const ACTION_META: Record<string, { label: string; icon: string; tone: 'neutral' | 'add' | 'danger' }> = {
-  'server.update': { label: 'sunucu bilgilerini güncelledi', icon: 'fa-sliders', tone: 'neutral' },
-  'server.icon_update': { label: 'sunucu ikonunu güncelledi', icon: 'fa-image', tone: 'neutral' },
-  'category.create': { label: 'yeni kategori oluşturdu', icon: 'fa-folder-plus', tone: 'add' },
-  'category.update': { label: 'kategoriyi güncelledi', icon: 'fa-folder', tone: 'neutral' },
-  'category.delete': { label: 'kategoriyi sildi', icon: 'fa-folder-minus', tone: 'danger' },
-  'channel.create': { label: 'yeni kanal açtı', icon: 'fa-plus', tone: 'add' },
-  'channel.update': { label: 'kanalı düzenledi', icon: 'fa-pen', tone: 'neutral' },
-  'channel.delete': { label: 'kanalı sildi', icon: 'fa-trash', tone: 'danger' },
-  'channel.reorder': { label: 'kanal sırasını değiştirdi', icon: 'fa-arrows-up-down', tone: 'neutral' },
-  'role.create': { label: 'yeni rol oluşturdu', icon: 'fa-shield-halved', tone: 'add' },
-  'role.update': { label: 'rolü ve yetkilerini güncelledi', icon: 'fa-shield', tone: 'neutral' },
-  'role.delete': { label: 'rolü sildi', icon: 'fa-trash', tone: 'danger' },
-  'role.reorder': { label: 'rol sırasını değiştirdi', icon: 'fa-arrows-up-down', tone: 'neutral' },
-  'role.assign': { label: 'üyeye rol verdi', icon: 'fa-user-tag', tone: 'add' },
-  'role.revoke': { label: 'üyeden rol aldı', icon: 'fa-user-minus', tone: 'danger' },
-  'member.role_update': { label: 'üye yetkisini değiştirdi', icon: 'fa-user-gear', tone: 'neutral' },
-  'member.kick': { label: 'üyeyi sunucudan çıkardı', icon: 'fa-user-xmark', tone: 'danger' },
-  'emoji.create': { label: 'özel emoji ekledi', icon: 'fa-face-smile', tone: 'add' },
-  'emoji.rename': { label: 'özel emoji adını değiştirdi', icon: 'fa-pen', tone: 'neutral' },
-  'emoji.delete': { label: 'özel emoji sildi', icon: 'fa-trash-can', tone: 'danger' },
+const ACTION_META: Record<string, { labelKey: TranslationKey; icon: string; tone: 'neutral' | 'add' | 'danger' }> = {
+  'server.update': { labelKey: 'audit.actServerUpdate', icon: 'fa-sliders', tone: 'neutral' },
+  'server.icon_update': { labelKey: 'audit.actServerIcon', icon: 'fa-image', tone: 'neutral' },
+  'category.create': { labelKey: 'audit.actCategoryCreate', icon: 'fa-folder-plus', tone: 'add' },
+  'category.update': { labelKey: 'audit.actCategoryUpdate', icon: 'fa-folder', tone: 'neutral' },
+  'category.delete': { labelKey: 'audit.actCategoryDelete', icon: 'fa-folder-minus', tone: 'danger' },
+  'channel.create': { labelKey: 'audit.actChannelCreate', icon: 'fa-plus', tone: 'add' },
+  'channel.update': { labelKey: 'audit.actChannelUpdate', icon: 'fa-pen', tone: 'neutral' },
+  'channel.delete': { labelKey: 'audit.actChannelDelete', icon: 'fa-trash', tone: 'danger' },
+  'channel.reorder': { labelKey: 'audit.actChannelReorder', icon: 'fa-arrows-up-down', tone: 'neutral' },
+  'role.create': { labelKey: 'audit.actRoleCreate', icon: 'fa-shield-halved', tone: 'add' },
+  'role.update': { labelKey: 'audit.actRoleUpdate', icon: 'fa-shield', tone: 'neutral' },
+  'role.delete': { labelKey: 'audit.actRoleDelete', icon: 'fa-trash', tone: 'danger' },
+  'role.reorder': { labelKey: 'audit.actRoleReorder', icon: 'fa-arrows-up-down', tone: 'neutral' },
+  'role.assign': { labelKey: 'audit.actRoleAssign', icon: 'fa-user-tag', tone: 'add' },
+  'role.revoke': { labelKey: 'audit.actRoleRevoke', icon: 'fa-user-minus', tone: 'danger' },
+  'member.role_update': { labelKey: 'audit.actMemberRole', icon: 'fa-user-gear', tone: 'neutral' },
+  'member.kick': { labelKey: 'audit.actMemberKick', icon: 'fa-user-xmark', tone: 'danger' },
+  'emoji.create': { labelKey: 'audit.actEmojiCreate', icon: 'fa-face-smile', tone: 'add' },
+  'emoji.rename': { labelKey: 'audit.actEmojiRename', icon: 'fa-pen', tone: 'neutral' },
+  'emoji.delete': { labelKey: 'audit.actEmojiDelete', icon: 'fa-trash-can', tone: 'danger' },
 }
 
-const DETAIL_LABELS: Record<string, string> = {
-  name: 'Ad',
-  previousName: 'Önceki ad',
-  color: 'Renk',
-  kind: 'Tür',
-  role: 'Rol',
-  member: 'Üye',
-  permissionsCount: 'Yetki sayısı',
-  order: 'Yeni sıra',
+const DETAIL_LABELS: Record<string, TranslationKey> = {
+  name: 'audit.detailName',
+  previousName: 'audit.detailPreviousName',
+  color: 'audit.detailColor',
+  kind: 'audit.detailKind',
+  role: 'audit.detailRole',
+  member: 'audit.detailMember',
+  permissionsCount: 'audit.detailPermissions',
+  order: 'audit.detailOrder',
 }
 
 interface AuditLogPanelProps {
@@ -53,6 +55,7 @@ interface AuditLogPanelProps {
 }
 
 export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
+  const { t } = useI18n()
   const [entries, setEntries] = useState<ServerAuditLogEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +70,7 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
       const data = await loadServerAuditLogs(serverId)
       setEntries(data)
     } catch (cause) {
-      setError(errorMessage(cause, 'Denetim kaydı yüklenemedi.'))
+      setError(errorMessage(cause, t('audit.loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -82,7 +85,8 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
     return entries.filter((entry) => {
       if (category !== 'all' && entry.category !== category) return false
       if (!q) return true
-      const actionText = ACTION_META[entry.action]?.label ?? entry.action
+      const actionMeta = ACTION_META[entry.action]
+      const actionText = actionMeta ? t(actionMeta.labelKey) : entry.action
       return (
         entry.actor_name.toLocaleLowerCase('tr').includes(q) ||
         (entry.actor_username?.toLocaleLowerCase('tr').includes(q) ?? false) ||
@@ -90,17 +94,14 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
         actionText.toLocaleLowerCase('tr').includes(q)
       )
     })
-  }, [entries, category, query])
+  }, [entries, category, query, t])
 
   return (
     <section className="settings-section">
       <div className="audit-head">
         <div>
-          <h3>Denetim Kaydı</h3>
-          <p className="settings-lead">
-            Sunucuda yapılan sunucu, kanal, rol ve üye değişiklikleri kronolojik olarak burada
-            saklanır. Kayıtlar silinemez veya değiştirilemez.
-          </p>
+          <h3>{t('audit.title')}</h3>
+          <p className="settings-lead">{t('audit.lead')}</p>
         </div>
         <button
           type="button"
@@ -112,12 +113,12 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
             className={loading ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-arrows-rotate'}
             aria-hidden="true"
           />{' '}
-          Yenile
+          {t('audit.refresh')}
         </button>
       </div>
 
       <div className="audit-toolbar">
-        <div className="audit-filters" role="tablist" aria-label="Denetim kaydı kategorileri">
+        <div className="audit-filters" role="tablist" aria-label={t('audit.categoriesAria')}>
           {CATEGORY_TABS.map((item) => (
             <button
               key={item.key}
@@ -128,7 +129,7 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
               onClick={() => setCategory(item.key)}
             >
               <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </button>
           ))}
         </div>
@@ -139,14 +140,14 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Üye, hedef veya işlem ara..."
-            aria-label="Denetim kaydında ara"
+            placeholder={t('audit.searchPlaceholder')}
+            aria-label={t('audit.searchAria')}
           />
           {query && (
             <button
               type="button"
               className="member-search__clear"
-              aria-label="Aramayı temizle"
+              aria-label={t('common.clearSearch')}
               onClick={() => setQuery('')}
             >
               <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -165,22 +166,18 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
       {loading ? (
         <div className="audit-empty">
           <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />
-          <span>Denetim kayıtları yükleniyor...</span>
+          <span>{t('audit.loading')}</span>
         </div>
       ) : filtered.length === 0 ? (
         <div className="audit-empty">
           <i className="fa-solid fa-clipboard-check" aria-hidden="true" />
-          <span>
-            {entries.length === 0
-              ? 'Henüz kaydedilmiş bir yönetim işlemi yok.'
-              : 'Seçili filtre veya aramayla eşleşen kayıt bulunamadı.'}
-          </span>
+          <span>{entries.length === 0 ? t('audit.emptyNone') : t('audit.emptyFiltered')}</span>
         </div>
       ) : (
         <div className="audit-list">
           {filtered.map((entry) => {
             const meta = ACTION_META[entry.action] ?? {
-              label: entry.action,
+              labelKey: entry.action as TranslationKey,
               icon: 'fa-circle-info',
               tone: 'neutral' as const,
             }
@@ -214,7 +211,7 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
                   <div className="audit-row__body">
                     <div className="audit-row__summary">
                       <strong>{entry.actor_name}</strong>
-                      <span>{meta.label}</span>
+                      <span>{ACTION_META[entry.action] ? t(meta.labelKey) : entry.action}</span>
                       {entry.target_label && (
                         <code className="audit-row__target">{entry.target_label}</code>
                       )}
@@ -236,7 +233,7 @@ export function AuditLogPanel({ serverId }: AuditLogPanelProps) {
                   <div className="audit-row__details">
                     {detailPairs.map(([key, value]) => (
                       <div key={key} className="audit-detail">
-                        <span>{DETAIL_LABELS[key] ?? key}</span>
+                        <span>{DETAIL_LABELS[key] ? t(DETAIL_LABELS[key]) : key}</span>
                         <strong>
                           {Array.isArray(value) ? value.join(' → ') : String(value)}
                         </strong>

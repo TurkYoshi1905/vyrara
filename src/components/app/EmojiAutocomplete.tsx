@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Twemoji } from '@/components/ui/Twemoji'
+import { useI18n } from '@/hooks/useI18n'
 import { CustomEmojiGlyph } from '@/components/app/MessageReactions'
 import { searchEmojis } from '@/lib/emojis'
 import type { EmojiEntry } from '@/lib/emojis'
@@ -24,6 +25,7 @@ export function EmojiAutocomplete({
   customEmojis = [],
   onClose,
 }: EmojiAutocompleteProps) {
+  const { t } = useI18n()
   const [activeIndex, setActiveIndex] = useState(0)
 
   const matches = useMemo<AutocompleteMatch[]>(() => {
@@ -81,10 +83,10 @@ export function EmojiAutocomplete({
   if (query === null || matches.length === 0) return null
 
   return (
-    <div className="emoji-autocomplete" role="listbox" aria-label="Emoji önerileri">
+    <div className="emoji-autocomplete" role="listbox" aria-label={t('emojiAuto.listAria')}>
       <div className="emoji-autocomplete__head">
-        <span>EMOJI ÖNERİLERİ</span>
-        <small>Tab / Enter ile seç</small>
+        <span>{t('emojiAuto.head')}</span>
+        <small>{t('emojiAuto.hint')}</small>
       </div>
       {matches.map((match, idx) => (
         <button
@@ -110,7 +112,7 @@ export function EmojiAutocomplete({
             {match.kind === 'custom' ? `:${match.emoji.name}:` : `:${match.entry.shortcode}:`}
           </strong>
           <span className="emoji-autocomplete__name">
-            {match.kind === 'custom' ? 'Sunucu emojisi' : match.entry.trName}
+            {match.kind === 'custom' ? t('emojiAuto.serverEmoji') : match.entry.trName}
           </span>
         </button>
       ))}

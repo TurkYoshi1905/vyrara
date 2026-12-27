@@ -82,7 +82,7 @@ export function UserProfileModal({
     try {
       await sendFriendRequest(user.id, member.username)
       setRequestSent(true)
-      setNotice({ kind: 'ok', text: 'Arkadaşlık isteği gönderildi.' })
+      setNotice({ kind: 'ok', text: t('friends.requestSentNotice') })
     } catch (cause) {
       setNotice({ kind: 'error', text: errorMessage(cause, t('errors.generic')) })
     } finally {
@@ -105,7 +105,7 @@ export function UserProfileModal({
           className="modal-close user-profile__close"
           type="button"
           onClick={onClose}
-          aria-label="Kapat"
+          aria-label={t('common.close')}
         >
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
@@ -139,8 +139,10 @@ export function UserProfileModal({
               />
               <span>
                 {member.status === 'online' && member.last_device === 'mobile'
-                  ? 'Mobilde çevrimiçi'
-                  : (status?.label ?? 'Çevrimiçi')}
+                  ? t('status.mobileOnline')
+                  : status
+                    ? t(status.labelKey)
+                    : t('status.online')}
               </span>
             </span>
           </div>
@@ -149,7 +151,7 @@ export function UserProfileModal({
 
         <div className="user-profile__card">
           <div className="user-profile__section">
-            <span className="user-profile__section-label">HAKKINDA</span>
+            <span className="user-profile__section-label">{t('profile.aboutLabel')}</span>
             <p className="user-profile__bio">
               {member.bio?.trim() ? member.bio : t('profile.subtitle')}
             </p>
@@ -186,7 +188,7 @@ export function UserProfileModal({
 
           {roles.length > 0 && (
             <div className="user-profile__section user-profile__section--row">
-              <span className="user-profile__section-label">ROLLER</span>
+              <span className="user-profile__section-label">{t('profile.rolesLabel')}</span>
               <div className="member-roles-strip">
                 {roles.map((role) => (
                   <span
@@ -250,9 +252,9 @@ export function UserProfileModal({
                   aria-hidden="true"
                 />{' '}
                 {isFriend
-                  ? 'Arkadaşsınız'
+                  ? t('profile.alreadyFriends')
                   : requestSent
-                    ? 'Arkadaşlık İsteği Gönderildi'
+                    ? t('profile.requestSent')
                     : t('profile.addFriend')}
               </button>
             </>

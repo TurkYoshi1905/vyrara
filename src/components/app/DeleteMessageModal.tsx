@@ -1,5 +1,6 @@
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import { MessageContent } from '@/components/app/MessageContent'
 import { formatMessageDateTime } from '@/lib/format'
 import type { MemberStatus } from '@/types/workspace'
@@ -26,6 +27,7 @@ export function DeleteMessageModal({
   onCancel,
   onConfirm,
 }: DeleteMessageModalProps) {
+  const { t } = useI18n()
   return (
     <Overlay
       open={target !== null}
@@ -35,17 +37,17 @@ export function DeleteMessageModal({
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// ONAY</span>
-          <h2 id="delete-message-title">Mesajı Sil</h2>
+          <span className="auth-eyebrow">{t('common.confirmEyebrow')}</span>
+          <h2 id="delete-message-title">{t('common.deleteMessage')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onCancel} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onCancel} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
 
       <div className="delete-message-modal__body">
         <p className="delete-message-modal__warn">
-          Bu mesajı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.
+          {t('deleteMessage.lead')}
         </p>
 
         {target && (
@@ -75,7 +77,7 @@ export function DeleteMessageModal({
 
       <footer className="delete-message-modal__actions">
         <button className="btn btn--ghost" type="button" onClick={onCancel} disabled={busy}>
-          <i className="fa-solid fa-xmark" aria-hidden="true" /> Hayır
+          <i className="fa-solid fa-xmark" aria-hidden="true" /> {t('common.no')}
         </button>
         <button
           className="btn btn--danger"
@@ -85,11 +87,12 @@ export function DeleteMessageModal({
         >
           {busy ? (
             <>
-              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Siliniyor
+              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+              {t('common.deleting')}
             </>
           ) : (
             <>
-              <i className="fa-solid fa-trash-can" aria-hidden="true" /> Evet, Sil
+              <i className="fa-solid fa-trash-can" aria-hidden="true" /> {t('common.yesDelete')}
             </>
           )}
         </button>

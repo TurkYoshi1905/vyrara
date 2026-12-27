@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
+import { translateCurrent } from '@/lib/preferences'
 import { supabase } from '@/lib/supabase'
 import type { Profile } from '@/types/profile'
 
@@ -49,7 +50,7 @@ export function rememberAccount(session: Session | null, profile: Profile | null
     id: session.user.id,
     email: session.user.email ?? existing?.email ?? '',
     username: profile?.username ?? existing?.username ?? 'uye',
-    display_name: profile?.display_name ?? existing?.display_name ?? session.user.email ?? 'Üye',
+    display_name: profile?.display_name ?? existing?.display_name ?? session.user.email ?? translateCurrent('common.member'),
     avatar_url: profile?.avatar_url ?? existing?.avatar_url ?? null,
     access_token: session.access_token,
     refresh_token: session.refresh_token,

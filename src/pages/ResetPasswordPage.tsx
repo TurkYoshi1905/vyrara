@@ -55,7 +55,7 @@ export function ResetPasswordPage() {
           <div className="pulse-line" aria-hidden="true">
             <span />
           </div>
-          <h2>Where the energy gathers.</h2>
+          <h2>{t('app.tagline')}</h2>
           <p>{t('auth.resetBrandLead')}</p>
         </div>
 
@@ -100,7 +100,7 @@ export function ResetPasswordPage() {
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     autoComplete="new-password"
-                    placeholder="En az 8 karakter"
+                    placeholder={t('auth.passwordMinPlaceholder')}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     minLength={8}
@@ -109,7 +109,7 @@ export function ResetPasswordPage() {
                   <button
                     type="button"
                     className="field__toggle"
-                    aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                     onClick={() => setShowPassword((value) => !value)}
                   >
                     <i className={showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'} />
@@ -125,7 +125,7 @@ export function ResetPasswordPage() {
                     type={showPassword ? 'text' : 'password'}
                     name="confirm"
                     autoComplete="new-password"
-                    placeholder="Şifreyi tekrar yaz"
+                    placeholder={t('auth.passwordAgainPlaceholder')}
                     value={confirm}
                     onChange={(event) => setConfirm(event.target.value)}
                     minLength={8}

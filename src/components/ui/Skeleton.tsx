@@ -1,4 +1,7 @@
+import { useI18n } from '@/hooks/useI18n'
+
 export function MessageListSkeleton() {
+  const { t } = useI18n()
   const rows = [
     { nameW: 112, lines: ['74%', '46%'] },
     { nameW: 88, lines: ['58%'] },
@@ -8,7 +11,7 @@ export function MessageListSkeleton() {
   ]
 
   return (
-    <div className="skeleton-messages" aria-busy="true" aria-label="Mesajlar yükleniyor">
+    <div className="skeleton-messages" aria-busy="true" aria-label={t('skeleton.messages')}>
       {rows.map((row, idx) => (
         <div key={idx} className="skeleton-msg">
           <span className="sk sk--circle skeleton-msg__av" />
@@ -28,8 +31,9 @@ export function MessageListSkeleton() {
 }
 
 export function FriendListSkeleton() {
+  const { t } = useI18n()
   return (
-    <div className="skeleton-friends" aria-busy="true" aria-label="Arkadaşlar yükleniyor">
+    <div className="skeleton-friends" aria-busy="true" aria-label={t('skeleton.friends')}>
       {[124, 96, 140, 108, 118].map((w, idx) => (
         <div key={idx} className="skeleton-friend">
           <span className="sk sk--circle skeleton-friend__av" />

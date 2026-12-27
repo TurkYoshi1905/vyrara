@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import {
   acceptPlatformRules,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/rules'
 
 export function RulesConsentModal() {
+  const { t } = useI18n()
   const { user, profile, refreshProfile } = useAuth()
   const [visited, setVisited] = useState(() => hasVisitedRules())
   const [checked, setChecked] = useState(false)
@@ -34,7 +36,7 @@ export function RulesConsentModal() {
       await acceptPlatformRules(user.id)
       await refreshProfile()
     } catch (cause) {
-      setError(errorMessage(cause, 'Onay kaydedilemedi. Tekrar dene.'))
+      setError(errorMessage(cause, t('rulesConsent.failed')))
     } finally {
       setBusy(false)
     }
@@ -49,16 +51,13 @@ export function RulesConsentModal() {
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// PLATFORM KURALLARI</span>
-          <h2 id="rules-consent-title">Devam etmeden önce kuralları onayla</h2>
+          <span className="auth-eyebrow">{t('rulesConsent.eyebrow')}</span>
+          <h2 id="rules-consent-title">{t('rulesConsent.title')}</h2>
         </div>
       </header>
 
       <div className="modal-body">
-        <p className="modal-lead">
-          Vyrara’ya yeni Platform Kuralları ve 13+ yaş şartı eklendi. Devam edebilmek için önce
-          kurallar sayfasını en az bir kez açıp incelemen ve onaylaman gerekiyor.
-        </p>
+        <p className="modal-lead">{t('rulesConsent.lead')}</p>
 
         {error && (
           <div className="auth-error" role="alert">
@@ -81,11 +80,7 @@ export function RulesConsentModal() {
             className={visited ? 'fa-solid fa-circle-check' : 'fa-solid fa-scale-balanced'}
             aria-hidden="true"
           />
-          <span>
-            {visited
-              ? 'Platform Kuralları görüntülendi (Tekrar aç)'
-              : 'Platform Kuralları sayfasını aç ve oku'}
-          </span>
+          <span>{visited ? t('rulesConsent.viewed') : t('rulesConsent.openLink')}</span>
           <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
         </a>
 
@@ -96,9 +91,7 @@ export function RulesConsentModal() {
             disabled={!visited}
             onChange={(event) => setChecked(event.target.checked)}
           />
-          <span>
-            En az 13 yaşındayım; Vyrara Platform Kuralları’nı okudum ve kabul ediyorum.
-          </span>
+          <span>{t('rulesConsent.check')}</span>
         </label>
 
         <div className="modal-actions">
@@ -110,11 +103,12 @@ export function RulesConsentModal() {
           >
             {busy ? (
               <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Kaydediliyor
+                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                {t('rulesConsent.saving')}
               </>
             ) : (
               <>
-                <i className="fa-solid fa-check" aria-hidden="true" /> Onayla ve devam et
+                <i className="fa-solid fa-check" aria-hidden="true" /> {t('rulesConsent.confirm')}
               </>
             )}
           </button>

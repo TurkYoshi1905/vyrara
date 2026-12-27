@@ -1,5 +1,6 @@
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import type { FriendView } from '@/lib/social'
 
 interface DeleteDmModalProps {
@@ -17,6 +18,7 @@ export function DeleteDmModal({
   onCancel,
   onConfirm,
 }: DeleteDmModalProps) {
+  const { t } = useI18n()
   return (
     <Overlay
       open={Boolean(target)}
@@ -28,13 +30,13 @@ export function DeleteDmModal({
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// DİREKT MESAJ</span>
-          <h2 id="delete-dm-title">Sohbeti kalıcı olarak sil</h2>
+          <span className="auth-eyebrow">{t('deleteDm.eyebrow')}</span>
+          <h2 id="delete-dm-title">{t('deleteDm.title')}</h2>
         </div>
         <button
           className="modal-close"
           type="button"
-          aria-label="Kapat"
+          aria-label={t('common.close')}
           disabled={busy}
           onClick={onCancel}
         >
@@ -55,15 +57,13 @@ export function DeleteDmModal({
             <div className="delete-dm-preview__meta">
               <strong>{target.display_name}</strong>
               <small>
-                @{target.username} · {messageCount} mesaj
+                @{target.username} ·{' '}
+                {t('deleteDm.messagesCount').replace('{n}', String(messageCount))}
               </small>
             </div>
           </div>
 
-          <p className="compact-modal__text">
-            Bu direkt mesaj geçmişindeki tüm mesajlar kalıcı olarak silinecek. Bu işlem geri
-            alınamaz; arkadaşlık durumun ise etkilenmez.
-          </p>
+          <p className="compact-modal__text">{t('deleteDm.lead')}</p>
 
           <div className="compact-modal__actions">
             <button
@@ -72,7 +72,7 @@ export function DeleteDmModal({
               disabled={busy}
               onClick={onCancel}
             >
-              İptal
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -82,11 +82,13 @@ export function DeleteDmModal({
             >
               {busy ? (
                 <>
-                  <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Siliniyor
+                  <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                  {t('common.deleting')}
                 </>
               ) : (
                 <>
-                  <i className="fa-solid fa-trash-can" aria-hidden="true" /> Sohbeti Sil
+                  <i className="fa-solid fa-trash-can" aria-hidden="true" />{' '}
+                  {t('deleteDm.confirmDelete')}
                 </>
               )}
             </button>

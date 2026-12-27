@@ -35,7 +35,7 @@ export function LoginPage() {
         })
         return
       }
-      setError(errorMessage(cause, 'Giriş yapılamadı. Tekrar dene.'))
+      setError(errorMessage(cause, t('auth.loginFailed')))
     } finally {
       setBusy(false)
     }
@@ -53,8 +53,8 @@ export function LoginPage() {
           <div className="pulse-line" aria-hidden="true">
             <span />
           </div>
-          <h2>Where the energy gathers.</h2>
-          <p>İnsanlar, kanallar ve konuşmalar — tek bir nabızda.</p>
+          <h2>{t('app.tagline')}</h2>
+          <p>{t('auth.brandLoginLead')}</p>
         </div>
 
         <div className="auth-brand__bottom">
@@ -67,7 +67,7 @@ export function LoginPage() {
       <section className="auth-panel">
         <div className="auth-card">
           <header className="auth-card__head">
-            <span className="auth-eyebrow">// GERİ DÖNÜŞ</span>
+            <span className="auth-eyebrow">// {t('auth.loginEyebrow')}</span>
             <h1>{t('auth.loginTitle')}</h1>
             <p>{t('auth.loginSubtitle')}</p>
           </header>
@@ -88,7 +88,7 @@ export function LoginPage() {
                   type="email"
                   name="email"
                   autoComplete="email"
-                  placeholder="sen@ornek.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   required
@@ -104,7 +104,7 @@ export function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   name="password"
                   autoComplete="current-password"
-                  placeholder="Şifren"
+                  placeholder={t('auth.passwordPlaceholder')}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -112,7 +112,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   className="field__toggle"
-                  aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   onClick={() => setShowPassword((value) => !value)}
                 >
                   <i className={showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'} />
@@ -129,7 +129,7 @@ export function LoginPage() {
             <button className="btn btn--primary" type="submit" disabled={busy}>
               {busy ? (
                 <>
-                  <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Bağlanıyor
+                  <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> {t('chat.connecting')}
                 </>
               ) : (
                 <>

@@ -58,7 +58,7 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
       await refresh()
       setNotice({ kind: 'ok', text: success })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'İşlem tamamlanamadı.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('friends.actionFailed')) })
     } finally {
       setBusy(false)
     }
@@ -73,21 +73,21 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// ARKADAŞLAR</span>
-          <h2 id="friends-title">Çevreni kur.</h2>
+          <span className="auth-eyebrow">{t('friends.eyebrow')}</span>
+          <h2 id="friends-title">{t('friends.heading')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
 
-      <nav className="friends-tabs" aria-label="Arkadaşlar bölümleri">
+      <nav className="friends-tabs" aria-label={t('friends.sectionsAria')}>
         <button
           className={tab === 'friends' ? 'is-active' : ''}
           type="button"
           onClick={() => setTab('friends')}
         >
-          <i className="fa-solid fa-users" aria-hidden="true" /> Arkadaşlar
+          <i className="fa-solid fa-users" aria-hidden="true" /> {t('friends.title')}
           <span>{friends.length}</span>
         </button>
         <button
@@ -95,7 +95,7 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
           type="button"
           onClick={() => setTab('requests')}
         >
-          <i className="fa-solid fa-envelope" aria-hidden="true" /> İstekler
+          <i className="fa-solid fa-envelope" aria-hidden="true" /> {t('friends.requests')}
           <span>{requests.length}</span>
         </button>
         <button
@@ -103,7 +103,7 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
           type="button"
           onClick={() => setTab('add')}
         >
-          <i className="fa-solid fa-user-plus" aria-hidden="true" /> Ekle
+          <i className="fa-solid fa-user-plus" aria-hidden="true" /> {t('friends.addTab')}
         </button>
       </nav>
 
@@ -120,8 +120,8 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
 
         {tab === 'friends' && (
           <section className="settings-section">
-            <h3>Arkadaşlarım</h3>
-            <p className="settings-lead">Birine tıkla, doğrudan mesaj aç.</p>
+            <h3>{t('friends.myFriends')}</h3>
+            <p className="settings-lead">{t('friends.myFriendsLead')}</p>
             <div className="settings-member-list">
               {friends.map((friend) => (
                 <div key={friend.id} className="settings-member-row">
@@ -145,16 +145,16 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
                       onClose()
                     }}
                   >
-                    <i className="fa-regular fa-message" aria-hidden="true" /> Mesaj
+                    <i className="fa-regular fa-message" aria-hidden="true" /> {t('friends.message')}
                   </button>
                   <button
                     className="icon-button icon-button--danger"
                     type="button"
-                    title="Arkadaşlığı kaldır"
-                    aria-label={`${friend.display_name} arkadaşlığı kaldır`}
+                    title={t('friends.removeFriend')}
+                    aria-label={t('friends.removeAria').replace('{name}', friend.display_name)}
                     disabled={busy}
                     onClick={() =>
-                      void run(() => removeFriend(user!.id, friend.id), 'Arkadaşlık kaldırıldı.')
+                      void run(() => removeFriend(user!.id, friend.id), t('friends.removedNotice'))
                     }
                   >
                     <i className="fa-solid fa-user-xmark" aria-hidden="true" />
@@ -162,7 +162,7 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
                 </div>
               ))}
               {friends.length === 0 && (
-                <p className="settings-footnote">Henüz arkadaşın yok. “Ekle” sekmesinden başla.</p>
+                <p className="settings-footnote">{t('friends.empty')}</p>
               )}
             </div>
           </section>
@@ -170,8 +170,8 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
 
         {tab === 'requests' && (
           <section className="settings-section">
-            <h3>Bekleyen istekler</h3>
-            <p className="settings-lead">Kabul et veya reddet; sessizce kalmazlar.</p>
+            <h3>{t('friends.pendingTitle')}</h3>
+            <p className="settings-lead">{t('friends.pendingLead')}</p>
             <div className="settings-member-list">
               {requests.map((request) => (
                 <div key={request.id} className="settings-member-row">
@@ -194,22 +194,22 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
                     onClick={() =>
                       void run(
                         () => respondFriendRequest(request.id, user!.id, request.user_id, true),
-                        'İstek kabul edildi.',
+                        t('friends.acceptedNotice'),
                       )
                     }
                   >
-                    <i className="fa-solid fa-check" aria-hidden="true" /> Kabul et
+                    <i className="fa-solid fa-check" aria-hidden="true" /> {t('friends.accept')}
                   </button>
                   <button
                     className="icon-button icon-button--danger"
                     type="button"
-                    title="Reddet"
-                    aria-label={`${request.display_name} isteğini reddet`}
+                    title={t('friends.reject')}
+                    aria-label={t('friends.rejectAria').replace('{name}', request.display_name)}
                     disabled={busy}
                     onClick={() =>
                       void run(
                         () => respondFriendRequest(request.id, user!.id, request.user_id, false),
-                        'İstek reddedildi.',
+                        t('friends.rejectedNotice'),
                       )
                     }
                   >
@@ -217,15 +217,15 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
                   </button>
                 </div>
               ))}
-              {requests.length === 0 && <p className="settings-footnote">Bekleyen istek yok.</p>}
+              {requests.length === 0 && <p className="settings-footnote">{t('friends.noRequests')}</p>}
             </div>
           </section>
         )}
 
         {tab === 'add' && (
           <section className="settings-section">
-            <h3>Kullanıcı adıyla ekle</h3>
-            <p className="settings-lead">@ işareti olmadan yazman yeterli.</p>
+            <h3>{t('friends.addByUsername')}</h3>
+            <p className="settings-lead">{t('friends.addByUsernameHint')}</p>
             <form
               className="auth-form"
               onSubmit={(event) => {
@@ -234,11 +234,11 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
                   if (!user) return
                   await sendFriendRequest(user.id, username)
                   setUsername('')
-                }, 'Arkadaş isteği gönderildi.')
+                }, t('friends.requestSentNotice'))
               }}
             >
               <label className="field">
-                <span className="field__label">Kullanıcı adı</span>
+                <span className="field__label">{t('friends.username')}</span>
                 <span className="field__control field__control--prefix">
                   <span className="field__prefix">@</span>
                   <input
@@ -255,7 +255,7 @@ export function FriendsModal({ open, onClose, onOpenDm }: FriendsModalProps) {
                 type="submit"
                 disabled={busy || !username.trim()}
               >
-                <i className="fa-solid fa-user-plus" aria-hidden="true" /> İstek gönder
+                <i className="fa-solid fa-user-plus" aria-hidden="true" /> {t('friends.sendRequest')}
               </button>
             </form>
           </section>

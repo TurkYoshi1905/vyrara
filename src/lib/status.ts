@@ -1,14 +1,19 @@
+import type { TranslationKey } from '@/i18n'
 import type { MemberStatus } from '@/types/workspace'
 
-export const STATUS_OPTIONS: Array<{ value: MemberStatus; label: string; icon: string }> = [
-  { value: 'online', label: 'Çevrimiçi', icon: 'fa-circle' },
-  { value: 'idle', label: 'Boşta', icon: 'fa-moon' },
-  { value: 'dnd', label: 'Rahatsız etme', icon: 'fa-circle-minus' },
-  { value: 'invisible', label: 'Görünmez', icon: 'fa-circle-dot' },
+export const STATUS_OPTIONS: Array<{ value: MemberStatus; labelKey: TranslationKey; icon: string }> = [
+  { value: 'online', labelKey: 'status.online', icon: 'fa-circle' },
+  { value: 'idle', labelKey: 'status.idle', icon: 'fa-moon' },
+  { value: 'dnd', labelKey: 'status.dnd', icon: 'fa-circle-minus' },
+  { value: 'invisible', labelKey: 'status.invisible', icon: 'fa-circle-dot' },
 ]
 
-export function statusLabel(status: MemberStatus): string {
-  return STATUS_OPTIONS.find((option) => option.value === status)?.label ?? 'Çevrimiçi'
+export function statusLabel(
+  status: MemberStatus,
+  t: (key: TranslationKey) => string,
+): string {
+  const option = STATUS_OPTIONS.find((item) => item.value === status)
+  return option ? t(option.labelKey) : t('status.online')
 }
 
 export function statusIcon(status: MemberStatus): string {

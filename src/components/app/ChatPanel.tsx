@@ -137,11 +137,11 @@ export function ChatPanel({
     [serverEmojis],
   )
   const resolveReactionUserName = (userId: string) =>
-    userId === currentUserId ? 'Sen' : (authors.get(userId)?.display_name ?? 'Üye')
+    userId === currentUserId ? t('dm.you') : (authors.get(userId)?.display_name ?? t('common.member'))
   const { typingNames, notifyTyping, stopTyping } = useTypingIndicator(
     channelId ? `channel:${channelId}` : null,
     currentUserId,
-    currentAuthor?.display_name ?? currentUsername ?? 'Üye',
+    currentAuthor?.display_name ?? currentUsername ?? t('common.member'),
   )
 
   // Aktif sunucunun özel emojileri (picker + reaksiyon rozetleri + metin render'ı).
@@ -280,7 +280,7 @@ export function ChatPanel({
       setPickerOpen(false)
       stopTyping()
     } catch (cause) {
-      setError(errorMessage(cause, 'Mesaj gönderilemedi.'))
+      setError(errorMessage(cause, t('chat.sendFailed')))
     } finally {
       setBusy(false)
     }
@@ -328,7 +328,7 @@ export function ChatPanel({
       setReactionsByMessage((prev) =>
         applyReactionToggle(prev, messageId, currentUserId, selection, mine),
       )
-      setError(errorMessage(cause, 'Tepki kaydedilemedi.'))
+      setError(errorMessage(cause, t('reactions.saveFailed')))
     } finally {
       setReactionBusyKeys((prev) => {
         const next = new Set(prev)
@@ -365,7 +365,7 @@ export function ChatPanel({
         current.some((item) => item.id === message.id) ? current : [...current, message],
       )
     } catch (cause) {
-      setError(errorMessage(cause, 'Mesaj gönderilemedi.'))
+      setError(errorMessage(cause, t('chat.sendFailed')))
     } finally {
       setBusy(false)
     }
@@ -382,7 +382,7 @@ export function ChatPanel({
       if (cause instanceof FileTooLargeError) {
         setFileLimitInfo({ fileName: cause.fileName, fileSize: cause.fileSize })
       } else {
-        setError(errorMessage(cause, 'Dosya yüklenemedi.'))
+        setError(errorMessage(cause, t('common.uploadFailed')))
       }
     } finally {
       setUploading(false)
@@ -423,7 +423,7 @@ export function ChatPanel({
       setEditingId(null)
       setEditDraft('')
     } catch (cause) {
-      setError(errorMessage(cause, 'Mesaj güncellenemedi.'))
+      setError(errorMessage(cause, t('chat.updateFailed')))
     } finally {
       setEditBusy(false)
     }
@@ -435,7 +435,7 @@ export function ChatPanel({
       id: message.id,
       content: message.content,
       created_at: message.created_at,
-      authorName: author?.display_name ?? 'Üye',
+      authorName: author?.display_name ?? t('common.member'),
       authorAvatar: author?.avatar_url ?? null,
       authorStatus: author?.status ?? 'online',
     })
@@ -450,20 +450,20 @@ export function ChatPanel({
       setMessages((current) => current.filter((item) => item.id !== deleteTarget.id))
       setDeleteTarget(null)
     } catch (cause) {
-      setError(errorMessage(cause, 'Mesaj silinemedi.'))
+      setError(errorMessage(cause, t('chat.deleteFailed')))
     } finally {
       setDeleteBusy(false)
     }
   }
 
   return (
-    <section className="chat-pane" aria-label="Sohbet">
+    <section className="chat-pane" aria-label={t('chat.paneAria')}>
       <header className="chat-pane__head">
         <button
           className="icon-button chat-pane__mobile-trigger"
           type="button"
-          title="Kanallar"
-          aria-label="Kanalları aç"
+          title={t('chat.channelsTitle')}
+          aria-label={t('chat.openChannels')}
           onClick={onOpenChannels}
         >
           <i className="fa-solid fa-bars" aria-hidden="true" />
@@ -482,8 +482,8 @@ export function ChatPanel({
           <button
             className={`icon-button ${membersOpen ? 'is-active' : ''}`}
             type="button"
-            title="Üyeleri göster"
-            aria-label="Üyeleri göster"
+            title={t('chat.toggleMembers')}
+            aria-label={t('chat.toggleMembers')}
             aria-pressed={membersOpen}
             onClick={onToggleMembers}
           >
@@ -502,21 +502,19 @@ export function ChatPanel({
                 aria-hidden="true"
               />
             </div>
-            <h2>{isVoice ? 'Ses kanalı' : `#${channel.name}`}</h2>
-            <p>{channel.topic ?? 'Bu kanalın bir konusu yok.'}</p>
-            <span className="channel-intro__meta">{memberCount} üye bağlı</span>
+            <h2>{isVoice ? t('chat.voiceChannel') : `#${channel.name}`}</h2>
+            <p>{channel.topic ?? t('chat.noTopic')}</p>
+            <span className="channel-intro__meta">
+              {t('chat.membersConnected').replace('{n}', String(memberCount))}
+            </span>
           </div>
         ) : (
           <div className="channel-intro">
             <div className="channel-intro__mark">
               <i className="fa-solid fa-hashtag" aria-hidden="true" />
             </div>
-            <h2>Kanal seçilmedi.</h2>
-            <p>
-              {configured
-                ? 'Soldan bir kanal seç, sohbet burada başlayacak.'
-                : 'Supabase bağlantısı kurulduğunda kanallar burada listelenecek.'}
-            </p>
+            <h2>{t('chat.noChannel')}</h2>
+            <p>{configured ? t('chat.noChannelLead') : t('chat.noSupabaseChannels')}</p>
           </div>
         )}
 
@@ -527,11 +525,7 @@ export function ChatPanel({
             ) : messages.length === 0 ? (
               <div className="message-empty">
                 <BrandMark size={42} />
-                <span>
-                  {configured
-                    ? 'Bu kanal henüz sessiz. İlk mesajı sen at.'
-                    : 'Mesajlar için Supabase bağlantısı gerekli.'}
-                </span>
+                <span>{configured ? t('chat.quiet') : t('chat.noSupabaseMessages')}</span>
               </div>
             ) : (
               messages.map((message, index) => {
@@ -578,7 +572,7 @@ export function ChatPanel({
                       <button
                         type="button"
                         className="message__avatar-trigger"
-                        aria-label={`${author.display_name} profilini aç`}
+                        aria-label={t('common.openProfileOf').replace('{name}', author.display_name)}
                         onClick={() => onOpenProfile(author)}
                       >
                         <Avatar
@@ -634,14 +628,14 @@ export function ChatPanel({
                                   : undefined
                               }
                             >
-                              {author?.display_name ?? 'Üye'}
+                              {author?.display_name ?? t('common.member')}
                             </strong>
                           )}
                           <time dateTime={message.created_at}>
                             {formatMessageDateTime(message.created_at)}
                           </time>
                           {message.edited_at && (
-                            <span className="message__edited">(düzenlendi)</span>
+                            <span className="message__edited">{t('common.edited')}</span>
                           )}
                         </header>
                       )}
@@ -670,7 +664,7 @@ export function ChatPanel({
                               onClick={() => setEditingId(null)}
                               disabled={editBusy}
                             >
-                              İptal
+                              {t('common.cancel')}
                             </button>
                             <button
                               type="button"
@@ -678,7 +672,7 @@ export function ChatPanel({
                               onClick={() => void handleSaveEdit(message.id)}
                               disabled={editBusy || !editDraft.trim()}
                             >
-                              Kaydet
+                              {t('settings.save')}
                             </button>
                           </div>
                         </div>
@@ -687,7 +681,7 @@ export function ChatPanel({
                           <MessageContent
                             content={message.content}
                             mediaMeta={{
-                              authorName: author?.display_name ?? 'Üye',
+                              authorName: author?.display_name ?? t('common.member'),
                               authorUsername: author?.username ?? null,
                               authorAvatar: author?.avatar_url ?? null,
                               createdAt: message.created_at,
@@ -712,14 +706,14 @@ export function ChatPanel({
                             onToggle={(selection) => void toggleReaction(message.id, selection)}
                           />
                           {grouped && message.edited_at && (
-                            <span className="message__edited">(düzenlendi)</span>
+                            <span className="message__edited">{t('common.edited')}</span>
                           )}
                         </>
                       )}
                     </div>
 
                     {!isEditing && (
-                      <div className="message__toolbar" role="toolbar" aria-label="Mesaj işlemleri">
+                      <div className="message__toolbar" role="toolbar" aria-label={t('common.messageActions')}>
                         <ReactionQuickBar
                           onQuickToggle={(emoji) =>
                             void toggleReaction(message.id, { kind: 'unicode', emoji })
@@ -730,8 +724,8 @@ export function ChatPanel({
                           <button
                             type="button"
                             className="message__tool-btn"
-                            title="Mesajı düzenle"
-                            aria-label="Mesajı düzenle"
+                            title={t('common.editMessage')}
+                            aria-label={t('common.editMessage')}
                             onClick={() => startEdit(message)}
                           >
                             <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
@@ -740,8 +734,8 @@ export function ChatPanel({
                         <button
                           type="button"
                           className="message__tool-btn"
-                          title="Metni kopyala"
-                          aria-label="Metni kopyala"
+                          title={t('common.copyText')}
+                          aria-label={t('common.copyText')}
                           onClick={() => void navigator.clipboard.writeText(message.content)}
                         >
                           <i className="fa-regular fa-copy" aria-hidden="true" />
@@ -750,8 +744,8 @@ export function ChatPanel({
                           <button
                             type="button"
                             className="message__tool-btn is-danger"
-                            title="Mesajı sil"
-                            aria-label="Mesajı sil"
+                            title={t('common.deleteMessage')}
+                            aria-label={t('common.deleteMessage')}
                             onClick={() => openDeleteFor(message)}
                           >
                             <i className="fa-solid fa-trash-can" aria-hidden="true" />
@@ -792,8 +786,8 @@ export function ChatPanel({
         <button
           className="composer__tool"
           type="button"
-          title="Resim veya dosya yükle (Maks. 10 MB)"
-          aria-label="Resim veya dosya yükle"
+          title={t('common.attachFileHint')}
+          aria-label={t('common.attachFile')}
           disabled={!configured || !channel || isVoice || uploading}
           onClick={() => fileInputRef.current?.click()}
         >
@@ -806,8 +800,8 @@ export function ChatPanel({
           className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
           type="button"
           data-picker-trigger="emoji"
-          title="Emoji seç"
-          aria-label="Emoji seç"
+          title={t('common.emojiSelect')}
+          aria-label={t('common.emojiSelect')}
           aria-expanded={pickerOpen}
           onClick={(event) => {
             const rect = event.currentTarget.getBoundingClientRect()
@@ -828,8 +822,8 @@ export function ChatPanel({
           className={`composer__tool composer__gif-btn ${gifOpen ? 'is-active' : ''}`}
           type="button"
           data-picker-trigger="gif"
-          title="Klipy GIF gönder"
-          aria-label="GIF seç"
+          title={t('common.gifSend')}
+          aria-label={t('common.gifSelect')}
           aria-expanded={gifOpen}
           disabled={!configured || !channel || isVoice}
           onClick={() => {
@@ -859,15 +853,15 @@ export function ChatPanel({
             }
           }}
           placeholder={configured && channel ? `${t('chat.placeholder')}...` : t('chat.connecting')}
-          aria-label="Mesaj"
+          aria-label={t('chat.messageAria')}
           disabled={!configured || !channel || isVoice}
           maxLength={4000}
         />
         <button
           className="composer__send"
           type="button"
-          title="Gönder"
-          aria-label="Gönder"
+          title={t('common.send')}
+          aria-label={t('common.send')}
           disabled={!configured || !channel || !draft.trim() || busy || isVoice}
           onClick={() => void handleSend()}
         >

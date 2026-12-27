@@ -1,4 +1,5 @@
-import type { Language } from '@/i18n'
+import { dictionaries } from '@/i18n'
+import type { Language, TranslationKey } from '@/i18n'
 
 const THEME_KEY = 'vyrara.theme'
 const DENSITY_KEY = 'vyrara.density'
@@ -22,6 +23,11 @@ export function readLanguage(): Language {
   } catch {
     return DEFAULT_LANGUAGE
   }
+}
+
+/** React dışı katmanlarda (lib hata mesajları vb.) geçerli dili sözlükten okur. */
+export function translateCurrent(key: TranslationKey): string {
+  return dictionaries[readLanguage()][key]
 }
 
 export function readFontScale(): FontScale {

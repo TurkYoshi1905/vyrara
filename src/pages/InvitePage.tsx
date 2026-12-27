@@ -20,7 +20,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'error' | 'joining'
 export function InvitePage() {
   const { code } = useParams()
   const { user, loading: authLoading } = useAuth()
-  const { language } = useI18n()
+  const { t, language } = useI18n()
   const navigate = useNavigate()
   const [state, setState] = useState<State>('loading')
   const [preview, setPreview] = useState<InvitePreview | null>(null)
@@ -43,7 +43,7 @@ export function InvitePage() {
       })
       .catch((cause) => {
         if (!active) return
-        setError(errorMessage(cause, 'Davet okunamadı.'))
+        setError(errorMessage(cause, t('invitePage.loadFailed')))
         setState('error')
       })
     return () => {
@@ -63,7 +63,7 @@ export function InvitePage() {
       }
       const redeemed = code ? await redeemInvite(code) : null
       if (!redeemed) {
-        setError('Bu davet artık geçerli değil.')
+        setError(t('invitePage.invalidNow'))
         setState('ready')
         return
       }
@@ -77,7 +77,7 @@ export function InvitePage() {
         { replace: true },
       )
     } catch (cause) {
-      setError(errorMessage(cause, 'Sunucuya katılınamadı.'))
+      setError(errorMessage(cause, t('invitePage.joinFailed')))
       setState('ready')
     }
   }
@@ -104,16 +104,16 @@ export function InvitePage() {
           </>
         ) : state === 'invalid' || state === 'error' ? (
           <div className="invite-card__body invite-card__body--messages">
-            <span className="auth-eyebrow">// DAVET</span>
-            <h1>{state === 'invalid' ? 'Davet geçersiz.' : 'Davet yüklenemedi.'}</h1>
+            <span className="auth-eyebrow">{t('invitePage.eyebrow')}</span>
+            <h1>
+              {state === 'invalid' ? t('invitePage.invalidTitle') : t('invitePage.loadFailedTitle')}
+            </h1>
             <p className="waiting-card__lead">
-              {state === 'error'
-                ? (error ?? 'Bağlantı sorunu oluştu. Tekrar dene.')
-                : 'Bu davet kodu bulunamadı veya süresi dolmuş olabilir.'}
+              {state === 'error' ? (error ?? t('invitePage.connectionIssue')) : t('invitePage.invalidLead')}
             </p>
             <div className="waiting-actions">
               <Link className="btn btn--ghost" to="/login">
-                Giriş ekranına dön
+                {t('invitePage.backToLogin')}
               </Link>
             </div>
           </div>
@@ -147,15 +147,17 @@ export function InvitePage() {
               <p className="invite-card__stats">
                 <span>
                   <i className="invite-card__dot is-online" aria-hidden="true" />
-                  {Number(preview.online_count)} Çevrim içi
+                  {Number(preview.online_count)} {t('explore.online')}
                 </span>
                 <span>
                   <i className="invite-card__dot" aria-hidden="true" />
-                  {Number(preview.member_count)} Üye
+                  {Number(preview.member_count)} {t('explore.members')}
                 </span>
               </p>
               {createdLabel && (
-                <p className="invite-card__created">Oluşturulma: {createdLabel}</p>
+                <p className="invite-card__created">
+                  {t('invitePage.createdOn')}: {createdLabel}
+                </p>
               )}
 
               {error && (
@@ -169,7 +171,7 @@ export function InvitePage() {
                   className="btn btn--primary invite-card__action"
                   to={`/login?next=${encodeURIComponent(`/invite/${code}`)}`}
                 >
-                  Sunucuya Katıl
+                  {t('invitePage.joinCta')}
                 </Link>
               ) : preview.is_member ? (
                 <div className="invite-card__member-actions">
@@ -184,14 +186,14 @@ export function InvitePage() {
                       )
                     }}
                   >
-                    Sunucuya Git
+                    {t('invitePage.goToServer')}
                   </button>
                   <a
                     className="btn btn--ghost invite-card__external"
                     href={`/app?server=${encodeURIComponent(preview.server_id)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Sunucuyu yeni sekmede aç"
+                    aria-label={t('invitePage.openInNewTab')}
                   >
                     <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
                   </a>
@@ -206,10 +208,10 @@ export function InvitePage() {
                   {state === 'joining' ? (
                     <>
                       <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                      Katılınıyor
+                      {t('invitePage.joining')}
                     </>
                   ) : (
-                    'Sunucuya Katıl'
+                    t('invitePage.joinCta')
                   )}
                 </button>
               )}

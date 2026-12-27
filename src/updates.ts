@@ -4,6 +4,19 @@ export interface UpdateNote {
   phase: string
   title: string
   notes: string[]
+  titleEn?: string
+  notesEn?: string[]
+}
+
+/** Aktif dilde sürüm notu metni döndürür; İngilizce karşılık yoksa Türkçeye düşer. */
+export function localizedUpdateNote(
+  entry: UpdateNote,
+  language: string,
+): { title: string; notes: string[] } {
+  if (language === 'en' && entry.titleEn && entry.notesEn) {
+    return { title: entry.titleEn, notes: entry.notesEn }
+  }
+  return { title: entry.title, notes: entry.notes }
 }
 
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
@@ -22,6 +35,16 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Aynı ayarlar Ayarlar → Ses ve Cihazlar sekmesinde de bulunur. Tercihler cihaz başına Supabase\'e kaydedilir; telefonunuzdaki ayarlar bilgisayarınızdan bağımsızdır. Kayıtlı cihaz o cihazda yoksa bunu belirten bilgi satırı çıkar.',
       'Sürüm numaralandırması düzeltildi: v1.0.8 → v0.1.8, v1.0.9 → v0.1.9, v1.1.0 → v0.2.0 olarak yeniden etiketlendi; bu sürüm v0.2.1.',
     ],
+    titleEn: 'Server Discovery, Savable Server Order and Per-Device Audio Settings',
+    notesEn: [
+      'Server Discovery page is live (/explore): discover-enabled servers can be found with their names, logos, about texts and member/online counts. Reach it with one tap from the compass icon at the bottom of the server rail.',
+      'Server owners can now open or close discovery from Server Settings → Discover tab; the preview card is shown exactly as it will appear before saving.',
+      'Server rail refreshed: the list flows top to bottom on every screen, and Create Server and Discover always stay fixed at the bottom. The order can be changed by drag-and-drop; your layout is saved to Supabase and appears the same on your other devices.',
+      'A user can be a member of at most 100 servers. When the limit is reached, a dedicated warning window explains why you cannot join.',
+      'Audio and Devices: tapping the arrow next to the microphone/headphone icons in the user panel opens the device menu. Microphone and output devices are selected separately, levels can be adjusted, and the microphone test uses a live level meter.',
+      'The same settings are also available under Settings → Audio and Devices. Preferences are saved per device to Supabase; your phone settings are independent from your computer. If a saved device is missing on that device, an info line says so.',
+      'Version numbering fixed: v1.0.8 → v0.1.8, v1.0.9 → v0.1.9 and v1.1.0 → v0.2.0 were relabeled; this release is v0.2.1.',
+    ],
   },
   {
     version: '0.2.0',
@@ -38,6 +61,17 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Canlı durum sistemi yenilendi (önceki düzeltme): sekme kapanınca veya cihaz uyuyunca kullanıcı en geç yaklaşık 2 dakika içinde çevrimdışı görünür; bayat çevrimiçi ve Rahatsız Etme görünümleri giderildi.',
       'Rol renkleri artık sohbet mesajlarındaki yazar adlarında da görünür (önceki düzeltme).',
     ],
+    titleEn: 'Server Invite Studio, Link Settings and Profile Badge',
+    notesEn: [
+      'New server invite window: tap the server name and choose Invite Member to search your friends, send the link to their chats with one tap, or copy it.',
+      'Invites are now created with a destination channel: members who join through the link land directly in the channel you selected.',
+      'Link settings added: duration (1 hour, 1 day, 7 days, 30 days or never) and maximum uses (unlimited or 1-100). Creating a new link invalidates your old links.',
+      'Temporary membership: when a link expires, temporary members without an assigned role are automatically removed from the server.',
+      'Expired or fully used invite links no longer reach the join screen at all.',
+      'The status badge on the profile card now sits on the same line, next to the display name.',
+      'Live status system renewed (previous fix): when a tab closes or a device sleeps, the user appears offline within about 2 minutes at the latest; stale online and Do Not Disturb views are gone.',
+      'Role colors now also appear on author names in chat messages (previous fix).',
+    ],
   },
   {
     version: '0.1.9',
@@ -49,6 +83,13 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Eskiden cihaz kapanınca donup kalan bayat durumlar düzeltildi: artık kimse, uygulaması kapalıyken "Çevrimiçi" veya "Rahatsız Etme" olarak görünmez.',
       'Durum; üye listesi, arkadaşlar, DM listesi, arkadaşlık istekleri ve davet sayfasındaki çevrimiçi sayacında tutarlı ve canlı güncellenir.',
       'Davet sayfasındaki çevrimiçi üye sayısı da artık canlı oturumlardan hesaplanır.',
+    ],
+    titleEn: 'Online Status Fix: Ghost Online/Do Not Disturb Gone',
+    notesEn: [
+      'Online status is now determined by each tab/device live session (refreshed every 30 seconds): when a tab is closed, the app stays in the background, or the device sleeps, the user appears offline to others within ~2 minutes at the latest.',
+      'Stale statuses that froze when a device turned off are fixed: nobody appears as Online or Do Not Disturb while their app is closed anymore.',
+      'Status updates consistently and live across the member list, friends, DM list, friend requests and the invite page online counter.',
+      'The online member count on the invite page is now also calculated from live sessions.',
     ],
   },
   {
@@ -75,6 +116,26 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Sunucudan Ayrıl: sunucu menüsüne kırmızı, ikonlu ayrılma seçeneği ve onay modalı eklendi; ayrılma sunucu listesine, üye listesine ve çevrimiçi üyeler dahil herkese anında yansır.',
       'Yeni güncelleme notları modalı: Her sürümde bir kez, ekran ortasında ve kaydırılabilir olarak gösterilir; kapatınca tekrar çıkmaz.',
     ],
+    titleEn: 'Full-Screen Settings, Mobile Profile and Notification Fixes, Saved GIF Sync',
+    notesEn: [
+      'Server and user settings modals became fully screen-compatible with a fixed left panel: the left category column stays fixed independent of content and scrolls only within itself.',
+      'The emoji picker now opens right above the clicked button/message instead of the center of the screen (with viewport flip/clamp).',
+      'The server menu now closes reliably on outside click, Escape, and server/channel changes.',
+      'The mobile notification panel opens safe-area compatible, without overflow and at a clear height; the notification toast stays above the bottom bar on mobile.',
+      'Profile card vertical alignment and left spacing fixes; profiles opened from inside a server show the join date for that server in DD.MM.YYYY format.',
+      'Mobile Settings switched to a full-screen modal and category → detail flow: categories are listed first, tapping a section opens its detail; Back and Close buttons are on top.',
+      'Language options appear in neat stacked blocks under Desktop Appearance.',
+      'Fixed the reaction menu on mobile: long-press was sped up and a quick reaction row was added to the action menu.',
+      'Saved GIFs now sync with Supabase: a favorite GIF saved on PC also appears on mobile (localStorage cache + per-user RLS).',
+      'Image and GIF download support: download images and files to your device from the image viewer and file cards (blob + safe filename, new-tab fallback on mobile).',
+      'PWA and icon package renewed (any/maskable sizes, apple-touch-icon, theme-color) and a social media/YouTube asset pack was added.',
+      'Fixed Role Studio list overflow; the profile card grows to its content and Edit Profile stays at the bottom.',
+      'Two dates side by side on the profile card (Discord style): Join date and Server join date.',
+      'A Language tab was added under the Application category; languages moved here from Appearance.',
+      'Joining a server via invite instantly refreshes the server list and routes the app to that server.',
+      'Leave Server: a red, iconed leave option and confirmation modal were added to the server menu; leaving is reflected instantly to the server list, member list and everyone including online members.',
+      'New update notes modal: shown once per version, centered and scrollable; it does not appear again after closing.',
+    ],
   },
   {
     version: '0.1.7',
@@ -88,6 +149,15 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Twemoji 404 düzeltmesi: bakım gören jdecked Twemoji kaynağına geçildi; yüklenemeyen SVG, kırık ikon yerine sessizce yerel Unicode emojiye düşer.',
       'Emoji seçici hizalaması ve geniş kataloğu: seçici tetikleyiciye göre dengeli ortalanır ve taşma clamp ile engellenir; yüzler, el hareketleri, kalpler/semboller, oyun, nesneler, doğa/hayvanlar, yiyecek/içecek ve daha fazla bayrak eklendi.',
       'Sunucu bazlı anlık üye listesi düzeltmesi: sağ üye paneli, çevrimiçi/çevrimdışı grupları ve kanal başlığındaki sayaç artık yalnızca aktif sunucunun üyelerinden üretilir; sunucu değişiminde anında ve doğru güncellenir.',
+    ],
+    titleEn: 'New Invite Page, In-Chat Invite Cards and Per-Server Member List',
+    notesEn: [
+      'Invite page renewed: server logo/banner, online and total member counts and founding date are shown. Non-members get Join Server, members get Go to Server plus an open-in-new-tab option.',
+      'In-chat invite cards: Vyrara invite links are no longer sent to an external preview service; a custom card with server info and a one-tap join/go action renders under the message. Invalid invites turn into a clean warning card.',
+      'Secure invite preview RPC (get_invite_preview): invite codes can no longer be listed in bulk through the table; the preview returns only the needed fields and is cached briefly in memory on the client.',
+      'Twemoji 404 fix: switched to the maintained jdecked Twemoji source; an SVG that fails to load silently falls back to the local Unicode emoji instead of a broken icon.',
+      'Emoji picker alignment and wide catalog: the picker centers balanced relative to its trigger with overflow clamped; faces, hand gestures, hearts/symbols, gaming, objects, nature/animals, food/drink and more flags were added.',
+      'Per-server instant member list fix: the right member panel, online/offline groups and the counter in the channel header are now produced only from the active server members; updated instantly and correctly on server changes.',
     ],
   },
   {
@@ -103,6 +173,16 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Yeni “İfade Oluştur ve Düzenle” (manage_expressions) rolü yetkisi: bu yetkiye sahip üyeler yalnızca İfadeler sekmesine girip emoji yönetebilir; yetki Supabase has_server_permission fonksiyonu ve RLS ile zorlanır. Sunucu sahibi ve administrator rolü bu izne otomatik sahiptir.',
       'Emoji seçicide “Sunucu” sekmesi; özel emojiler mesaj içinde :emoji_adı: olarak da yazılabilir ve büyük/kompakt render edilir.',
       'Yeni özel tooltip sistemi: emoji ve tepki rozetleri üzerinde önizleme, :ad: etiketi ve “kimler tepki verdi” özeti; dokunmatikte uzun basmayla açılır, tarayıcı title’ı kullanılmaz.',
+    ],
+    titleEn: 'Message Reactions, Server Expressions and manage_expressions Permission',
+    notesEn: [
+      'Emoji reactions on messages: hover quick bar on PC, React option from the long-press menu on mobile, clickable reaction badges under messages and instant undo (optimistic UI + rollback).',
+      'Reactions are real-time: when a user reacts or removes a reaction, badges update for all members without a page refresh; DM reactions are live too.',
+      'Server custom emojis: at most 50 custom emojis per server; 128x128 transparent PNG, drag/crop editor on a transparent checkerboard, 90° rotation, horizontal flip and zoom.',
+      'An Expressions tab was added to Server Settings: slot counter, emoji list, name editing and confirmed deletion.',
+      'New Manage Expressions (manage_expressions) role permission: members with this permission can only enter the Expressions tab and manage emojis; the permission is enforced by the Supabase has_server_permission function and RLS. Server owners and the administrator role automatically have it.',
+      'A Server tab in the emoji picker; custom emojis can also be typed in messages as :emoji_name: and render large/compact.',
+      'New custom tooltip system: preview, :name: label and a who-reacted summary over emojis and reaction badges; opens with long-press on touch, no browser title is used.',
     ],
   },
   {
@@ -121,6 +201,18 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Tablet yatay (961px–1180px) ve dikey (768px–960px) ekranlar için 3 sütunlu özel tablet arayüzü ve kaydırılabilir Üye Listesi çekmecesi eklendi.',
       'Google Search Console doğrulaması, 1200×630 PNG sosyal paylaşım kartı (og-image.png), PNG favicon seti ve rota bazlı dinamik SEO tamamlandı.',
     ],
+    titleEn: 'Instant Status and Friendships, Permanent DMs, Notification Permission and Tablet Landscape UI',
+    notesEn: [
+      'Status and device changes started reflecting instantly and synchronously to all panels (User Panel, Member List, Chat and DM) via Supabase Realtime (profiles).',
+      'Friend requests are now fully real-time; they arrive instantly without a page refresh, and Incoming Requests and Sent Requests (with one-tap withdraw) are managed together in the Requests tab.',
+      'Pending sent requests on the user profile card (UserProfileModal) are now shown permanently as Friend Request Sent.',
+      'Fixed the mobile user profile card overflowing the screen; the whole card became scrollable and compact.',
+      'Fixed DM profiles not opening when clicking a user avatar or name in DM chats; DM profile cards now load completely with cover, bio and join date.',
+      'DM messages with people removed from friends are no longer deleted and DM history is preserved; a custom confirmation modal was added to permanently delete a DM conversation on request.',
+      'A clean, gapless Notification Permission modal with a Do not ask again option was added for users who have not granted desktop notification permission yet.',
+      'A custom 3-column tablet interface and scrollable Member List drawer were added for tablet landscape (961px–1180px) and portrait (768px–960px) screens.',
+      'Google Search Console verification, a 1200×630 PNG social sharing card (og-image.png), PNG favicon set and route-based dynamic SEO were completed.',
+    ],
   },
   {
     version: '0.1.4',
@@ -138,6 +230,18 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'ImageLightbox içindeki passive wheel konsol hatası tamamen giderildi; görsele tıklayınca resmi atan kullanıcının avatarı, görünen adı, @kullaniciadi ve gönderim tarihi üst çubuğa eklendi.',
       'Rol Stüdyosu 3 sekmeli ve sürükle-bırak sıralamalı hale getirildi; değiştirilemez Supabase Denetim Kaydı (view_audit_log yetkisiyle) ve yeni siyah V logosu eklendi.',
     ],
+    titleEn: 'Mobile Member List, :emoji: Suggestions, Typing Indicators, Crop Modal and Device Status',
+    notesEn: [
+      'Mobile interface thoroughly improved: opening Members from the bottom menu on mobile now opens a separate full-screen Members view; Lightbox, Emoji/GIF pickers and the message bar were made fully compatible with mobile screens.',
+      'The settings modal was enlarged and roomier; Font Size Scale (Small / Normal / Large), Time Format (24h / 12h), a testable Notification Sound, Active Device info and a Keyboard Shortcuts guide were added.',
+      'The Emoji Picker was expanded with 180+ emojis in 8 categories; Twemoji SVGs are cached in memory and session storage so repeated network requests are completely prevented.',
+      'While typing a message, typing :emojiname: (Turkish and English) now shows a live suggestion bar with an emoji icon just above the message box on the left.',
+      'An animated three-dot live typing indicator was added to both channels and DMs (up to 3 users by name, Multiple users are typing... for 4+ people).',
+      'Device-based status tracking improved (last_device + heartbeat + network listener): users online on mobile show a green phone icon on the profile card and Member List, while the classic green dot is preserved in the bottom-left user panel.',
+      'An interactive Crop & Edit Modal was added for avatar and cover uploads: circular/17:6 black mask, drag-to-align, zoom, 90° rotation, horizontal/vertical flip, reset, Back and Save.',
+      'The passive wheel console error inside ImageLightbox was completely fixed; clicking an image now adds the author avatar, display name, @username and send date to the top bar.',
+      'Role Studio became 3-tabbed with drag-and-drop ordering; an immutable Supabase Audit Log (with the view_audit_log permission) and a new black V logo were added.',
+    ],
   },
   {
     version: '0.1.3',
@@ -154,6 +258,17 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Ayarlar → Şifreyi sıfırla akışına doğru /reset-password yönlendirmesi, 60 saniye tekrar gönderim koruması ve anlaşılır Türkçe hata çevirileri eklendi.',
       'Emoji ve GIF seçicilerine dışarı tıklayınca otomatik kapanma ve uzun mesajlarda taşma koruması eklendi.',
     ],
+    titleEn: 'Favorite GIFs, Twemoji SVG Emojis, Lightbox Drag-to-Pan and Media Fixes',
+    notesEn: [
+      'Popular and My Favorites tabs were added to the GIF Picker; hovering a GIF lets you favorite and unfavorite it with one tap via a star icon, and the official Klipy logo was added.',
+      'Direct favoriting and unfavoriting with a star button in the top-right was also added when hovering GIFs sent to chat (channels and DMs).',
+      'The GIF Picker now shuffles different popular GIF pages on every open; a one-tap refresh button was added to the top bar.',
+      'jsDelivr Twemoji SVG CDN integration added: the Emoji Picker was renewed with search and 5 category tabs, and emojis in chat messages plus the 🇹🇷 / 🇬🇧 flags in Settings → Language started rendering as crisp SVGs in all browsers.',
+      'Fixed vertical images leaving an empty black area on the right side of the message box; the frame now fits the exact image size.',
+      'Fixed top-bar overflow and clipping when zooming in the full-screen Lightbox; drag-to-pan with the mouse and smooth wheel zoom were added while zoomed.',
+      'Correct /reset-password redirect, 60-second resend protection and understandable Turkish error translations were added to the Settings → Reset Password flow.',
+      'Auto-close on outside click and overflow protection for long messages were added to the emoji and GIF pickers.',
+    ],
   },
   {
     version: '0.1.2',
@@ -167,6 +282,15 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Kanallar ve Direkt Mesajlar için özgün, sakin skeleton yükleme (shimmer) ekranları eklendi.',
       'Tüm sürümlerin aranabildiği ve Kararlı / Beta olarak filtrelenebildiği bağımsız Sürüm Geçmişi (/changelog) sayfası oluşturuldu; Ayarlar → Hakkında sekmesine “Bütün Sürüm Geçmişine Git” bağlantısı eklendi.',
       'Uygulamanın kuruluş tarihi (28 Kasım 2026) Ayarlar, Karşılama, Sürüm Geçmişi ve Platform Kuralları sayfalarına eklendi.',
+    ],
+    titleEn: 'Full-Screen Blur Lightbox, Version History Page, Member Search and Skeleton Loading',
+    notesEn: [
+      'The image viewer (Lightbox) was renewed to cover the screen full-screen via a portal; the background switched to a soft blur effect and all control buttons moved to the top bar.',
+      'Discord-style status icons on avatars (green dot, yellow moon, red minus, gray ring) were enlarged and sharpened; real icons were also added to the status badge on the profile card.',
+      'Fixed the combined name and @username display bug in Server Settings → Members tab and added an instant Member Search bar by name, username or role.',
+      'Original, calm skeleton loading (shimmer) screens were added for Channels and Direct Messages.',
+      'An independent Version History (/changelog) page was created where all versions can be searched and filtered as Stable / Beta; a Go to Full Version History link was added to the Settings → About tab.',
+      'The app founding date (November 28, 2026) was added to the Settings, Landing, Version History and Platform Rules pages.',
     ],
   },
   {
@@ -185,6 +309,18 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Sohbetteki görsellere ve GIF’lere tıklayınca ekranın ortasını kaplayan yakınlaştırmalı Discord tarzı resim inceleyici (Lightbox) eklendi.',
       'Supabase Authentication ve Security bildirimleri için 13 adet özgün Vyrara HTML e-posta şablonu hazırlandı.',
     ],
+    titleEn: 'SEO, Landing Page, Klipy GIFs, 10 MB Media and Lightbox',
+    notesEn: [
+      'Search engine optimization (SEO), Turkish keywords, Open Graph / Twitter social sharing card (og-image.svg), JSON-LD, robots.txt, sitemap.xml and site.webmanifest were added.',
+      'An original Vyrara Landing page presenting the target audience, features and product preview was created for the root route (/).',
+      'Discord-style real status icons (green dot, yellow moon, red minus, gray ring) were activated on all avatars.',
+      'The vertical DM text at the bottom-left of the DM page was removed; the starting screen was centered and simplified.',
+      'Category headings were added to the Settings tab and a Release Notes flow to the About section.',
+      'A Discord-style searchable GIF picker (with the Klipy badge) was added to both channels and DMs via the Klipy API integration.',
+      'Image and file uploading with a 10 MB limit that automatically optimizes images to WebP (chat-media bucket) + a 10 MB limit warning modal were added.',
+      'A Discord-style zoomable image viewer (Lightbox) covering the center of the screen when clicking images and GIFs in chat was added.',
+      '13 original Vyrara HTML email templates were prepared for Supabase Authentication and Security notifications.',
+    ],
   },
   {
     version: '0.1.0',
@@ -202,6 +338,18 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Sunucu oluşturma modalına davet linki veya kodu ile Sunucuya Katıl sekmesi eklendi.',
       'Yeni hesaplar ve sunucusu olmayan kullanıcılar otomatik DM sayfasına yönlendiriliyor; DM sayfasına durum filtreleri, profil kartı ve hızlı aksiyonlar eklendi.',
     ],
+    titleEn: 'Rules, Live Mentions, Drag-and-Drop Channels and Role Studio',
+    notesEn: [
+      'A separate Platform Rules (/rules) page and a minimum 13-years-old requirement were added; acceptance became mandatory on the registration screen.',
+      'A one-time permanent rules approval modal was added for existing users that cannot be passed without opening the /rules page at least once.',
+      'Reordering channels and changing categories by drag-and-drop were added, both from the left channel list and from Server Settings.',
+      'Role Studio moved to a 2-panel Discord layout; 10 detailed permissions in 3 groups and a live role preview were added.',
+      'Automatic presence added: Online while active, Idle while the tab is in the background/inactive, Invisible when the tab closes (respecting manual Do Not Disturb/Invisible preferences).',
+      '@username mention autocomplete, an in-app notification center (routing to the relevant channel or DM on click) and Chrome desktop notifications were added.',
+      'A confirmed permanent Account Deletion modal was added under Settings → Security; unnecessary spacing and alignment bugs in all modals were fixed.',
+      'A Join Server tab with invite link or code was added to the create server modal.',
+      'New accounts and users without a server are now automatically routed to the DM page; status filters, a profile card and quick actions were added to the DM page.',
+    ],
   },
   {
     version: '0.0.9',
@@ -216,6 +364,16 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Sunucu Ayarları modalı büyütüldü ve PC’den doğrudan sunucu ikonu yükleme (WebP 1:1) + diğer üyelere canlı Realtime yansıması eklendi.',
       'Discord tarzı sunucu rol sistemi (server_roles ve server_member_roles) eklendi: renkli rol oluşturma, düzenleme, silme, üyelere verme ve geri alma.',
       'Sunucu Ayarları → Kanallar sekmesinde kanal konusunun kaydedilmeme sorunu giderildi (Enter ve Kaydet ile anında kalıcı kayıt).',
+    ],
+    titleEn: 'Leaving Beta — Roles, Account Switching and Full Profile',
+    notesEn: [
+      'Vyrara has left beta; version 0.0.9 (v0.0.9) was released.',
+      'Microphone and Headphone controls in the user panel moved next to the username; the shared UserPanel was also added to the DM page.',
+      'A full profile editor with live preview and a Save button was added to the Settings → Profile tab; fixed Back and Save buttons were added to the Edit Profile modal.',
+      'Quick Account Switching and Add Account features were added to the Settings → Account tab.',
+      'The Server Settings modal was enlarged and direct server icon uploading from PC (WebP 1:1) + live Realtime reflection to other members were added.',
+      'A Discord-style server role system (server_roles and server_member_roles) was added: creating, editing, deleting colored roles, granting them to members and revoking them.',
+      'Fixed the channel topic not being saved in the Server Settings → Channels tab (instant permanent save with Enter and Save).',
     ],
   },
   {
@@ -232,6 +390,17 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Mesajlara hover aksiyon çubuğu, sağ tık ve mobilde 2 saniye basılı tutunca alttan yukarı açılan menü eklendi.',
       'Satır içi mesaj düzenleme ((düzenlendi) etiketiyle) ve mesaj önizlemeli silme onay modalı eklendi; değişiklikler Realtime ile tüm üyelere canlı yansıyor.',
       'Supabase tarafında messages ve dm_messages için REPLICA IDENTITY FULL, edited_at bütünlük tetikleyicisi ve indeks optimizasyonu uygulandı.',
+    ],
+    titleEn: 'Profile, Audio Controls and Live Message Management',
+    notesEn: [
+      'User profile card renewed: cover image, bio, join date, status label, Send Message and Add Friend buttons.',
+      'Clicking an avatar or username in the chat flow now also opens the profile modal.',
+      'Horizontal/vertical spacing between avatars and message content was balanced for PC and mobile.',
+      'Fixed the overflowing green circle on the selected server; a clean active server bar was added on the left edge.',
+      'Microphone and Headphone mute/unmute buttons were added to the bottom user panel with Discord logic (red and crossed out when off).',
+      'A hover action bar on messages, right-click menu and a bottom-up action sheet on mobile with a 2-second long-press were added.',
+      'Inline message editing (with the (edited) label) and a delete confirmation modal with message preview were added; changes reflect live to all members via Realtime.',
+      'REPLICA IDENTITY FULL, edited_at integrity triggers and index optimizations were applied for messages and dm_messages on the Supabase side.',
     ],
   },
   {
@@ -251,6 +420,19 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Bağlantılar mavi renkte ve önizleme kartıyla gösteriliyor.',
       'QA: doğrulama → callback → uygulama ve şifre sıfırlama senaryoları kayda geçti.',
     ],
+    titleEn: 'Verification Gate',
+    notesEn: [
+      'Post-registration email verification became a mandatory flow; the beta tester waiting page was removed.',
+      'Unverified sign-ins are routed to the Verify your email screen; after the link, the session is established automatically and the app opens.',
+      'Forgot Password and password reset flows were added.',
+      'Verification and password reset emails are sent automatically through Supabase Auth.',
+      'Servers moved to the top of the left rail.',
+      'Message time switched to DD.MM.YYYY HH:mm:ss format.',
+      'Messages sit on a transparent background; tight grouping and hover language inspired by the reference design were applied.',
+      'The member list gained transparent rows; the white box was removed.',
+      'Links are shown in blue with a preview card.',
+      'QA: verification → callback → app and password reset scenarios were recorded.',
+    ],
   },
   {
     version: 'b0.0.6',
@@ -267,6 +449,18 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Ayarlar form state’inin gereksiz sıfırlanması düzeltildi.',
       'TR/EN ve Siyah/Beyaz tercihleri tek kaynaktan okunuyor; sayfa yenilenince korunuyor.',
       'QA: dört durum grubu ve sekme arka plan senaryosu ölçüldü.',
+    ],
+    titleEn: 'Familiarity and Persistence',
+    notesEn: [
+      'The member list is grouped by four statuses: ONLINE / IDLE / DO NOT DISTURB / INVISIBLE.',
+      'The user panel gained a two-row layout; the status badge moved outside the avatar.',
+      'Message list and background were rearranged: hover, message grouping and own-message emphasis.',
+      'The DM page interface was polished; the chat and add-friend flow stayed on track.',
+      'Banner and avatar uploads are saved as WebP with 17:6 / 1:1 center cropping; reflected correctly on our profile.',
+      'Critical fix: the root cause of the refresh/marking problem while the tab was in the background was removed (preferences bootstrap, stable i18n snapshot, hydrate guard).',
+      'Fixed unnecessary resetting of the settings form state.',
+      'TR/EN and Black/White preferences are read from a single source; preserved after a page refresh.',
+      'QA: the four status groups and tab background scenario were measured.',
     ],
   },
   {
@@ -285,6 +479,18 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Mesaj listesi sıkı gruplamayla okunabilir hale geldi; hover davranışı sadeleşti.',
       'Üye listesinden kullanıcıya tıklayınca gelişmiş profil modalı açılıyor.',
     ],
+    titleEn: 'Your Own Space, Your Own Rhythm',
+    notesEn: [
+      'A reference-inspired user panel and member list were added; members can be searched by username.',
+      'Unnecessary top spacing in the channel panel was removed; messages now sit at the top of the panel.',
+      'Clicking the Vyrara logo now opens the DM page: chat and adding friends are in the same place.',
+      'Avatar and banner uploading from the computer is active; files are kept in the Supabase Storage avatars bucket.',
+      'The Realtime side was simplified: periodic polling was removed, data is requested only when needed.',
+      'A Black/White theme option was added; the preference is stored in the browser.',
+      'Turkish and English language support arrived with a colorful flag selector; the language is remembered locally.',
+      'The message list became more readable with tight grouping; hover behavior was simplified.',
+      'Clicking a user in the member list opens the advanced profile modal.',
+    ],
   },
   {
     version: 'b0.0.4',
@@ -299,6 +505,16 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Sunucu silme: adını yazarak onaylayan güvenli bir modal eklendi.',
       'channel_categories tablosu ve kanal.category_id alanı RLS ile korunuyor.',
       'Sunucu silindiğinde kanallar, mesajlar, üyelikler ve davetler cascade ile temizlenir.',
+    ],
+    titleEn: 'Categories and Cleanup',
+    notesEn: [
+      'A reference-inspired category system was added; channels are grouped under categories.',
+      'A channel can be opened directly in that category with the + in the category header.',
+      'New channel/category modal: text/voice type selection and category assignment.',
+      'Category editing and deletion were added in server settings.',
+      'Server deletion: a safe modal requiring typing the server name to confirm was added.',
+      'The channel_categories table and channel.category_id field are protected with RLS.',
+      'When a server is deleted, channels, messages, memberships and invites are cleaned up with cascade.',
     ],
   },
   {
@@ -318,6 +534,19 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Arkadaşlar ve direkt mesajlar: kullanıcı adıyla istek, kabul/red, DM sohbeti.',
       'Son kanal/sunucu tercihi tarayıcıda saklanır; kaldığın yerden açılır.',
     ],
+    titleEn: 'Server, Profile and Environment',
+    notesEn: [
+      'Fixed the unnecessary jump on the waiting screen after F5; session and profile are resolved together.',
+      'New servers now open with one text (general) and one voice (general-ses) channel.',
+      'A server settings modal was added: name, description, icon, channel CRUD, member roles.',
+      'Advanced profile modal added: display name, bio, avatar/banner and live preview.',
+      'Proven RLS permissions: server and member updates, channel write permissions.',
+      'Server icons are round; the server name opens a dropdown menu.',
+      'Invite Member: a 10-digit code is generated, the invite link is copied to the clipboard.',
+      'Invite page, post-login return to invite and server joining flow are ready.',
+      'Friends and direct messages: requests by username, accept/reject, DM chat.',
+      'The last channel/server preference is stored in the browser; it opens where you left off.',
+    ],
   },
   {
     version: 'b0.0.2',
@@ -334,6 +563,17 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Durum güncelleme, yoğunluk ve hareket tercihleri tarayıcıda saklanıyor.',
       'Ayarlardan GitHub bağlantısı kaldırıldı; sürüm b0.0.2 olarak sabitlendi.',
     ],
+    titleEn: 'Live Chat',
+    notesEn: [
+      'Sample servers and fake data were removed; the workspace now reads only from Supabase.',
+      'Real server and channel navigation and the server creation flow were completed.',
+      'Member list, mobile drawer menu and bottom navigation were added.',
+      'Settings is not full-screen; it opens as a wide modal with a blurred background.',
+      'Live message flow and message sending with Supabase Realtime are active.',
+      'Emoji picker, send with Enter and a 4000-character limit were added.',
+      'Status updates, density and motion preferences are stored in the browser.',
+      'The GitHub link was removed from Settings; the version was pinned as b0.0.2.',
+    ],
   },
   {
     version: 'b0.0.1',
@@ -349,6 +589,17 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Tester onayı bekleyen kullanıcılar için bekleme sayfası yayına alındı.',
       'Vercel SPA yönlendirmesi: doğrudan rota açılışlarında 404 yok.',
       'Sürüm ve güncelleme notu dosyaları eklendi.',
+    ],
+    titleEn: 'The First Spark',
+    notesEn: [
+      'The Vite + React 19 + TypeScript skeleton was set up.',
+      'A dark background, electric blue and acid green design token system was created.',
+      'Font Awesome icons were connected via CDN.',
+      'The Supabase authentication infrastructure was prepared.',
+      'A four-field registration flow (display name, username, email, password) was added.',
+      'A waiting page for users pending tester approval was published.',
+      'Vercel SPA routing: no 404 on direct route opens.',
+      'Version and update note files were added.',
     ],
   },
   // TODO: bir sonraki sürüm buraya eklenir — en yeni kayıt üstte tutulur.

@@ -6,6 +6,8 @@ import { Avatar } from '@/components/ui/Avatar'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
+import type { TranslationKey } from '@/i18n'
 import { errorMessage } from '@/lib/error-message'
 import {
   assignRoleToMember,
@@ -40,14 +42,14 @@ import type { Channel, ChannelCategory, Server } from '@/types/workspace'
 type Tab = 'general' | 'channels' | 'members' | 'roles' | 'discover' | 'emojis' | 'audit'
 type RoleSubTab = 'display' | 'permissions' | 'members'
 
-const TABS: Array<{ key: Tab; label: string; icon: string }> = [
-  { key: 'general', label: 'Genel', icon: 'fa-sliders' },
-  { key: 'channels', label: 'Kanallar', icon: 'fa-hashtag' },
-  { key: 'members', label: 'Üyeler', icon: 'fa-users' },
-  { key: 'roles', label: 'Roller', icon: 'fa-shield-halved' },
-  { key: 'discover', label: 'Keşfet', icon: 'fa-compass' },
-  { key: 'emojis', label: 'İfadeler', icon: 'fa-face-smile' },
-  { key: 'audit', label: 'Denetim Kaydı', icon: 'fa-clipboard-list' },
+const TABS: Array<{ key: Tab; labelKey: TranslationKey; icon: string }> = [
+  { key: 'general', labelKey: 'serverCfg.tabGeneral', icon: 'fa-sliders' },
+  { key: 'channels', labelKey: 'serverCfg.tabChannels', icon: 'fa-hashtag' },
+  { key: 'members', labelKey: 'shell.members', icon: 'fa-users' },
+  { key: 'roles', labelKey: 'serverCfg.tabRoles', icon: 'fa-shield-halved' },
+  { key: 'discover', labelKey: 'serverCfg.tabDiscover', icon: 'fa-compass' },
+  { key: 'emojis', labelKey: 'serverCfg.tabExpressions', icon: 'fa-face-smile' },
+  { key: 'audit', labelKey: 'serverCfg.tabAudit', icon: 'fa-clipboard-list' },
 ]
 
 const ROLE_COLORS = [
@@ -66,47 +68,47 @@ const ROLE_COLORS = [
 ]
 
 const PERMISSION_GROUPS: Array<{
-  title: string
-  items: Array<{ key: RolePermission; label: string; desc: string; danger?: boolean }>
+  titleKey: TranslationKey
+  items: Array<{ key: RolePermission; labelKey: TranslationKey; descKey: TranslationKey; danger?: boolean }>
 }> = [
   {
-    title: 'Genel Sunucu Yetkileri',
+    titleKey: 'serverCfg.permGroupGeneral',
     items: [
       {
         key: 'administrator',
-        label: 'Yönetici',
-        desc: 'Tüm yetkileri verir ve kanal kısıtlamalarını aşar.',
+        labelKey: 'serverCfg.permAdministrator',
+        descKey: 'serverCfg.permAdministratorDesc',
         danger: true,
       },
-      { key: 'manage_server', label: 'Sunucuyu Yönet', desc: 'Sunucu adını, açıklamasını ve ikonunu değiştirir.' },
-      { key: 'manage_channels', label: 'Kanalları Yönet', desc: 'Kanal ve kategori oluşturur, sıralar ve siler.' },
-      { key: 'manage_roles', label: 'Rolleri Yönet', desc: 'Yeni roller oluşturur, düzenler ve üyelere dağıtır.' },
+      { key: 'manage_server', labelKey: 'serverCfg.permManageServer', descKey: 'serverCfg.permManageServerDesc' },
+      { key: 'manage_channels', labelKey: 'serverCfg.permManageChannels', descKey: 'serverCfg.permManageChannelsDesc' },
+      { key: 'manage_roles', labelKey: 'serverCfg.permManageRoles', descKey: 'serverCfg.permManageRolesDesc' },
       {
         key: 'manage_expressions',
-        label: 'İfade Oluştur ve Düzenle',
-        desc: 'Özel emojileri ekler, düzenler ve siler. Bu yetkiye sahip üyeler Sunucu Ayarları’nda yalnızca İfadeler sekmesini görebilir.',
+        labelKey: 'serverCfg.permManageExpressions',
+        descKey: 'serverCfg.permManageExpressionsDesc',
       },
       {
         key: 'view_audit_log',
-        label: 'Denetim Kaydını Görüntüle',
-        desc: 'Sunucuda yapılan değişikliklerin ve yönetim işlemlerinin geçmişini inceler.',
+        labelKey: 'serverCfg.permViewAudit',
+        descKey: 'serverCfg.permViewAuditDesc',
       },
-      { key: 'create_invites', label: 'Davet Oluştur', desc: 'Sunucuya katılım davet bağlantıları üretir.' },
+      { key: 'create_invites', labelKey: 'serverCfg.permCreateInvites', descKey: 'serverCfg.permCreateInvitesDesc' },
     ],
   },
   {
-    title: 'Üye Yönetimi',
+    titleKey: 'serverCfg.permGroupMember',
     items: [
-      { key: 'kick_members', label: 'Üyeleri Çıkar', desc: 'Üyeleri sunucudan uzaklaştırabilir.' },
+      { key: 'kick_members', labelKey: 'serverCfg.permKickMembers', descKey: 'serverCfg.permKickMembersDesc' },
     ],
   },
   {
-    title: 'Metin ve İletişim',
+    titleKey: 'serverCfg.permGroupText',
     items: [
-      { key: 'send_messages', label: 'Mesaj Gönder', desc: 'Metin kanallarında mesaj yazabilir.' },
-      { key: 'manage_messages', label: 'Mesajları Yönet', desc: 'Diğer üyelerin mesajlarını silebilir.' },
-      { key: 'mention_everyone', label: '@everyone Etiketle', desc: 'Tüm sunucu üyelerine bildirim gönderebilir.' },
-      { key: 'attach_links', label: 'Bağlantı Paylaş', desc: 'Link önizleme kartları paylaşabilir.' },
+      { key: 'send_messages', labelKey: 'serverCfg.permSendMessages', descKey: 'serverCfg.permSendMessagesDesc' },
+      { key: 'manage_messages', labelKey: 'serverCfg.permManageMessages', descKey: 'serverCfg.permManageMessagesDesc' },
+      { key: 'mention_everyone', labelKey: 'serverCfg.permMentionEveryone', descKey: 'serverCfg.permMentionEveryoneDesc' },
+      { key: 'attach_links', labelKey: 'serverCfg.permAttachLinks', descKey: 'serverCfg.permAttachLinksDesc' },
     ],
   },
 ]
@@ -135,6 +137,7 @@ export function ServerSettingsModal({
   onChanged,
   onDeleteServer,
 }: ServerSettingsModalProps) {
+  const { t } = useI18n()
   const { user } = useAuth()
   const [tab, setTab] = useState<Tab>('general')
   const [name, setName] = useState(server?.name ?? '')
@@ -209,7 +212,7 @@ export function ServerSettingsModal({
       })
       .catch((cause) => {
         if (active) {
-          setNotice({ kind: 'error', text: errorMessage(cause, 'Sunucu verileri okunamadı.') })
+          setNotice({ kind: 'error', text: errorMessage(cause, t('serverCfg.loadFailed')) })
         }
       })
     return () => {
@@ -246,7 +249,7 @@ export function ServerSettingsModal({
         details: { order: nextRoles.map((r) => r.name) },
       })
       await refreshRolesAndMembers(server.id)
-    }, 'Rol sırası güncellendi.')
+    }, t('serverCfg.roleOrderSaved'))
   }
 
   function handleDropRole(targetId: string) {
@@ -296,7 +299,7 @@ export function ServerSettingsModal({
       onChanged()
       setNotice({ kind: 'ok', text: success })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, 'İşlem tamamlanamadı.') })
+      setNotice({ kind: 'error', text: errorMessage(cause, t('friends.actionFailed')) })
     } finally {
       setBusy(false)
     }
@@ -341,7 +344,7 @@ export function ServerSettingsModal({
           details: { order: ordered.map((c) => `#${c.name}`) },
         })
       }
-    }, 'Kanal sırası güncellendi.')
+    }, t('serverCfg.channelOrderSaved'))
   }
 
   function moveChannel(channelId: string, delta: -1 | 1) {
@@ -368,7 +371,7 @@ export function ServerSettingsModal({
           details: { order: ordered.map((c) => `#${c.name}`) },
         })
       }
-    }, 'Kanal sırası güncellendi.')
+    }, t('serverCfg.channelOrderSaved'))
   }
 
   if (!canManage && !canManageExpressions) {
@@ -381,15 +384,15 @@ export function ServerSettingsModal({
       >
         <header className="modal-head">
           <div>
-            <span className="auth-eyebrow">// SUNUCU AYARLARI</span>
-            <h2 id="server-settings-title">Bu kapı kapalı.</h2>
+            <span className="auth-eyebrow">{t('serverCfg.eyebrow')}</span>
+            <h2 id="server-settings-title">{t('serverCfg.lockedTitle')}</h2>
           </div>
-          <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+          <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
             <i className="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         </header>
         <div className="modal-body">
-          <p className="modal-lead">Bu bölüme erişimin yok.</p>
+          <p className="modal-lead">{t('serverCfg.noAccess')}</p>
         </div>
       </Overlay>
     )
@@ -423,16 +426,16 @@ export function ServerSettingsModal({
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// SUNUCU AYARLARI</span>
-          <h2 id="server-settings-title">{server?.name ?? 'Sunucu'}</h2>
+          <span className="auth-eyebrow">{t('serverCfg.eyebrow')}</span>
+          <h2 id="server-settings-title">{server?.name ?? t('serverCfg.serverFallback')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
 
       <div className="settings-layout">
-        <nav className="settings-tabs" aria-label="Sunucu ayarları bölümleri">
+        <nav className="settings-tabs" aria-label={t('serverCfg.sectionsAria')}>
           {visibleTabs.map((item) => (
             <button
               key={item.key}
@@ -444,7 +447,7 @@ export function ServerSettingsModal({
               }}
             >
               <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </button>
           ))}
         </nav>
@@ -462,17 +465,14 @@ export function ServerSettingsModal({
 
           {tab === 'general' && (
             <section className="settings-section">
-              <h3>Sunucu kimliği</h3>
-              <p className="settings-lead">
-                Bilgisayarından sunucu resmi yükleyebilir veya bilgilerini güncelleyebilirsin;
-                değişiklikler tüm üyelere canlı yansır.
-              </p>
+              <h3>{t('serverCfg.identityTitle')}</h3>
+              <p className="settings-lead">{t('serverCfg.identityLead')}</p>
 
               <AvatarUpload
                 userId={user?.id ?? null}
                 value={iconUrl}
                 prefix="avatar"
-                label="Sunucu ikonu (PC'den yükle)"
+                label={t('serverCfg.serverIconUpload')}
                 onUploaded={(url) => {
                   setIconUrl(url)
                   if (!server) return
@@ -489,12 +489,12 @@ export function ServerSettingsModal({
                       category: 'server',
                       targetLabel: server.name,
                     })
-                  }, 'Sunucu ikonu güncellendi ve canlı yayınlandı.')
+                  }, t('serverCfg.iconUpdated'))
                 }}
               />
 
               <label className="field">
-                <span className="field__label">Sunucu adı</span>
+                <span className="field__label">{t('deleteServer.serverName')}</span>
                 <span className="field__control">
                   <i className="fa-solid fa-server" aria-hidden="true" />
                   <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
@@ -502,19 +502,19 @@ export function ServerSettingsModal({
               </label>
 
               <label className="field">
-                <span className="field__label">Açıklama</span>
+                <span className="field__label">{t('serverCfg.description')}</span>
                 <textarea
                   className="profile-textarea"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   maxLength={200}
                   rows={2}
-                  placeholder="Bu sunucu ne hakkında?"
+                  placeholder={t('serverCfg.descriptionPlaceholder')}
                 />
               </label>
 
               <label className="field">
-                <span className="field__label">İkon bağlantısı</span>
+                <span className="field__label">{t('serverCfg.iconUrl')}</span>
                 <span className="field__control">
                   <i className="fa-regular fa-image" aria-hidden="true" />
                   <input
@@ -548,24 +548,22 @@ export function ServerSettingsModal({
                         name: nextName,
                       },
                     })
-                  }, 'Sunucu güncellendi.')
+                  }, t('serverCfg.serverUpdated'))
                 }
               >
-                <i className="fa-solid fa-check" aria-hidden="true" /> Kaydet
+                <i className="fa-solid fa-check" aria-hidden="true" /> {t('crop.save')}
               </button>
 
               <div className="settings-danger-zone">
-                <h4>Tehlikeli Bölge</h4>
-                <p className="settings-footnote">
-                  Sunucuyu silmek tüm kanalları, mesajları ve davetleri kalıcı olarak kaldırır.
-                </p>
+                <h4>{t('serverCfg.dangerZone')}</h4>
+                <p className="settings-footnote">{t('serverCfg.dangerLead')}</p>
                 <button
                   className="btn btn--danger"
                   type="button"
                   disabled={busy || !server}
                   onClick={onDeleteServer}
                 >
-                  <i className="fa-solid fa-trash" aria-hidden="true" /> Sunucuyu sil
+                  <i className="fa-solid fa-trash" aria-hidden="true" /> {t('serverCfg.deleteServerBtn')}
                 </button>
               </div>
             </section>
@@ -573,13 +571,10 @@ export function ServerSettingsModal({
 
           {tab === 'channels' && (
             <section className="settings-section">
-              <h3>Kategoriler ve kanallar</h3>
-              <p className="settings-lead">
-                Kanalları sürükleyip bırakarak sıralayabilir, kategorisini değiştirebilir veya
-                konusunu kaydedebilirsin.
-              </p>
+              <h3>{t('serverCfg.channelsTitle')}</h3>
+              <p className="settings-lead">{t('serverCfg.channelsLead')}</p>
 
-              <h4 className="settings-subhead">Kategoriler</h4>
+              <h4 className="settings-subhead">{t('serverCfg.categoriesHead')}</h4>
               <div className="settings-channel-list">
                 {categories.map((category) => (
                   <CategoryRow
@@ -599,7 +594,7 @@ export function ServerSettingsModal({
                             details: { previousName: category.name, name: catName },
                           })
                         }
-                      }, 'Kategori güncellendi.')
+                      }, t('serverCfg.categoryUpdated'))
                     }
                     onDelete={() =>
                       void run(async () => {
@@ -613,24 +608,24 @@ export function ServerSettingsModal({
                             targetLabel: category.name,
                           })
                         }
-                      }, 'Kategori silindi.')
+                      }, t('serverCfg.categoryDeleted'))
                     }
                   />
                 ))}
                 {categories.length === 0 && (
-                  <p className="settings-footnote">Henüz kategori yok.</p>
+                  <p className="settings-footnote">{t('serverCfg.noCategories')}</p>
                 )}
               </div>
 
               <div className="settings-new-channel">
-                <span className="field__label">Yeni kategori</span>
+                <span className="field__label">{t('serverCfg.newCategory')}</span>
                 <div className="settings-new-channel__row">
                   <span className="field__control">
                     <i className="fa-solid fa-folder" aria-hidden="true" />
                     <input
                       value={newCategoryName}
                       onChange={(e) => setNewCategoryName(e.target.value)}
-                      placeholder="Örneğin: PROJELER"
+                      placeholder={t('createChannel.namePlaceholder')}
                       maxLength={40}
                     />
                   </span>
@@ -651,15 +646,15 @@ export function ServerSettingsModal({
                           targetLabel: label,
                         })
                         setNewCategoryName('')
-                      }, 'Kategori kuruldu.')
+                      }, t('serverCfg.categoryCreated'))
                     }
                   >
-                    <i className="fa-solid fa-plus" aria-hidden="true" /> Ekle
+                    <i className="fa-solid fa-plus" aria-hidden="true" /> {t('serverCfg.add')}
                   </button>
                 </div>
               </div>
 
-              <h4 className="settings-subhead">Kanallar (Sürükle-Bırak Sırala)</h4>
+              <h4 className="settings-subhead">{t('serverCfg.channelsSortHead')}</h4>
               <div className="settings-channel-list">
                 {orderedChannels.map((channel, index) => (
                   <ChannelRow
@@ -700,7 +695,7 @@ export function ServerSettingsModal({
                             },
                           })
                         }
-                      }, 'Kanal ve konusu kaydedildi.')
+                      }, t('serverCfg.channelSaved'))
                     }
                     onDelete={() =>
                       void run(async () => {
@@ -714,17 +709,17 @@ export function ServerSettingsModal({
                             targetLabel: `#${channel.name}`,
                           })
                         }
-                      }, 'Kanal silindi.')
+                      }, t('serverCfg.channelDeleted'))
                     }
                   />
                 ))}
                 {orderedChannels.length === 0 && (
-                  <p className="settings-footnote">Henüz kanal yok.</p>
+                  <p className="settings-footnote">{t('sidebar.noChannels')}</p>
                 )}
               </div>
 
               <div className="settings-new-channel">
-                <span className="field__label">Yeni kanal</span>
+                <span className="field__label">{t('serverCfg.newChannel')}</span>
                 <div className="settings-new-channel__row">
                   <span className="field__control">
                     <i className="fa-solid fa-hashtag" aria-hidden="true" />
@@ -739,10 +734,10 @@ export function ServerSettingsModal({
                     className="settings-select"
                     value={newKind}
                     onChange={(e) => setNewKind(e.target.value as 'text' | 'voice')}
-                    aria-label="Kanal türü"
+                    aria-label={t('serverCfg.channelTypeAria')}
                   >
-                    <option value="text">Yazılı</option>
-                    <option value="voice">Sesli</option>
+                    <option value="text">{t('createChannel.textType')}</option>
+                    <option value="voice">{t('createChannel.voiceType')}</option>
                   </select>
                   <button
                     className="btn btn--ghost"
@@ -763,13 +758,15 @@ export function ServerSettingsModal({
                           action: 'channel.create',
                           category: 'channel',
                           targetLabel: `#${cleanName}`,
-                          details: { kind: newKind === 'voice' ? 'Sesli' : 'Yazılı' },
+                          details: {
+                            kind: newKind === 'voice' ? t('createChannel.voiceType') : t('createChannel.textType'),
+                          },
                         })
                         setNewName('')
-                      }, 'Kanal açıldı.')
+                      }, t('serverCfg.channelOpened'))
                     }
                   >
-                    <i className="fa-solid fa-plus" aria-hidden="true" /> Ekle
+                    <i className="fa-solid fa-plus" aria-hidden="true" /> {t('serverCfg.add')}
                   </button>
                 </div>
               </div>
@@ -800,13 +797,10 @@ export function ServerSettingsModal({
             return (
               <section className="settings-section">
                 <h3>
-                  Üyeler ({filteredMembers.length}
+                  {t('shell.members')} ({filteredMembers.length}
                   {q ? ` / ${members.length}` : ''})
                 </h3>
-                <p className="settings-lead">
-                  Üyelerin yetkisini yönetebilir, özel rol verebilir veya tek tıkla geri
-                  alabilirsin.
-                </p>
+                <p className="settings-lead">{t('serverCfg.membersLead')}</p>
 
                 <label className="settings-member-search">
                   <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
@@ -814,14 +808,14 @@ export function ServerSettingsModal({
                     type="text"
                     value={memberQuery}
                     onChange={(event) => setMemberQuery(event.target.value)}
-                    placeholder="Üye ara (ad, @kullaniciadi veya rol)..."
-                    aria-label="Sunucu üyelerinde ara"
+                    placeholder={t('serverCfg.memberSearchPlaceholder')}
+                    aria-label={t('serverCfg.memberSearchAria')}
                   />
                   {memberQuery && (
                     <button
                       type="button"
                       className="member-search__clear"
-                      aria-label="Aramayı temizle"
+                      aria-label={t('common.clearSearch')}
                       onClick={() => setMemberQuery('')}
                     >
                       <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -855,14 +849,14 @@ export function ServerSettingsModal({
                         </div>
 
                         {member.role === 'owner' ? (
-                          <span className="role-badge role-badge--owner">Sahip</span>
+                          <span className="role-badge role-badge--owner">{t('serverCfg.ownerBadge')}</span>
                         ) : (
                           <>
                             <select
                               className="settings-select"
                               value={member.role}
                               disabled={busy}
-                              aria-label={`${member.display_name} yetkisi`}
+                              aria-label={t('serverCfg.memberPermissionAria').replace('{name}', member.display_name)}
                               onChange={(e) => {
                                 if (!server) return
                                 const nextRole = e.target.value as ServerMemberView['role']
@@ -875,21 +869,27 @@ export function ServerSettingsModal({
                                     category: 'member',
                                     targetLabel: member.display_name,
                                     details: {
-                                      role: nextRole === 'admin' ? 'Yönetici' : 'Üye',
+                                      role:
+                                        nextRole === 'admin'
+                                          ? t('serverCfg.adminRole')
+                                          : t('serverCfg.memberRole'),
                                     },
                                   })
                                   await refreshRolesAndMembers(server.id)
-                                }, 'Üye yetkisi güncellendi.')
+                                }, t('serverCfg.memberRoleUpdated'))
                               }}
                             >
-                              <option value="admin">Yönetici</option>
-                              <option value="member">Üye</option>
+                              <option value="admin">{t('serverCfg.adminRole')}</option>
+                              <option value="member">{t('serverCfg.memberRole')}</option>
                             </select>
                             <button
                               className="icon-button icon-button--danger"
                               type="button"
-                              title="Sunucudan çıkar"
-                              aria-label={`${member.display_name} sunucudan çıkar`}
+                              title={t('serverCfg.removeFromServer')}
+                              aria-label={t('serverCfg.removeFromServerAria').replace(
+                                '{name}',
+                                member.display_name,
+                              )}
                               disabled={busy}
                               onClick={() => {
                                 if (!server) return
@@ -903,7 +903,7 @@ export function ServerSettingsModal({
                                     targetLabel: member.display_name,
                                   })
                                   await refreshRolesAndMembers(server.id)
-                                }, 'Üye sunucudan çıkarıldı.')
+                                }, t('serverCfg.memberRemoved'))
                               }}
                             >
                               <i className="fa-solid fa-user-minus" aria-hidden="true" />
@@ -927,8 +927,8 @@ export function ServerSettingsModal({
                             <button
                               type="button"
                               className="custom-role-chip__remove"
-                              title={`${role.name} rolünü geri al`}
-                              aria-label={`${role.name} rolünü geri al`}
+                              title={t('serverCfg.revokeRoleAria').replace('{role}', role.name)}
+                              aria-label={t('serverCfg.revokeRoleAria').replace('{role}', role.name)}
                               disabled={busy}
                               onClick={() => {
                                 if (!server) return
@@ -943,7 +943,7 @@ export function ServerSettingsModal({
                                     details: { role: role.name, member: member.display_name },
                                   })
                                   await refreshRolesAndMembers(server.id)
-                                }, `${role.name} rolü geri alındı.`)
+                                }, t('serverCfg.roleRevokedSuccess').replace('{role}', role.name))
                               }}
                             >
                               <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -956,7 +956,7 @@ export function ServerSettingsModal({
                             className="settings-select settings-select--compact"
                             value=""
                             disabled={busy}
-                            aria-label={`${member.display_name} kullanıcısına rol ver`}
+                            aria-label={t('serverCfg.giveRoleAria').replace('{name}', member.display_name)}
                             onChange={(e) => {
                               const roleId = e.target.value
                               if (!server || !roleId) return
@@ -968,17 +968,22 @@ export function ServerSettingsModal({
                                   actorId: user?.id,
                                   action: 'role.assign',
                                   category: 'role',
-                                  targetLabel: `${picked?.name ?? 'Rol'} → ${member.display_name}`,
+                                  targetLabel: `${picked?.name ?? t('serverCfg.roleFallback')} → ${member.display_name}`,
                                   details: {
-                                    role: picked?.name ?? 'Rol',
+                                    role: picked?.name ?? t('serverCfg.roleFallback'),
                                     member: member.display_name,
                                   },
                                 })
                                 await refreshRolesAndMembers(server.id)
-                              }, `${picked?.name ?? 'Rol'} verildi.`)
+                              },
+                                t('serverCfg.roleGivenSuccess').replace(
+                                  '{role}',
+                                  picked?.name ?? t('serverCfg.roleFallback'),
+                                ),
+                              )
                             }}
                           >
-                            <option value="">+ Rol ver</option>
+                            <option value="">{t('serverCfg.giveRolePlaceholder')}</option>
                             {availableRoles.map((role) => (
                               <option key={role.id} value={role.id}>
                                 {role.name}
@@ -991,7 +996,7 @@ export function ServerSettingsModal({
                   )
                 })}
                   {filteredMembers.length === 0 && (
-                    <p className="settings-footnote">Aramayla eşleşen üye bulunamadı.</p>
+                    <p className="settings-footnote">{t('serverCfg.noMembersMatch')}</p>
                   )}
                 </div>
               </section>
@@ -1009,8 +1014,9 @@ export function ServerSettingsModal({
               items: pq
                 ? group.items.filter(
                     (perm) =>
-                      perm.label.toLocaleLowerCase('tr').includes(pq) ||
-                      perm.desc.toLocaleLowerCase('tr').includes(pq),
+                      t(perm.labelKey).toLocaleLowerCase('tr').includes(pq) ||
+                      t(perm.descKey).toLocaleLowerCase('tr').includes(pq) ||
+                      perm.key.includes(pq),
                   )
                 : group.items,
             })).filter((group) => group.items.length > 0)
@@ -1030,11 +1036,10 @@ export function ServerSettingsModal({
               <section className="settings-section">
                 <div className="role-studio-head">
                   <div>
-                    <h3>Roller ({roles.length})</h3>
-                    <p className="settings-lead">
-                      Rolleri sürükleyip bırakarak sırasını belirle; sağdaki sekmelerden görünüm,
-                      yetki ve üyeleri sade bir şekilde yönet.
-                    </p>
+                    <h3>
+                      {t('serverCfg.tabRoles')} ({roles.length})
+                    </h3>
+                    <p className="settings-lead">{t('serverCfg.rolesLead')}</p>
                   </div>
                   <button
                     className="btn btn--primary"
@@ -1042,20 +1047,20 @@ export function ServerSettingsModal({
                     onClick={startNewRole}
                     disabled={busy}
                   >
-                    <i className="fa-solid fa-plus" aria-hidden="true" /> Yeni rol
+                    <i className="fa-solid fa-plus" aria-hidden="true" /> {t('serverCfg.newRole')}
                   </button>
                 </div>
 
                 <div className="role-studio">
-                  <aside className="role-studio__list" aria-label="Roller listesi">
+                  <aside className="role-studio__list" aria-label={t('serverCfg.rolesListAria')}>
                     <label className="role-studio__search">
                       <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
                       <input
                         type="text"
                         value={roleSearch}
                         onChange={(e) => setRoleSearch(e.target.value)}
-                        placeholder="Rol ara..."
-                        aria-label="Rollerde ara"
+                        placeholder={t('serverCfg.searchRolesPlaceholder')}
+                        aria-label={t('serverCfg.searchRolesAria')}
                       />
                     </label>
 
@@ -1065,7 +1070,7 @@ export function ServerSettingsModal({
                       onClick={startNewRole}
                     >
                       <i className="fa-solid fa-plus" aria-hidden="true" />
-                      <span>Yeni rol oluştur</span>
+                      <span>{t('serverCfg.createRoleItem')}</span>
                     </button>
 
                     <div className="role-studio__items">
@@ -1097,7 +1102,7 @@ export function ServerSettingsModal({
                           >
                             <span
                               className="role-studio__grip"
-                              title="Sürükleyerek sırayı değiştir"
+                              title={t('serverCfg.dragToReorder')}
                               aria-hidden="true"
                             >
                               <i className="fa-solid fa-grip-vertical" />
@@ -1112,7 +1117,7 @@ export function ServerSettingsModal({
                                 style={{ background: role.color }}
                               />
                               <span className="role-studio__item-name">{role.name}</span>
-                              <span className="role-studio__item-count" title={`${count} üye`}>
+                              <span className="role-studio__item-count" title={t('serverCfg.membersCountTitle').replace('{n}', String(count))}>
                                 {count}
                               </span>
                             </button>
@@ -1120,8 +1125,8 @@ export function ServerSettingsModal({
                               <div className="role-studio__order-btns">
                                 <button
                                   type="button"
-                                  title="Yukarı taşı"
-                                  aria-label={`${role.name} rolünü yukarı taşı`}
+                                  title={t('serverCfg.moveUp')}
+                                  aria-label={t('serverCfg.moveRoleUpAria').replace('{name}', role.name)}
                                   disabled={busy || realIndex <= 0}
                                   onClick={() => moveRole(role.id, -1)}
                                 >
@@ -1129,8 +1134,8 @@ export function ServerSettingsModal({
                                 </button>
                                 <button
                                   type="button"
-                                  title="Aşağı taşı"
-                                  aria-label={`${role.name} rolünü aşağı taşı`}
+                                  title={t('serverCfg.moveDown')}
+                                  aria-label={t('serverCfg.moveRoleDownAria').replace('{name}', role.name)}
                                   disabled={busy || realIndex >= roles.length - 1}
                                   onClick={() => moveRole(role.id, 1)}
                                 >
@@ -1143,7 +1148,7 @@ export function ServerSettingsModal({
                       })}
                       {visibleRoles.length === 0 && (
                         <p className="settings-footnote" style={{ padding: '8px 6px' }}>
-                          {rq ? 'Eşleşen rol yok.' : 'Henüz özel rol oluşturulmadı.'}
+                          {rq ? t('serverCfg.noRolesMatch') : t('serverCfg.noRolesYet')}
                         </p>
                       )}
                     </div>
@@ -1159,10 +1164,10 @@ export function ServerSettingsModal({
                           className="custom-role-chip__dot"
                           style={{ background: roleColor }}
                         />
-                        <span>{roleName.trim() || 'Yeni Rol'}</span>
+                        <span>{roleName.trim() || t('serverCfg.newRoleFallback')}</span>
                       </span>
 
-                      <div className="role-subtabs" role="tablist" aria-label="Rol düzenleme sekmeleri">
+                      <div className="role-subtabs" role="tablist" aria-label={t('serverCfg.roleTabsAria')}>
                         <button
                           type="button"
                           role="tab"
@@ -1170,7 +1175,7 @@ export function ServerSettingsModal({
                           className={`role-subtab ${roleSubTab === 'display' ? 'is-active' : ''}`}
                           onClick={() => setRoleSubTab('display')}
                         >
-                          <i className="fa-solid fa-palette" aria-hidden="true" /> Görünüm
+                          <i className="fa-solid fa-palette" aria-hidden="true" /> {t('serverCfg.appearanceTab')}
                         </button>
                         <button
                           type="button"
@@ -1179,7 +1184,7 @@ export function ServerSettingsModal({
                           className={`role-subtab ${roleSubTab === 'permissions' ? 'is-active' : ''}`}
                           onClick={() => setRoleSubTab('permissions')}
                         >
-                          <i className="fa-solid fa-key" aria-hidden="true" /> Yetkiler
+                          <i className="fa-solid fa-key" aria-hidden="true" /> {t('serverCfg.permissionsTab')}
                           <small>{rolePerms.length}</small>
                         </button>
                         {selectedRoleId !== 'new' && (
@@ -1190,7 +1195,7 @@ export function ServerSettingsModal({
                             className={`role-subtab ${roleSubTab === 'members' ? 'is-active' : ''}`}
                             onClick={() => setRoleSubTab('members')}
                           >
-                            <i className="fa-solid fa-users" aria-hidden="true" /> Üyeler
+                            <i className="fa-solid fa-users" aria-hidden="true" /> {t('audit.catMember')}
                             <small>{activeRoleMembers.length}</small>
                           </button>
                         )}
@@ -1201,31 +1206,31 @@ export function ServerSettingsModal({
                       <div className="role-studio__pane">
                         <div className="role-creator__top">
                           <label className="field">
-                            <span className="field__label">Rol adı</span>
+                            <span className="field__label">{t('serverCfg.roleName')}</span>
                             <span className="field__control">
                               <i className="fa-solid fa-tag" aria-hidden="true" />
                               <input
                                 value={roleName}
                                 onChange={(e) => setRoleName(e.target.value)}
-                                placeholder="Örneğin: Moderatör, VIP, Geliştirici"
+                                placeholder={t('serverCfg.roleNamePlaceholder')}
                                 maxLength={32}
                               />
                             </span>
                           </label>
                           <label className="field role-creator__color-field">
-                            <span className="field__label">Özel renk</span>
+                            <span className="field__label">{t('serverCfg.customColor')}</span>
                             <input
                               type="color"
                               className="role-color-input"
                               value={roleColor}
                               onChange={(e) => setRoleColor(e.target.value)}
-                              aria-label="Özel rol rengi"
+                              aria-label={t('serverCfg.customColorAria')}
                             />
                           </label>
                         </div>
 
                         <div className="field">
-                          <span className="field__label">Hazır renkler</span>
+                          <span className="field__label">{t('serverCfg.presetColors')}</span>
                           <div className="role-color-swatches">
                             {ROLE_COLORS.map((swatch) => (
                               <button
@@ -1233,7 +1238,7 @@ export function ServerSettingsModal({
                                 type="button"
                                 className={`role-color-swatch ${roleColor.toLowerCase() === swatch.toLowerCase() ? 'is-active' : ''}`}
                                 style={{ background: swatch }}
-                                aria-label={`Renk ${swatch}`}
+                                aria-label={t('serverCfg.colorAria').replace('{swatch}', swatch)}
                                 onClick={() => setRoleColor(swatch)}
                               />
                             ))}
@@ -1251,8 +1256,8 @@ export function ServerSettingsModal({
                               type="text"
                               value={permSearch}
                               onChange={(e) => setPermSearch(e.target.value)}
-                              placeholder="Yetki ara... (örn. denetim, kanal, mesaj)"
-                              aria-label="Yetkilerde ara"
+                              placeholder={t('serverCfg.searchPermsPlaceholder')}
+                              aria-label={t('serverCfg.searchPermsAria')}
                             />
                           </label>
                           <button
@@ -1261,14 +1266,14 @@ export function ServerSettingsModal({
                             onClick={() => setRolePerms([])}
                             disabled={rolePerms.length === 0}
                           >
-                            Tümünü kapat
+                            {t('serverCfg.turnAllOff')}
                           </button>
                         </div>
 
                         <div className="role-perm-sections">
                           {filteredPermGroups.map((group) => (
-                            <div key={group.title} className="role-perm-group">
-                              <h5>{group.title}</h5>
+                            <div key={group.titleKey} className="role-perm-group">
+                              <h5>{t(group.titleKey)}</h5>
                               {group.items.map((perm) => {
                                 const enabled = rolePerms.includes(perm.key)
                                 return (
@@ -1277,14 +1282,14 @@ export function ServerSettingsModal({
                                     className={`role-perm-switch ${perm.danger ? 'is-danger' : ''}`}
                                   >
                                     <div>
-                                      <strong>{perm.label}</strong>
-                                      <small>{perm.desc}</small>
+                                      <strong>{t(perm.labelKey)}</strong>
+                                      <small>{t(perm.descKey)}</small>
                                     </div>
                                     <button
                                       type="button"
                                       role="switch"
                                       aria-checked={enabled}
-                                      aria-label={perm.label}
+                                      aria-label={t(perm.labelKey)}
                                       className={`settings-toggle ${enabled ? 'is-on' : ''}`}
                                       onClick={() => toggleRolePerm(perm.key)}
                                     >
@@ -1296,7 +1301,7 @@ export function ServerSettingsModal({
                             </div>
                           ))}
                           {filteredPermGroups.length === 0 && (
-                            <p className="settings-footnote">Aramayla eşleşen yetki bulunamadı.</p>
+                            <p className="settings-footnote">{t('serverCfg.noPermsMatch')}</p>
                           )}
                         </div>
                       </div>
@@ -1310,7 +1315,7 @@ export function ServerSettingsModal({
                               className="settings-select"
                               value=""
                               disabled={busy}
-                              aria-label="Bu role üye ekle"
+                              aria-label={t('serverCfg.addMemberToRoleAria')}
                               onChange={(e) => {
                                 const uid = e.target.value
                                 if (!server || !uid) return
@@ -1322,17 +1327,19 @@ export function ServerSettingsModal({
                                     actorId: user?.id,
                                     action: 'role.assign',
                                     category: 'role',
-                                    targetLabel: `${roleName} → ${targetMember?.display_name ?? 'Üye'}`,
+                                    targetLabel: `${roleName} → ${
+                                      targetMember?.display_name ?? t('common.member')
+                                    }`,
                                     details: {
                                       role: roleName,
-                                      member: targetMember?.display_name ?? 'Üye',
+                                      member: targetMember?.display_name ?? t('common.member'),
                                     },
                                   })
                                   await refreshRolesAndMembers(server.id)
-                                }, 'Üye bu role eklendi.')
+                                }, t('serverCfg.memberAddedToRole'))
                               }}
                             >
-                              <option value="">+ Bu role üye ekle...</option>
+                              <option value="">{t('serverCfg.addMemberToRolePlaceholder')}</option>
                               {assignableMembers.map((m) => (
                                 <option key={m.user_id} value={m.user_id}>
                                   {m.display_name} (@{m.username})
@@ -1359,8 +1366,11 @@ export function ServerSettingsModal({
                               <button
                                 type="button"
                                 className="icon-button icon-button--danger"
-                                title="Rolden çıkar"
-                                aria-label={`${member.display_name} kişisini rolden çıkar`}
+                                title={t('serverCfg.removeFromRoleTitle')}
+                                aria-label={t('serverCfg.removeFromRoleAria').replace(
+                                  '{name}',
+                                  member.display_name,
+                                )}
                                 disabled={busy}
                                 onClick={() => {
                                   if (!server) return
@@ -1379,7 +1389,7 @@ export function ServerSettingsModal({
                                       details: { role: roleName, member: member.display_name },
                                     })
                                     await refreshRolesAndMembers(server.id)
-                                  }, 'Üye rolden çıkarıldı.')
+                                  }, t('serverCfg.memberRemovedFromRole'))
                                 }}
                               >
                                 <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -1387,7 +1397,7 @@ export function ServerSettingsModal({
                             </div>
                           ))}
                           {activeRoleMembers.length === 0 && (
-                            <p className="settings-footnote">Bu role henüz üye atanmamış.</p>
+                            <p className="settings-footnote">{t('serverCfg.noMembersInRole')}</p>
                           )}
                         </div>
                       </div>
@@ -1415,10 +1425,10 @@ export function ServerSettingsModal({
                               const next = await refreshRolesAndMembers(server.id)
                               if (next.length > 0) selectRole(next[0])
                               else startNewRole()
-                            }, 'Rol silindi.')
+                            }, t('serverCfg.roleDeleted'))
                           }}
                         >
-                          <i className="fa-solid fa-trash" aria-hidden="true" /> Rolü sil
+                          <i className="fa-solid fa-trash" aria-hidden="true" /> {t('serverCfg.deleteRole')}
                         </button>
                       )}
                       <button
@@ -1447,7 +1457,7 @@ export function ServerSettingsModal({
                               })
                               await refreshRolesAndMembers(server.id)
                               selectRole(created)
-                            }, 'Yeni rol oluşturuldu.')
+                            }, t('serverCfg.roleCreated'))
                           } else {
                             void run(async () => {
                               await updateServerRole(selectedRoleId, {
@@ -1467,12 +1477,12 @@ export function ServerSettingsModal({
                                 },
                               })
                               await refreshRolesAndMembers(server.id)
-                            }, 'Rol değişiklikleri kaydedildi.')
+                            }, t('serverCfg.roleUpdated'))
                           }
                         }}
                       >
                         <i className="fa-solid fa-check" aria-hidden="true" />{' '}
-                        {selectedRoleId === 'new' ? 'Rolü oluştur' : 'Değişiklikleri kaydet'}
+                        {selectedRoleId === 'new' ? t('serverCfg.createRoleBtn') : t('serverCfg.saveChangesBtn')}
                       </button>
                     </div>
                   </div>
@@ -1483,22 +1493,19 @@ export function ServerSettingsModal({
 
           {tab === 'discover' && server && (
             <section className="settings-section">
-              <h3>Keşfet</h3>
-              <p className="settings-lead">
-                Sunucunu Keşfet sayfasında göster. Açıkken herkes sunucunu görüp davetsiz
-                katılabilir; kapalıyken Keşfet'te görünmez.
-              </p>
+              <h3>{t('serverCfg.tabDiscover')}</h3>
+              <p className="settings-lead">{t('serverCfg.discoverLead')}</p>
 
               <div className="role-perm-switch">
                 <div>
-                  <strong>Keşfet sayfasında göster</strong>
-                  <small>Sunucu adı, simgesi ve hakkında yazısı Keşfet kartında görünür.</small>
+                  <strong>{t('serverCfg.discoverToggle')}</strong>
+                  <small>{t('serverCfg.discoverToggleDesc')}</small>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={discoverOn}
-                  aria-label="Keşfet sayfasında göster"
+                  aria-label={t('serverCfg.discoverToggle')}
                   className={`settings-toggle ${discoverOn ? 'is-on' : ''}`}
                   disabled={busy}
                   onClick={() => {
@@ -1513,7 +1520,9 @@ export function ServerSettingsModal({
                         category: 'server',
                         targetLabel: server.name,
                       })
-                    }, next ? 'Sunucu Keşfet sayfasına eklendi.' : 'Sunucu Keşfet sayfasından kaldırıldı.')
+                    },
+                        next ? t('serverCfg.discoverAdded') : t('serverCfg.discoverRemoved'),
+                      )
                   }}
                 >
                   <span />
@@ -1534,10 +1543,7 @@ export function ServerSettingsModal({
                   }}
                 />
               </div>
-              <p className="settings-footnote">
-                Önizleme, Genel sekmesindeki güncel ad, simge ve açıklamayı kullanır. Keşfet
-                kartı yalnızca bu bilgiler gösterildiğinde listelenir.
-              </p>
+              <p className="settings-footnote">{t('serverCfg.discoverFootnote')}</p>
             </section>
           )}
 
@@ -1559,6 +1565,7 @@ interface CategoryRowProps {
 }
 
 function CategoryRow({ category, busy, onSave, onDelete }: CategoryRowProps) {
+  const { t } = useI18n()
   const [name, setName] = useState(category.name)
 
   useEffect(() => {
@@ -1577,14 +1584,14 @@ function CategoryRow({ category, busy, onSave, onDelete }: CategoryRowProps) {
         onKeyDown={(e) => {
           if (e.key === 'Enter' && name.trim().length >= 2) onSave(name.trim())
         }}
-        aria-label="Kategori adı"
+        aria-label={t('createChannel.categoryName')}
         maxLength={40}
       />
       <button
         className="icon-button"
         type="button"
-        title="Kaydet"
-        aria-label="Kategoriyi kaydet"
+        title={t('crop.save')}
+        aria-label={t('serverCfg.saveCategoryAria')}
         disabled={busy || name.trim().length < 2}
         onClick={() => onSave(name.trim())}
       >
@@ -1593,8 +1600,8 @@ function CategoryRow({ category, busy, onSave, onDelete }: CategoryRowProps) {
       <button
         className="icon-button icon-button--danger"
         type="button"
-        title="Sil"
-        aria-label="Kategoriyi sil"
+        title={t('serverCfg.deleteShort')}
+        aria-label={t('serverCfg.deleteCategoryAria')}
         disabled={busy}
         onClick={onDelete}
       >
@@ -1637,6 +1644,7 @@ function ChannelRow({
   onSave,
   onDelete,
 }: ChannelRowProps) {
+  const { t } = useI18n()
   const [name, setName] = useState(channel.name)
   const [topic, setTopic] = useState(channel.topic ?? '')
   const [categoryId, setCategoryId] = useState(channel.category_id ?? '')
@@ -1671,7 +1679,7 @@ function ChannelRow({
       }}
       onDragEnd={onDragEnd}
     >
-      <span className="settings-channel-row__grip" title="Sürükleyerek sırala" aria-hidden="true">
+      <span className="settings-channel-row__grip" title={t('serverCfg.dragSortTitle')} aria-hidden="true">
         <i className="fa-solid fa-grip-vertical" />
       </span>
       <span className="settings-channel-row__kind">
@@ -1687,7 +1695,7 @@ function ChannelRow({
         onKeyDown={(e) => {
           if (e.key === 'Enter') submit()
         }}
-        aria-label="Kanal adı"
+        aria-label={t('serverCfg.channelNameAria')}
         maxLength={40}
       />
       <input
@@ -1697,18 +1705,18 @@ function ChannelRow({
         onKeyDown={(e) => {
           if (e.key === 'Enter') submit()
         }}
-        placeholder="Kanal konusu..."
-        aria-label="Kanal konusu"
+        placeholder={t('serverCfg.topicPlaceholder')}
+        aria-label={t('serverCfg.channelTopicAria')}
         maxLength={120}
       />
       {categories.length > 0 && (
         <select
           className="settings-select settings-select--compact"
           value={categoryId}
-          aria-label="Kanal kategorisi"
+          aria-label={t('serverCfg.channelCategoryAria')}
           onChange={(e) => setCategoryId(e.target.value)}
         >
-          <option value="">Kategorisiz</option>
+          <option value="">{t('serverCfg.uncategorized')}</option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.id}>
               {cat.name}
@@ -1719,8 +1727,8 @@ function ChannelRow({
       <button
         className="icon-button"
         type="button"
-        title="Yukarı taşı"
-        aria-label="Yukarı taşı"
+        title={t('serverCfg.moveUp')}
+        aria-label={t('serverCfg.moveUp')}
         disabled={busy || isFirst}
         onClick={() => onMove(-1)}
       >
@@ -1729,8 +1737,8 @@ function ChannelRow({
       <button
         className="icon-button"
         type="button"
-        title="Aşağı taşı"
-        aria-label="Aşağı taşı"
+        title={t('serverCfg.moveDown')}
+        aria-label={t('serverCfg.moveDown')}
         disabled={busy || isLast}
         onClick={() => onMove(1)}
       >
@@ -1739,8 +1747,8 @@ function ChannelRow({
       <button
         className="icon-button"
         type="button"
-        title="Kanalı kaydet"
-        aria-label="Kanalı kaydet"
+        title={t('serverCfg.saveChannelAria')}
+        aria-label={t('serverCfg.saveChannelAria')}
         disabled={busy || name.trim().length < 2}
         onClick={submit}
       >
@@ -1749,8 +1757,8 @@ function ChannelRow({
       <button
         className="icon-button icon-button--danger"
         type="button"
-        title="Sil"
-        aria-label="Kanalı sil"
+        title={t('serverCfg.deleteShort')}
+        aria-label={t('serverCfg.deleteChannelAria')}
         disabled={busy}
         onClick={onDelete}
       >

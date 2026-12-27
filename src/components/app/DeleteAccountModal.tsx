@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { removeSavedAccount } from '@/lib/account-switcher'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
 import { errorMessage } from '@/lib/error-message'
@@ -13,6 +14,7 @@ interface DeleteAccountModalProps {
 }
 
 export function DeleteAccountModal({ open, onClose }: DeleteAccountModalProps) {
+  const { t } = useI18n()
   const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
   const [confirmText, setConfirmText] = useState('')
@@ -44,7 +46,7 @@ export function DeleteAccountModal({ open, onClose }: DeleteAccountModalProps) {
       onClose()
       navigate(AUTH_ROUTES.login, { replace: true })
     } catch (cause) {
-      setError(errorMessage(cause, 'Hesap silinemedi. Lütfen tekrar dene.'))
+      setError(errorMessage(cause, t('deleteAccount.failed')))
     } finally {
       setBusy(false)
     }
@@ -59,33 +61,36 @@ export function DeleteAccountModal({ open, onClose }: DeleteAccountModalProps) {
     >
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// TEHLİKELİ BÖLGE</span>
-          <h2 id="delete-account-title">Hesabı kalıcı olarak sil</h2>
+          <span className="auth-eyebrow">{t('deleteServer.eyebrow')}</span>
+          <h2 id="delete-account-title">{t('deleteAccount.title')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
 
       <div className="modal-body delete-account-modal__body">
         <p className="modal-lead">
-          Bu işlem <strong>geri alınamaz</strong>. Onayladığında aşağıdakiler kalıcı olarak silinir:
+          {t('deleteAccount.leadBefore')} <strong>{t('deleteAccount.leadStrong')}</strong>
+          {t('deleteAccount.leadAfter')}
         </p>
 
         <ul className="delete-account-list">
           <li>
             <i className="fa-solid fa-user-slash" aria-hidden="true" />
             <span>
-              Profilin (<strong>@{expected || 'hesap'}</strong>), avatarın ve kapak görselin
+              {t('deleteAccount.itemProfileBefore')}
+              <strong>@{expected || t('deleteAccount.fallbackUser')}</strong>
+              {t('deleteAccount.itemProfileAfter')}
             </span>
           </li>
           <li>
             <i className="fa-solid fa-comments" aria-hidden="true" />
-            <span>Sunucu ve DM mesajların, arkadaş listen ve bildirimlerin</span>
+            <span>{t('deleteAccount.itemMessages')}</span>
           </li>
           <li>
             <i className="fa-solid fa-server" aria-hidden="true" />
-            <span>Sahibi olduğun sunucular ve üyeliklerin</span>
+            <span>{t('deleteAccount.itemOwned')}</span>
           </li>
         </ul>
 
@@ -98,7 +103,7 @@ export function DeleteAccountModal({ open, onClose }: DeleteAccountModalProps) {
 
         <label className="field">
           <span className="field__label">
-            Onaylamak için kullanıcı adını yaz: <code>{expected}</code>
+            {t('deleteAccount.confirmHint')} <code>{expected}</code>
           </span>
           <span className="field__control">
             <i className="fa-solid fa-at" aria-hidden="true" />
@@ -114,7 +119,7 @@ export function DeleteAccountModal({ open, onClose }: DeleteAccountModalProps) {
 
         <div className="modal-actions">
           <button className="btn btn--ghost" type="button" onClick={onClose} disabled={busy}>
-            <i className="fa-solid fa-xmark" aria-hidden="true" /> Vazgeç
+            <i className="fa-solid fa-xmark" aria-hidden="true" /> {t('common.cancel')}
           </button>
           <button
             className="btn btn--danger"
@@ -124,11 +129,11 @@ export function DeleteAccountModal({ open, onClose }: DeleteAccountModalProps) {
           >
             {busy ? (
               <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Siliniyor
+                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> {t('common.deleting')}
               </>
             ) : (
               <>
-                <i className="fa-solid fa-trash-can" aria-hidden="true" /> Hesabımı kalıcı sil
+                <i className="fa-solid fa-trash-can" aria-hidden="true" /> {t('deleteAccount.submit')}
               </>
             )}
           </button>

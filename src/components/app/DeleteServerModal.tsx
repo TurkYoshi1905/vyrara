@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { deleteServer } from '@/lib/server-settings'
 import type { Server } from '@/types/workspace'
@@ -12,6 +13,7 @@ interface DeleteServerModalProps {
 }
 
 export function DeleteServerModal({ open, onClose, server, onDeleted }: DeleteServerModalProps) {
+  const { t } = useI18n()
   const [confirmation, setConfirmation] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +33,7 @@ export function DeleteServerModal({ open, onClose, server, onDeleted }: DeleteSe
       onDeleted(server.id)
       onClose()
     } catch (cause) {
-      setError(errorMessage(cause, 'Sunucu silinemedi.'))
+      setError(errorMessage(cause, t('deleteServer.failed')))
       setBusy(false)
     }
   }
@@ -40,18 +42,17 @@ export function DeleteServerModal({ open, onClose, server, onDeleted }: DeleteSe
     <Overlay open={open} onClose={onClose} labelledBy="delete-server-title" className="small-modal">
       <header className="modal-head">
         <div>
-          <span className="auth-eyebrow">// TEHLİKELİ BÖLGE</span>
-          <h2 id="delete-server-title">Sunucuyu sil.</h2>
+          <span className="auth-eyebrow">{t('deleteServer.eyebrow')}</span>
+          <h2 id="delete-server-title">{t('deleteServer.title')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
 
       <div className="modal-body">
         <p className="modal-lead">
-          <strong>{server?.name ?? 'Bu sunucu'}</strong> kalıcı olarak silinecek. Kanallar,
-          mesajlar, üyelikler ve davetler de gidecek. Bu işlem geri alınamaz.
+          {t('deleteServer.lead').replace('{name}', server?.name ?? t('common.thisServer'))}
         </p>
         {error && (
           <div className="auth-error" role="alert">
@@ -61,21 +62,21 @@ export function DeleteServerModal({ open, onClose, server, onDeleted }: DeleteSe
         )}
         <label className="field">
           <span className="field__label">
-            Onay için sunucu adını yaz: <code>{server?.name}</code>
+            {t('deleteServer.confirmHint')} <code>{server?.name}</code>
           </span>
           <span className="field__control">
             <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
             <input
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
-              placeholder={server?.name ?? 'Sunucu adı'}
+              placeholder={server?.name ?? t('deleteServer.serverName')}
               autoFocus
             />
           </span>
         </label>
         <div className="modal-actions">
           <button className="btn btn--ghost" type="button" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </button>
           <button
             className="btn btn--danger"
@@ -88,7 +89,7 @@ export function DeleteServerModal({ open, onClose, server, onDeleted }: DeleteSe
             ) : (
               <i className="fa-solid fa-trash" aria-hidden="true" />
             )}
-            Sunucuyu kalıcı sil
+            {t('deleteServer.deleteForever')}
           </button>
         </div>
       </div>

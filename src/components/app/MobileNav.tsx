@@ -19,7 +19,7 @@ export function MobileNav({
 }: MobileNavProps) {
   const { t } = useI18n()
   return (
-    <nav className="mobile-nav" aria-label="Mobil gezinme">
+    <nav className="mobile-nav" aria-label={t('shell.mobileNavigation')}>
       <button type="button" onClick={onOpenServers}>
         <i className="fa-solid fa-layer-group" aria-hidden="true" />
         <span>{t('shell.mobileServers')}</span>

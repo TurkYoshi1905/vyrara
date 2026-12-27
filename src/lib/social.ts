@@ -1,4 +1,5 @@
 import { loadEffectivePresence } from '@/lib/presence'
+import { translateCurrent } from '@/lib/preferences'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type { MemberStatus } from '@/types/workspace'
 
@@ -182,7 +183,7 @@ export async function loadRequests(userId: string): Promise<RequestView[]> {
     return {
       id: row.id,
       user_id: row.requester_id,
-      display_name: requester?.display_name ?? 'Üye',
+      display_name: requester?.display_name ?? translateCurrent('common.member'),
       username: requester?.username ?? 'uye',
       avatar_url: requester?.avatar_url ?? null,
       memberStatus: requester?.status ?? 'online',
@@ -221,7 +222,7 @@ export async function loadOutgoingRequests(userId: string): Promise<RequestView[
     return {
       id: row.id,
       user_id: row.addressee_id,
-      display_name: addressee?.display_name ?? 'Üye',
+      display_name: addressee?.display_name ?? translateCurrent('common.member'),
       username: addressee?.username ?? 'uye',
       avatar_url: addressee?.avatar_url ?? null,
       memberStatus: addressee?.status ?? 'online',

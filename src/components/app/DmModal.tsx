@@ -121,7 +121,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
           )}
           <h2 id="dm-title">{friend ? `@${friend.username}` : t('dm.title')}</h2>
         </div>
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Kapat">
+        <button className="modal-close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </header>
@@ -145,7 +145,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
             return (
               <article key={message.id} className={`dm-message ${own ? 'is-own' : ''}`}>
                 <header className="dm-message__meta">
-                  <strong>{own ? t('dm.you') : (friend?.display_name ?? 'Arkadaş')}</strong>
+                  <strong>{own ? t('dm.you') : (friend?.display_name ?? t('common.member'))}</strong>
                   <time dateTime={message.created_at}>
                     {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
                   </time>

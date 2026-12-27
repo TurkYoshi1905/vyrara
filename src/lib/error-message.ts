@@ -1,30 +1,46 @@
-const EXACT_MESSAGES: Record<string, string> = {
-  'Invalid login credentials': 'E-posta veya şifre yanlış.',
-  'Email not confirmed': 'Önce e-postanı doğrulaman gerekiyor.',
-  'User already registered': 'Bu e-posta zaten kayıtlı. Giriş yapabilirsin.',
-  'Password should be at least 6 characters': 'Şifre en az 8 karakter olmalı.',
-  'Unable to validate email address: invalid format': 'E-posta biçimi geçersiz.',
-  'Error sending recovery email':
-    'Şifre sıfırlama e-postası gönderilemedi. SMTP ayarlarını kontrol edip birazdan tekrar dene.',
-  'Error sending confirmation email':
-    'Doğrulama e-postası gönderilemedi. Birazdan tekrar dene.',
-  'Email rate limit exceeded': 'Çok fazla e-posta isteği gönderildi. Birkaç dakika sonra tekrar dene.',
+import { dictionaries } from '@/i18n'
+import type { TranslationKey } from '@/i18n'
+import { translateCurrent } from '@/lib/preferences'
+
+/** Supabase/Auth'un İngilizce mesajları -> sözlük anahtarı. */
+const EXACT_MESSAGES: Record<string, TranslationKey> = {
+  'Invalid login credentials': 'errors.invalidCredentials',
+  'Email not confirmed': 'errors.emailNotConfirmed',
+  'User already registered': 'errors.alreadyRegistered',
+  'Password should be at least 6 characters': 'auth.passwordMinError',
+  'Unable to validate email address: invalid format': 'errors.invalidEmailFormat',
+  'Error sending recovery email': 'errors.recoveryEmailFailed',
+  'Error sending confirmation email': 'errors.confirmationEmailFailed',
+  'Email rate limit exceeded': 'errors.emailRateLimit',
 }
 
-export function errorMessage(
-  error: unknown,
-  fallback = 'Bir şeyler ters gitti. Tekrar dene.',
-): string {
+/**
+ * Türkçe sözlüğün değerinden anahtara ters eşleme: lib katmanının fırlattığı
+ * Türkçe hata metinleri, aktif dile bu yolla çevrilir (örn. 'Mesaj boş olamaz.').
+ */
+const TR_VALUE_TO_KEY = new Map<string, TranslationKey>()
+for (const [key, value] of Object.entries(dictionaries.tr)) {
+  if (!TR_VALUE_TO_KEY.has(value)) TR_VALUE_TO_KEY.set(value, key as TranslationKey)
+}
+
+export function errorMessage(error: unknown, fallback?: string): string {
+  const generic = translateCurrent('errors.generic')
   if (error instanceof Error) {
     const raw = error.message.trim()
-    if (EXACT_MESSAGES[raw]) return EXACT_MESSAGES[raw]
+    const exactKey = EXACT_MESSAGES[raw]
+    if (exactKey) return translateCurrent(exactKey)
     if (raw.startsWith('For security purposes, you can only request this after')) {
-      return 'Güvenlik nedeniyle yeni bir istek göndermeden önce biraz beklemen gerekiyor.'
+      return translateCurrent('errors.securityWait')
     }
     if (raw.toLowerCase().includes('rate limit')) {
-      return 'Çok sık istek gönderildi. Kısa bir süre bekleyip tekrar dene.'
+      return translateCurrent('errors.rateLimitTooMany')
     }
-    return raw || fallback
+    if (raw.includes('Sunucu sınırına ulaştınız')) {
+      return translateCurrent('libErrors.serverLimitReached')
+    }
+    const trKey = TR_VALUE_TO_KEY.get(raw)
+    if (trKey) return translateCurrent(trKey)
+    return raw || fallback || generic
   }
-  return fallback
+  return fallback || generic
 }

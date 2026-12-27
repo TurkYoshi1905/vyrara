@@ -26,7 +26,7 @@ type CardState = 'loading' | 'ready' | 'invalid' | 'error'
 
 export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteCardProps) {
   const { user } = useAuth()
-  const { language } = useI18n()
+  const { t, language } = useI18n()
   const navigate = useNavigate()
   const [state, setState] = useState<CardState>('loading')
   const [preview, setPreview] = useState<InvitePreview | null>(null)
@@ -50,7 +50,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
       })
       .catch((cause) => {
         if (!active) return
-        setErrorText(errorMessage(cause, 'Davet yüklenemedi.'))
+        setErrorText(errorMessage(cause, t('inviteCard.loadFailed')))
         setState('error')
       })
     return () => {
@@ -69,7 +69,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
       }
       const redeemed = await redeemInvite(code)
       if (!redeemed) {
-        setErrorText('Bu davet artık geçerli değil.')
+        setErrorText(t('invitePage.invalidNow'))
         return
       }
       await joinServer(preview.server_id, user.id, redeemed.temporary_until)
@@ -81,7 +81,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
       if (refreshed) setPreview(refreshed)
       onJoined?.(preview.server_id)
     } catch (cause) {
-      setErrorText(errorMessage(cause, 'Sunucuya katılınamadı.'))
+      setErrorText(errorMessage(cause, t('invitePage.joinFailed')))
     } finally {
       setJoining(false)
     }
@@ -95,7 +95,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
 
   if (state === 'loading') {
     return (
-      <div className="server-invite-card is-loading" aria-label="Davet yükleniyor">
+      <div className="server-invite-card is-loading" aria-label={t('inviteCard.loading')}>
         <div className="server-invite-card__banner" />
         <div className="server-invite-card__body">
           <div className="server-invite-card__icon server-invite-card__skeleton" />
@@ -115,7 +115,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
       <div className="server-invite-card is-invalid">
         <div className="server-invite-card__invalid">
           <i className="fa-solid fa-link-slash" aria-hidden="true" />
-          <span>Geçersiz veya süresi dolmuş davet</span>
+          <span>{t('inviteCard.invalid')}</span>
         </div>
       </div>
     )
@@ -155,15 +155,15 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
         <p className="server-invite-card__stats">
           <span>
             <i className="server-invite-card__dot is-online" aria-hidden="true" />
-            {Number(preview.online_count)} Çevrim içi
+            {Number(preview.online_count)} {t('explore.online')}
           </span>
           <span>
             <i className="server-invite-card__dot" aria-hidden="true" />
-            {Number(preview.member_count)} Üye
+            {Number(preview.member_count)} {t('explore.members')}
           </span>
         </p>
         {createdLabel && (
-          <p className="server-invite-card__created">Oluşturulma: {createdLabel}</p>
+          <p className="server-invite-card__created">{t('invitePage.createdOn')}: {createdLabel}</p>
         )}
         {errorText && (
           <p className="server-invite-card__error" role="alert">
@@ -177,7 +177,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
           className="btn btn--primary server-invite-card__action"
           to={`/login?next=${encodeURIComponent(`/invite/${code}`)}`}
         >
-          Sunucuya Katıl
+          {t('invitePage.joinCta')}
         </Link>
       ) : isMember ? (
         <button
@@ -185,7 +185,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
           className="btn btn--primary server-invite-card__action"
           onClick={handleGo}
         >
-          Sunucuya Git
+          {t('invitePage.goToServer')}
         </button>
       ) : (
         <button
@@ -196,10 +196,11 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
         >
           {joining ? (
             <>
-              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Katılınıyor
+              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+              {t('invitePage.joining')}
             </>
           ) : (
-            'Sunucuya Katıl'
+            t('invitePage.joinCta')
           )}
         </button>
       )}

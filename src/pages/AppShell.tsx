@@ -20,6 +20,7 @@ import { SettingsModal } from '@/components/settings/SettingsModal'
 import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
+import { useI18n } from '@/hooks/useI18n'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { errorMessage } from '@/lib/error-message'
 import { collectUserPermissions, hasServerPermission, reorderChannels } from '@/lib/server-settings'
@@ -44,6 +45,7 @@ function channelKey(userId: string, serverId: string) {
 
 export function AppShell() {
   const { user, profile, configured, refreshProfile } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [workspace, setWorkspace] = useState<Workspace>({
@@ -407,7 +409,7 @@ export function AppShell() {
     setProfileMember(null)
     if (next.servers.length === 0) {
       navigate('/dm', { replace: true })
-      setToast('Sunucudan ayrıldın.')
+      setToast(t('shell.leftServer'))
       return
     }
     const serverIdNext = next.servers.find((server) => server.id !== serverId)?.id ?? null
@@ -417,7 +419,7 @@ export function AppShell() {
       channels.find((channel) => channel.kind === 'text')?.id ?? channels[0]?.id ?? null,
     )
     if (user && serverIdNext) localStorage.setItem(serverKey(user.id), serverIdNext)
-    setToast('Sunucudan ayrıldın.')
+    setToast(t('shell.leftServer'))
   }
 
   async function handleServerDeleted(serverId: string) {
@@ -501,7 +503,7 @@ export function AppShell() {
       await reorderChannels(updates)
       invalidateWorkspace(user?.id)
     } catch (cause) {
-      setToast(errorMessage(cause, 'Kanal sırası kaydedilemedi.'))
+      setToast(errorMessage(cause, t('shell.channelOrderFailed')))
       await reloadWorkspace()
     }
   }
@@ -516,7 +518,7 @@ export function AppShell() {
       (channel) => channel.server_id === serverId && channel.kind === 'text',
     )
     setActiveChannelId(first?.id ?? null)
-    setToast('Sunucuya katıldın!')
+    setToast(t('shell.joinedServer'))
   }
 
   function handleNavigateServerChannel(serverId: string, channelId: string) {
@@ -616,21 +618,25 @@ export function AppShell() {
         className={`app-drawer${drawer === 'members' ? ' app-drawer--members' : ''}`}
       >
         <h2 id="drawer-title" className="visually-hidden">
-          {drawer === 'servers' ? 'Sunucular' : drawer === 'members' ? 'Üyeler' : 'Kanallar'}
+          {drawer === 'servers'
+            ? t('dm.servers')
+            : drawer === 'members'
+              ? t('shell.members')
+              : t('chat.channelsTitle')}
         </h2>
         {drawer === 'members' ? (
           <div className="mobile-members-sheet">
             <header className="mobile-members-sheet__head">
               <div>
-                <span className="auth-eyebrow">// SUNUCU ÜYELERİ</span>
+                <span className="auth-eyebrow">{t('shell.membersEyebrow')}</span>
                 <h3>
-                  {activeServer?.name ?? 'Üyeler'} ({activeMembers.length})
+                  {activeServer?.name ?? t('shell.members')} ({activeMembers.length})
                 </h3>
               </div>
               <button
                 type="button"
                 className="modal-close"
-                aria-label="Üyeleri kapat"
+                aria-label={t('shell.closeMembers')}
                 onClick={() => setDrawer(null)}
               >
                 <i className="fa-solid fa-xmark" aria-hidden="true" />

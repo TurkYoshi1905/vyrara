@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImageCropModal } from '@/components/ui/ImageCropModal'
+import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import { uploadCroppedBlob, validateImage } from '@/lib/storage'
 
@@ -17,6 +18,7 @@ interface AvatarUploadProps {
 }
 
 export function AvatarUpload({ userId, value, prefix, label, onUploaded }: AvatarUploadProps) {
+  const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement>(null)
   const previewUrlRef = useRef<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -45,7 +47,7 @@ export function AvatarUpload({ userId, value, prefix, label, onUploaded }: Avata
       validateImage(file)
       setCropFile(file)
     } catch (cause) {
-      setError(errorMessage(cause, 'Dosya seçilemedi.'))
+      setError(errorMessage(cause, t('upload.fileFailed')))
     } finally {
       if (inputRef.current) inputRef.current.value = ''
     }
@@ -66,7 +68,7 @@ export function AvatarUpload({ userId, value, prefix, label, onUploaded }: Avata
       setCropFile(null)
       releasePreview()
     } catch (cause) {
-      setError(errorMessage(cause, 'Dosya yüklenemedi.'))
+      setError(errorMessage(cause, t('common.uploadFailed')))
       releasePreview()
     } finally {
       setBusy(false)
@@ -80,7 +82,7 @@ export function AvatarUpload({ userId, value, prefix, label, onUploaded }: Avata
       <div className="upload-drop" data-prefix={prefix}>
         <div className="upload-drop__preview">
           {previewSrc ? (
-            <img src={previewSrc} alt={`${label} önizleme`} />
+            <img src={previewSrc} alt={t('upload.previewAlt').replace('{label}', label)} />
           ) : (
             <i className="fa-regular fa-image" aria-hidden="true" />
           )}
@@ -88,15 +90,13 @@ export function AvatarUpload({ userId, value, prefix, label, onUploaded }: Avata
         <div className="upload-drop__body">
           <strong>{label}</strong>
           <small>
-            {prefix === 'banner'
-              ? '17:6 oranında kırpılır · WebP · en fazla 5 MB'
-              : '1:1 kırpılır · WebP · en fazla 5 MB'}
+            {prefix === 'banner' ? t('upload.cropWide') : t('upload.cropSquare')}
           </small>
           <input
             ref={inputRef}
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
-            aria-label={`${label} dosyası seç`}
+            aria-label={t('upload.chooseAria').replace('{label}', label)}
             onChange={(event) => handleSelectFile(event.target.files?.[0])}
             hidden
           />
@@ -108,11 +108,12 @@ export function AvatarUpload({ userId, value, prefix, label, onUploaded }: Avata
           >
             {busy ? (
               <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> Yükleniyor
+                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                {t('upload.uploading')}
               </>
             ) : (
               <>
-                <i className="fa-solid fa-upload" aria-hidden="true" /> Bilgisayardan seç
+                <i className="fa-solid fa-upload" aria-hidden="true" /> {t('upload.chooseFile')}
               </>
             )}
           </button>
