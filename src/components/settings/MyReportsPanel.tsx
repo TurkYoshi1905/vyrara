@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
+import { localeForLanguage } from '@/lib/format'
 import {
   loadMyReports,
   reportCategoryLabelKey,
@@ -82,7 +83,7 @@ export function MyReportsPanel() {
                   </span>
                   <time>
                     {new Date(report.created_at).toLocaleString(
-                      language === 'en' ? 'en-GB' : 'tr-TR',
+                      localeForLanguage(language),
                     )}
                   </time>
                 </div>

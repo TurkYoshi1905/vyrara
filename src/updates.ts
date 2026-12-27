@@ -6,14 +6,29 @@ export interface UpdateNote {
   notes: string[]
   titleEn?: string
   notesEn?: string[]
+  titleAz?: string
+  notesAz?: string[]
+  titleDe?: string
+  notesDe?: string[]
+  titleRu?: string
+  notesRu?: string[]
 }
 
-/** Aktif dilde sürüm notu metni döndürür; İngilizce karşılık yoksa Türkçeye düşer. */
+/** Aktif dilde sürüm notu metni döndürür; karşılığı yoksa İngilizceye, o da yoksa Türkçeye düşer. */
 export function localizedUpdateNote(
   entry: UpdateNote,
   language: string,
 ): { title: string; notes: string[] } {
-  if (language === 'en' && entry.titleEn && entry.notesEn) {
+  if (language === 'az' && entry.titleAz && entry.notesAz) {
+    return { title: entry.titleAz, notes: entry.notesAz }
+  }
+  if (language === 'de' && entry.titleDe && entry.notesDe) {
+    return { title: entry.titleDe, notes: entry.notesDe }
+  }
+  if (language === 'ru' && entry.titleRu && entry.notesRu) {
+    return { title: entry.titleRu, notes: entry.notesRu }
+  }
+  if (language !== 'tr' && entry.titleEn && entry.notesEn) {
     return { title: entry.titleEn, notes: entry.notesEn }
   }
   return { title: entry.title, notes: entry.notes }
@@ -48,6 +63,42 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Channel and server reorder dragging was renewed: reorder channels and move them between categories with a smooth sliding animation.',
       'The landing page was renewed: the latest features such as discovery, the invite studio and per-device audio are presented with the new design.',
       'Three new languages: Azerbaijani, German and Russian. Full support in five languages now.',
+    ],
+    titleAz: 'Moderasiya sistemi, mesaj bildirmə, 20 qayda və 3 yeni dil',
+    notesAz: [
+      'Mesaj bildirmə gəldi: söhbət və ya DM mesajının üzərinə gəl, bayraq ikonu ilə mesajı kateqoriya, alt səbəb və sərbəst izahla moderatorlara bildir. Bildirişin gizli qalır, bildirilen üzvə göstərilmir.',
+      'Moderator paneli (yalnızca səlahiyyətli rollara görünür): bildiriş növbəsi, üzv axtarışı və siyahısı, müddətli və ya daimi ban, cəza tarixçəsi və mod komandası tək paneldə; mobil, planşet və PC ilə tam uyğun.',
+      'Şəffaf ban sistemi: banlanan üzv dərhal hesabdan çıxarılır; növbəti girişdə pozduğu kateqoriya və ban səbəbi məhdudiyyət ekranında göstərilir. Müddətli banlar özü başa çatır.',
+      'Mesaj bildirişlərim: Ayarlar altında bildirdiyin mesajların təsdiq və ya rədd vəziyyətini və moderator qeydini real vaxtda izləyə bilərsən.',
+      'Platforma Qaydaları 20 bəndə genişləndirildi və qayda versiyası 0.2.0 oldu. Davam etmədən əvvəl yeni qaydaları oxuyub qəbul etməyin lazımdır.',
+      'Səs və cihazlar düzəldildi: mikrofon və çıxış artıq daşmadan sığan ayrı kartlardadır. Alt istifadəçi paneli böyüdüldü; mikrofon və qulaqlıq idarəetmələri açılan oxlarıyla daha rahatdır.',
+      'Kanal və server sıralama sürükləməsi yeniləndi: kanalları rəvan sürüşmə animasiyası ilə sırala, kateqoriyalar arasında daşı.',
+      'Qarşılama səhifəsi yeniləndi: kəşf, dəvət studiyası və cihaz əsaslı səs kimi son xüsusiyyətlər yeni dizaynı ilə təqdim olunur.',
+      'Üç yeni dil: Azərbaycan, Alman və Rus. Artıq beş dildə tam dəstək.',
+    ],
+    titleDe: 'Moderationssystem, Nachrichten melden, 20 Regeln und 3 neue Sprachen',
+    notesDe: [
+      'Nachrichten melden ist da: Fahre über eine Chat- oder DM-Nachricht und melde sie mit dem Flaggen-Symbol an die Moderatoren – mit Kategorie, Untergrund und freier Erklärung. Deine Meldung bleibt privat und wird dem gemeldeten Mitglied nie gezeigt.',
+      'Moderatorbereich (nur für berechtigte Rollen sichtbar): Meldewarteschlange, Mitgliedersuche und -liste, zeitliche oder permanente Sperren, Ahndungshistorie und Moderationsteam in einem Panel; voll kompatibel mit Handy, Tablet und PC.',
+      'Transparentes Sperrsystem: Ein gesperrtes Mitglied wird sofort abgemeldet; bei der nächsten Anmeldung werden die verletzte Kategorie und der Sperrgrund auf dem Sperrbildschirm gezeigt. Zeitliche Sperren enden automatisch.',
+      'Meine Meldungen: Unter Einstellungen verfolgst du in Echtzeit, ob von dir gemeldete Nachrichten angenommen oder abgelehnt wurden, plus Moderatornotizen.',
+      'Die Plattformregeln wurden auf 20 Punkte erweitert, die Regelversion ist jetzt 0.2.0. Bitte lies und akzeptiere die neuen Regeln, bevor du weitermachst.',
+      'Audio und Geräte behoben: Mikrofon und Ausgabe sind jetzt separate Karten in Panels, die ohne Überlauf passen. Das untere Nutzerpanel wurde vergrößert; Mikrofon- und Kopfhörersteuerung sind mit ihren Dropdown-Pfeilen praktischer.',
+      'Ziehen zum Neuordnen von Kanälen und Servern erneuert: Kanäle mit weicher Gleitanimation neu sortieren und zwischen Kategorien verschieben.',
+      'Die Startseite wurde erneuert: die neuesten Funktionen wie Entdecken, Einladungsstudio und gerätebezogenes Audio werden im neuen Design vorgestellt.',
+      'Drei neue Sprachen: Aserbaidschanisch, Deutsch und Russisch. Jetzt volle Unterstützung in fünf Sprachen.',
+    ],
+    titleRu: 'Система модерации, жалобы на сообщения, 20 правил и 3 новых языка',
+    notesRu: [
+      'Жалобы на сообщения уже здесь: наведите курсор на сообщение в чате или ЛС и с помощью значка флага отправьте его модераторам с категорией, подпунктом и свободным описанием. Ваша жалоба останется конфиденциальной и никогда не показывается нарушителю.',
+      'Панель модератора (видна только уполномоченным ролям): очередь жалоб, поиск и список участников, временные и постоянные баны, история наказаний и команда модерации в одной панели; полностью совместима с мобильными, планшетами и ПК.',
+      'Прозрачная система банов: забаненный участник мгновенно выходит из аккаунта; при следующем входе на экране ограничения видны нарушенная категория и причина бана. Временные баны истекают автоматически.',
+      'Мои жалобы на сообщения: в настройках можно в реальном времени следить за статусом одобрения или отклонения поданных жалоб и заметками модератора.',
+      'Правила платформы расширены до 20 пунктов, версия правил теперь 0.2.0. Перед продолжением нужно прочитать и принять новые правила.',
+      'Исправлены аудио и устройства: микрофон и выход теперь отдельными карточками в панелях, которые помещаются без переполнения. Нижняя панель пользователя увеличена; управление микрофоном и наушниками удобнее с выпадающими стрелками.',
+      'Обновлено перетаскивание каналов и серверов: переупорядочивайте каналы и перемещайте их между категориями с плавной анимацией скольжения.',
+      'Обновлена стартовая страница: новейшие функции — discovery, студия приглашений и звук по устройствам — представлены в новом дизайне.',
+      'Три новых языка: азербайджанский, немецкий и русский. Теперь полная поддержка пяти языков.',
     ],
   },
   {

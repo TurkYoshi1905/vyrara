@@ -893,6 +893,26 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                     </span>
                     {t('settings.azerbaijani')}
                   </button>
+                  <button
+                    className={language === 'de' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => setLanguage('de')}
+                  >
+                    <span className="settings-flag" aria-hidden="true">
+                      <Twemoji emoji="🇩🇪" size={18} />
+                    </span>
+                    {t('settings.german')}
+                  </button>
+                  <button
+                    className={language === 'ru' ? 'is-active' : ''}
+                    type="button"
+                    onClick={() => setLanguage('ru')}
+                  >
+                    <span className="settings-flag" aria-hidden="true">
+                      <Twemoji emoji="🇷🇺" size={18} />
+                    </span>
+                    {t('settings.russian')}
+                  </button>
                 </div>
               </div>
             </section>

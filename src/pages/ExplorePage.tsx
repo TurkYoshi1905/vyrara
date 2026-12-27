@@ -6,6 +6,7 @@ import { ServerLimitModal } from '@/components/app/ServerLimitModal'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
+import { localeForLanguage } from '@/lib/format'
 import { getDiscoverServers, joinServer } from '@/lib/social'
 import type { DiscoverServer } from '@/lib/social'
 import { SERVER_MEMBER_LIMIT, getMyServerCount, invalidateWorkspace } from '@/lib/workspace'
@@ -44,7 +45,7 @@ export function ExplorePage() {
   }, [user?.id])
 
   const filtered = useMemo(() => {
-    const locale = language === 'en' ? 'en' : 'tr'
+    const locale = localeForLanguage(language)
     const needle = query.trim().toLocaleLowerCase(locale)
     if (!needle) return servers
     return servers.filter(

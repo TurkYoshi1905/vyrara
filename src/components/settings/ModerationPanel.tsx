@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
+import { localeForLanguage } from '@/lib/format'
 import {
   REPORT_CATEGORIES,
   banMember,
@@ -47,7 +48,7 @@ export function ModerationPanel() {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const isOwner = profile?.platform_role === 'owner'
 
-  const locale = language === 'en' ? 'en-GB' : 'tr-TR'
+  const locale = localeForLanguage(language)
   const fmtDate = (value: string) => new Date(value).toLocaleString(locale)
 
   function roleLabel(role: PlatformRole | string): string {

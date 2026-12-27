@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useI18n } from '@/hooks/useI18n'
-import { UPDATE_NOTES } from '@/updates'
+import { UPDATE_NOTES, localizedUpdateNote } from '@/updates'
 import { VERSION_LABEL } from '@/version'
 import '@/styles/changelog.css'
 
@@ -169,9 +169,9 @@ export function ChangelogPage() {
                     <time className="changelog-card__date">{entry.date}</time>
                   </div>
                   <div className="changelog-card__body">
-                    <h2>{language === 'en' && entry.titleEn ? entry.titleEn : entry.title}</h2>
+                    <h2>{localizedUpdateNote(entry, language).title}</h2>
                     <ul>
-                      {(language === 'en' && entry.notesEn ? entry.notesEn : entry.notes).map((line) => (
+                      {localizedUpdateNote(entry, language).notes.map((line) => (
                         <li key={line}>{line}</li>
                       ))}
                     </ul>

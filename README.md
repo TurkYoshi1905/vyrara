@@ -8,7 +8,7 @@
 
 # Vyrara — _Where the energy gathers._
 
-**v0.2.1 · 27.12.2026 · Vyrara Labs — Sunucu Keşfi (/explore), kaydedilebilir sunucu sıralaması ve cihaz bazlı ses ayarları**
+**v0.2.2 · 28.12.2026 · Vyrara Labs — Moderasyon sistemi, mesaj bildirme, 20 Platform Kuralı ve beş dilde tam destek**
 
 ## Nedir?
 
@@ -65,6 +65,7 @@ Vyrara, sohbet odaklı topluluk deneyimini sıfırdan kuran gerçek zamanlı bir
 - v0.1.9: Oturum bazlı canlı durum (presence) sistemi — bayat çevrimiçi/Rahatsız Etme görünümleri giderildi; rol renkleri sohbet yazar adlarında da görünür
 - v0.2.0: Sunucu davet modalı (arkadaşa DM ile davet, varış kanalı, kopyalanabilir bağlantı) ve bağlantı ayarları (süre, kullanım limiti, geçici üyelik)
 - v0.2.1: Sunucu Keşfet sayfası (`/explore`) + Sunucu Ayarları → Keşfet sekmesi, dikey sunucu rayı (altta sabit Keşfet/Oluştur), sürükle-bırak sunucu sıralama (Supabase senkronlu), 100 sunucu limiti, cihaz bazlı Ses ve Cihazlar ayarları (popover + ayar sekmesi)
+- v0.2.2: Platform moderasyonu (mesaj bildirme + kategori/alt sebep, yalnızca yetkililere görünen Moderatör Yönetim Paneli, ceza geçmişi, mod ekibi), şeffaf ban sistemi (anında oturum düşürme + `/banned` açıklama ekranı, süreli/kalıcı ban ve sebep kaydı), Ayarlar → Mesaj Bildirilerim (gerçek zamanlı durum takibi), 20 Platform Kuralı, ayrı mikrofon/kulaklık ses kartları ve taşmasız cihaz paneli, büyütülmüş kullanıcı paneli (açılır oklar), akıcı pointer sürükleme animasyonu, yenilenmiş Landing Page ve Azerbaycan/Almanca/Rusça ile beş dilde eksiksiz destek
 
 ## Kurulum
 

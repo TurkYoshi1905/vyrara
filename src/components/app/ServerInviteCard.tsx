@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
-import { formatCreatedMonth } from '@/lib/format'
+import { formatCreatedMonth, localeForLanguage } from '@/lib/format'
 import {
   getInvitePreview,
   invalidateInvitePreview,
@@ -124,7 +124,7 @@ export function ServerInviteCard({ code, onJoined, onGoToServer }: ServerInviteC
   const isMember = Boolean(user && preview.is_member)
   const createdLabel = formatCreatedMonth(
     preview.created_at,
-    language === 'en' ? 'en-US' : 'tr-TR',
+    localeForLanguage(language),
   )
 
   return (

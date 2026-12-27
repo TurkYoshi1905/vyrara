@@ -714,6 +714,8 @@
 }
 
 .channel-item span:not(.channel-item__live) {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -3,6 +3,7 @@ import { Overlay } from '@/components/ui/Overlay'
 import { Avatar } from '@/components/ui/Avatar'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
+import { localeForLanguage } from '@/lib/format'
 import {
   REPORT_CATEGORIES,
   submitReport,
@@ -85,7 +86,7 @@ export function ReportMessageModal({
   }
 
   const timeLabel = new Date(target.createdAt).toLocaleString(
-    language === 'en' ? 'en-GB' : 'tr-TR',
+    localeForLanguage(language),
   )
 
   return (

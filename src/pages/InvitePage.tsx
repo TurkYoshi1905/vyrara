@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
-import { formatCreatedMonth } from '@/lib/format'
+import { formatCreatedMonth, localeForLanguage } from '@/lib/format'
 import {
   getInvitePreview,
   invalidateInvitePreview,
@@ -83,7 +83,7 @@ export function InvitePage() {
   }
 
   const createdLabel = preview
-    ? formatCreatedMonth(preview.created_at, language === 'en' ? 'en-US' : 'tr-TR')
+    ? formatCreatedMonth(preview.created_at, localeForLanguage(language))
     : ''
 
   return (

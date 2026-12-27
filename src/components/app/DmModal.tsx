@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
+import { localeForLanguage } from '@/lib/format'
 import { ensureDmChannel, loadDmMessages, sendDmMessage, subscribeDmMessages } from '@/lib/social'
 import type { DmMessage, FriendView } from '@/lib/social'
 
@@ -147,7 +148,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
                 <header className="dm-message__meta">
                   <strong>{own ? t('dm.you') : (friend?.display_name ?? t('common.member'))}</strong>
                   <time dateTime={message.created_at}>
-                    {formatTime(message.created_at, language === 'en' ? 'en-GB' : 'tr-TR')}
+                    {formatTime(message.created_at, localeForLanguage(language))}
                   </time>
                 </header>
                 <p>{message.content}</p>

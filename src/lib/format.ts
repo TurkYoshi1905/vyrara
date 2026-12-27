@@ -1,3 +1,19 @@
+/** Uygulama dilinden Intl locale'ine tek kaynak eşleme. */
+export function localeForLanguage(language: string): string {
+  switch (language) {
+    case 'en':
+      return 'en-GB'
+    case 'az':
+      return 'az-AZ'
+    case 'de':
+      return 'de-DE'
+    case 'ru':
+      return 'ru-RU'
+    default:
+      return 'tr-TR'
+  }
+}
+
 function pad2(value: number): string {
   return String(value).padStart(2, '0')
 }
