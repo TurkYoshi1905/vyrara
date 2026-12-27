@@ -17,6 +17,7 @@ import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { ServerRail } from '@/components/app/ServerRail'
 import { ServerSettingsModal } from '@/components/app/ServerSettingsModal'
 import { SettingsModal } from '@/components/settings/SettingsModal'
+import { UserPanel } from '@/components/app/UserPanel'
 import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
@@ -530,7 +531,7 @@ export function AppShell() {
     }
   }
 
-  const sidebar = (
+  const renderSidebar = (hideUserPanel: boolean) => (
     <ChannelSidebar
       server={activeServer}
       channels={serverChannels}
@@ -552,6 +553,7 @@ export function AppShell() {
       onLeaveServer={() => setLeaveServerOpen(true)}
       onChangeStatus={(status) => void handleStatusChange(status)}
       onReorderChannels={(updates) => void handleReorderChannels(updates)}
+      hideUserPanel={hideUserPanel}
     />
   )
 
@@ -567,7 +569,17 @@ export function AppShell() {
         onReorderServers={(ids) => void handleReorderServers(ids)}
       />
 
-      {sidebar}
+      {renderSidebar(true)}
+
+      <UserPanel
+        onOpenProfile={() => setProfileMember(profile ?? null)}
+        onOpenFriends={() => setFriendsOpen(true)}
+        onOpenSettings={() => {
+          setDrawer(null)
+          setSettingsOpen(true)
+        }}
+        onChangeStatus={(status) => void handleStatusChange(status)}
+      />
 
       <ChatPanel
         channel={activeChannel}
@@ -672,7 +684,7 @@ export function AppShell() {
               }}
               onReorderServers={(ids) => void handleReorderServers(ids)}
             />
-            {sidebar}
+            {renderSidebar(false)}
           </>
         )}
       </Overlay>

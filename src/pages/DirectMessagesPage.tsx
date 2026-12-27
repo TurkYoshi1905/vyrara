@@ -966,15 +966,15 @@ export function DirectMessagesPage() {
             </>
           )}
         </div>
-
-        <UserPanel
-          onOpenProfile={() => setProfileOpen(true)}
-          onOpenFriends={() => setAddOpen((open) => !open)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onChangeStatus={(status) => void handleStatusChange(status)}
-          dmActive
-        />
       </aside>
+
+      <UserPanel
+        onOpenProfile={() => setProfileOpen(true)}
+        onOpenFriends={() => setAddOpen((open) => !open)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onChangeStatus={(status) => void handleStatusChange(status)}
+        dmActive
+      />
 
       <section className="dm-chat">
         <header className="chat-pane__head">

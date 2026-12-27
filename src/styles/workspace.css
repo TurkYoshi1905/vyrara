@@ -144,10 +144,37 @@
 .app-shell {
   display: grid;
   grid-template-columns: var(--rail-w) var(--channels-w) minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100dvh;
   min-height: 100dvh;
   overflow: hidden;
   background: var(--bg-base);
+}
+
+.app-shell > .server-rail {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.app-shell > .channel-sidebar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.app-shell > .user-panel {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  border-right: 1px solid var(--border);
+}
+
+.app-shell > .chat-pane {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+.app-shell > .member-list {
+  grid-column: 4;
+  grid-row: 1 / 3;
 }
 
 /* ---------- Sunucu rayı ---------- */
@@ -3638,6 +3665,7 @@
 .dm-page {
   display: grid;
   grid-template-columns: var(--rail-w) 320px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100dvh;
   min-height: 100dvh;
   overflow: hidden;
@@ -3663,6 +3691,17 @@
   grid-row: 1;
   min-width: 0;
   min-height: 0;
+}
+
+.dm-page > .user-panel {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  border-right: 1px solid var(--border);
+}
+
+.dm-page > .dm-chat {
+  grid-column: 3;
+  grid-row: 1 / 3;
 }
 
 .dm-page > .dm-chat {
@@ -4246,7 +4285,8 @@
 
   .server-rail--vertical,
   .channel-sidebar,
-  .member-list {
+  .member-list,
+  .app-shell > .user-panel {
     display: none;
   }
 
@@ -4441,7 +4481,17 @@
   /* DM: solda ince dikey ray, sağda liste/sohbet; data-view iki yönlü. */
   .dm-page {
     grid-template-columns: 60px minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .dm-page > .user-panel {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    border-right: 0;
+  }
+
+  .dm-page[data-view='chat'] > .user-panel {
+    display: none;
   }
 
   .dm-page > .server-rail {
@@ -4982,29 +5032,43 @@
 /* ---------- v0.2.2: büyütülmüş kullanıcı paneli + ses kartları ---------- */
 
 .user-panel {
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
 }
 
 .user-panel__identity {
-  min-height: 56px;
-  gap: 12px;
+  min-height: 50px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .user-panel__avatar-button {
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
+}
+
+.user-panel__names {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .user-panel__names strong {
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-panel__names small {
   font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-panel__voice {
-  gap: 8px;
+  gap: 4px;
+  flex: 0 0 auto;
 }
 
 .user-panel__voice-pair {
@@ -5015,14 +5079,14 @@
 }
 
 .user-panel__voice-pair .user-panel__voice-btn {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
 }
 
 .user-panel__voice-chevron {
-  width: 22px;
-  height: 40px;
-  min-width: 22px;
+  width: 18px;
+  height: 34px;
+  min-width: 18px;
   padding: 0;
   color: var(--text-muted);
 }

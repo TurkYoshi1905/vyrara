@@ -26,6 +26,8 @@ interface ChannelSidebarProps {
   onReorderChannels?: (
     updates: Array<{ id: string; position: number; category_id: string | null }>,
   ) => void
+  /** Desktop/tablet kabuğunda UserPanel ray+sidebar boyunca taşındığında gizlenir. */
+  hideUserPanel?: boolean
 }
 
 export function ChannelSidebar({
@@ -46,6 +48,7 @@ export function ChannelSidebar({
   onLeaveServer,
   onChangeStatus,
   onReorderChannels,
+  hideUserPanel = false,
 }: ChannelSidebarProps) {
   const canOpenSettings = canOpenServerSettings ?? canManage
   const { t } = useI18n()
@@ -391,12 +394,14 @@ export function ChannelSidebar({
         </section>
       </div>
 
-      <UserPanel
-        onOpenProfile={onOpenProfile}
-        onOpenFriends={onOpenFriends}
-        onOpenSettings={onOpenSettings}
-        onChangeStatus={onChangeStatus}
-      />
+      {!hideUserPanel && (
+        <UserPanel
+          onOpenProfile={onOpenProfile}
+          onOpenFriends={onOpenFriends}
+          onOpenSettings={onOpenSettings}
+          onChangeStatus={onChangeStatus}
+        />
+      )}
     </aside>
   )
 }
