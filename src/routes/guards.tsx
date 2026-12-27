@@ -1,7 +1,10 @@
-import { Navigate, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
+import { isBanActive } from '@/lib/moderation'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useI18n } from '@/hooks/useI18n'
 
 function LoadingGate() {
@@ -20,18 +23,51 @@ function LoadingGate() {
 
 /** Giriş yapmış ve e-postasını doğrulamış kullanıcı gerektirir. */
 export function RequireVerified() {
-  const { session, loading, isVerified } = useAuth()
+  const { session, loading, isVerified, profile, signOut } = useAuth()
+  const navigate = useNavigate()
+  const banned = isBanActive(profile)
+  const userId = session?.user?.id ?? null
+
+  // Canlı ban: oturum açıkken ban gelirse hesabı düşürüp ana sayfaya al.
+  useEffect(() => {
+    if (!userId || !isSupabaseConfigured) return
+    const channel = supabase
+      .channel(`vyrara-ban-guard:${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${userId}`,
+        },
+        (payload) => {
+          const row = payload.new as { banned_at?: string | null; ban_until?: string | null }
+          if (isBanActive(row)) {
+            void signOut().then(() => navigate('/', { replace: true }))
+          }
+        },
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [userId, navigate, signOut])
 
   if (loading) return <LoadingGate />
   if (!session) return <Navigate to={AUTH_ROUTES.login} replace />
   if (!isVerified) return <Navigate to={AUTH_ROUTES.verify} replace />
+  if (banned) return <Navigate to={AUTH_ROUTES.banned} replace />
   return <Outlet />
 }
 
 /** Giriş yapmış kullanıcıyı login/register sayfalarından uzağa tutar. */
 export function GuestOnly() {
-  const { session, loading, isVerified } = useAuth()
+  const { session, loading, isVerified, profile } = useAuth()
   if (loading) return <LoadingGate />
+  if (session && isVerified && isBanActive(profile)) {
+    return <Navigate to={AUTH_ROUTES.banned} replace />
+  }
   if (session && isVerified) return <Navigate to={AUTH_ROUTES.app} replace />
   if (session && !isVerified) return <Navigate to={AUTH_ROUTES.verify} replace />
   return <Outlet />

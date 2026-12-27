@@ -35,12 +35,24 @@ import {
   requestDesktopNotificationPermission,
 } from '@/lib/notifications'
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
+import { isModeratorRole } from '@/lib/moderation'
+import { MyReportsPanel } from '@/components/settings/MyReportsPanel'
+import { ModerationPanel } from '@/components/settings/ModerationPanel'
 import { supabase } from '@/lib/supabase'
 import { UPDATE_NOTES, localizedUpdateNote } from '@/updates'
 import { APP_VERSION, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
 import type { MemberStatus } from '@/types/workspace'
 
-type TabKey = 'account' | 'profile' | 'voice' | 'appearance' | 'language' | 'security' | 'about'
+type TabKey =
+  | 'account'
+  | 'profile'
+  | 'voice'
+  | 'appearance'
+  | 'language'
+  | 'security'
+  | 'about'
+  | 'myReports'
+  | 'moderation'
 
 const TABS: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
   { key: 'account', labelKey: 'settings.account', icon: 'fa-user' },
@@ -62,6 +74,17 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const { profile, user, configured, refreshProfile, signOut } = useAuth()
   const { t, language, setLanguage } = useI18n()
   const [tab, setTab] = useState<TabKey>('account')
+  const isModerator = isModeratorRole(profile?.platform_role)
+  const userTabs: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
+    ...TABS.slice(0, 3),
+    { key: 'myReports', labelKey: 'myReports.tab', icon: 'fa-flag' },
+  ]
+  const appTabs: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
+    ...TABS.slice(3),
+    ...(isModerator
+      ? [{ key: 'moderation' as TabKey, labelKey: 'mod.tab' as TranslationKey, icon: 'fa-shield-halved' }]
+      : []),
+  ]
   const [mobileDetail, setMobileDetail] = useState(false)
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [status, setStatus] = useState<MemberStatus>(profile?.status ?? 'online')
@@ -284,7 +307,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       <div className="settings-layout">
         <nav className="settings-tabs" aria-label={t('settingsModal.sectionsAria')}>
           <span className="settings-tabs__group">{t('settingsModal.userGroup')}</span>
-          {TABS.slice(0, 3).map((item) => (
+          {userTabs.map((item) => (
             <button
               key={item.key}
               className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
@@ -302,7 +325,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </button>
           ))}
           <span className="settings-tabs__group">{t('settingsModal.appGroup')}</span>
-          {TABS.slice(3).map((item) => (
+          {appTabs.map((item) => (
             <button
               key={item.key}
               className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
@@ -950,6 +973,10 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </div>
             </section>
           )}
+
+          {tab === 'myReports' && <MyReportsPanel />}
+
+          {tab === 'moderation' && isModerator && <ModerationPanel />}
 
           {tab === 'about' && (
             <section className="settings-section">

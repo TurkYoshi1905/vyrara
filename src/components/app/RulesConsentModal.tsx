@@ -4,6 +4,7 @@ import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
 import {
+  RULES_VERSION,
   acceptPlatformRules,
   hasVisitedRules,
   markRulesVisited,
@@ -18,7 +19,9 @@ export function RulesConsentModal() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const needsConsent = Boolean(user && profile && !profile.rules_accepted_at)
+  const needsConsent = Boolean(
+    user && profile && (!profile.rules_accepted_at || profile.rules_version !== RULES_VERSION),
+  )
 
   useEffect(() => {
     if (!needsConsent) return

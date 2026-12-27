@@ -25,6 +25,8 @@ import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
 import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
+import { ReportMessageModal } from '@/components/app/ReportMessageModal'
+import type { ReportTarget } from '@/components/app/ReportMessageModal'
 import { MessageContent } from '@/components/app/MessageContent'
 import { ReactionPills, ReactionQuickBar } from '@/components/app/MessageReactions'
 import type { PickerAnchorRect } from '@/components/app/EmojiPicker'
@@ -120,6 +122,7 @@ export function DirectMessagesPage() {
   const [deleteTarget, setDeleteTarget] = useState<DeleteMessageTarget | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
   const [dmReactions, setDmReactions] = useState<ReactionsByMessage>({})
   const [reactionPicker, setReactionPicker] = useState<{
     messageId: string
@@ -1273,6 +1276,27 @@ export function DirectMessagesPage() {
                         >
                           <i className="fa-regular fa-copy" aria-hidden="true" />
                         </button>
+                        {!own && (
+                          <button
+                            type="button"
+                            className="message__tool-btn"
+                            title={t('report.action')}
+                            aria-label={t('report.action')}
+                            onClick={() =>
+                              setReportTarget({
+                                messageId: message.id,
+                                authorId: message.author_id,
+                                authorName: active?.display_name ?? t('common.member'),
+                                authorAvatar: active?.avatar_url ?? null,
+                                content: message.content,
+                                createdAt: message.created_at,
+                                dmChannelId: dmId,
+                              })
+                            }
+                          >
+                            <i className="fa-solid fa-flag" aria-hidden="true" />
+                          </button>
+                        )}
                         {own && (
                           <button
                             type="button"
@@ -1463,6 +1487,25 @@ export function DirectMessagesPage() {
           if (msg) openDeleteFor(msg)
         }}
         onCopy={(content) => void navigator.clipboard.writeText(content)}
+        onReport={(target) => {
+          const msg = messages.find((item) => item.id === target.id)
+          if (!msg || !active) return
+          setReportTarget({
+            messageId: msg.id,
+            authorId: msg.author_id,
+            authorName: active.display_name,
+            authorAvatar: active.avatar_url ?? null,
+            content: msg.content,
+            createdAt: msg.created_at,
+            dmChannelId: dmId,
+          })
+        }}
+      />
+
+      <ReportMessageModal
+        target={reportTarget}
+        reporterId={user?.id ?? null}
+        onClose={() => setReportTarget(null)}
       />
 
       <DeleteMessageModal

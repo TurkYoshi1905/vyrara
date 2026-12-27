@@ -14,6 +14,8 @@ import { GifPicker } from '@/components/app/GifPicker'
 import { MentionPicker } from '@/components/app/MentionPicker'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
 import type { MessageContextTarget } from '@/components/app/MessageActionSheet'
+import { ReportMessageModal } from '@/components/app/ReportMessageModal'
+import type { ReportTarget } from '@/components/app/ReportMessageModal'
 import { MessageContent } from '@/components/app/MessageContent'
 import { ReactionPills, ReactionQuickBar } from '@/components/app/MessageReactions'
 import { NotificationBell } from '@/components/app/NotificationBell'
@@ -111,6 +113,7 @@ export function ChatPanel({
   const [deleteTarget, setDeleteTarget] = useState<DeleteMessageTarget | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [sheetTarget, setSheetTarget] = useState<MessageContextTarget | null>(null)
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
   const [reactionsByMessage, setReactionsByMessage] = useState<ReactionsByMessage>({})
   const [serverEmojis, setServerEmojis] = useState<CustomEmoji[]>([])
   const [reactionPicker, setReactionPicker] = useState<{
@@ -740,6 +743,28 @@ export function ChatPanel({
                         >
                           <i className="fa-regular fa-copy" aria-hidden="true" />
                         </button>
+                        {!own && (
+                          <button
+                            type="button"
+                            className="message__tool-btn"
+                            title={t('report.action')}
+                            aria-label={t('report.action')}
+                            onClick={() =>
+                              setReportTarget({
+                                messageId: message.id,
+                                authorId: message.author_id,
+                                authorName: author?.display_name ?? t('common.member'),
+                                authorAvatar: author?.avatar_url ?? null,
+                                content: message.content,
+                                createdAt: message.created_at,
+                                serverId,
+                                channelId,
+                              })
+                            }
+                          >
+                            <i className="fa-solid fa-flag" aria-hidden="true" />
+                          </button>
+                        )}
                         {own && (
                           <button
                             type="button"
@@ -948,6 +973,27 @@ export function ChatPanel({
           if (msg) openDeleteFor(msg)
         }}
         onCopy={(content) => void navigator.clipboard.writeText(content)}
+        onReport={(target) => {
+          const msg = messages.find((item) => item.id === target.id)
+          if (!msg) return
+          const msgAuthor = authors.get(msg.author_id)
+          setReportTarget({
+            messageId: msg.id,
+            authorId: msg.author_id,
+            authorName: msgAuthor?.display_name ?? t('common.member'),
+            authorAvatar: msgAuthor?.avatar_url ?? null,
+            content: msg.content,
+            createdAt: msg.created_at,
+            serverId,
+            channelId,
+          })
+        }}
+      />
+
+      <ReportMessageModal
+        target={reportTarget}
+        reporterId={currentUserId}
+        onClose={() => setReportTarget(null)}
       />
 
       <DeleteMessageModal

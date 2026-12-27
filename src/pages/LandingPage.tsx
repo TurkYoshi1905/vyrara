@@ -146,6 +146,34 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section className="landing-section landing-newband">
+          <div className="landing-container">
+            <span className="auth-eyebrow">// {t('landing.newBandEyebrow')}</span>
+            <h2>{t('landing.newBandTitle')}</h2>
+            <p className="landing-section__lead">{t('landing.newBandLead')}</p>
+            <div className="landing-grid landing-grid--3">
+              <article className="landing-card">
+                <span className="landing-card__icon">
+                  <i className="fa-solid fa-flag" aria-hidden="true" />
+                </span>
+                <p>{t('landing.newBandPoint1')}</p>
+              </article>
+              <article className="landing-card">
+                <span className="landing-card__icon">
+                  <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                </span>
+                <p>{t('landing.newBandPoint2')}</p>
+              </article>
+              <article className="landing-card">
+                <span className="landing-card__icon">
+                  <i className="fa-solid fa-language" aria-hidden="true" />
+                </span>
+                <p>{t('landing.newBandPoint3')}</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         <section id="kimler-icin" className="landing-section">
           <div className="landing-container">
             <span className="auth-eyebrow">// {t('landing.audiencesEyebrow')}</span>

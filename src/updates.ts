@@ -22,6 +22,35 @@ export function localizedUpdateNote(
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.2.2',
+    date: '2026-12-28',
+    phase: 'release',
+    title: 'Moderasyon Sistemi, Mesaj Bildirme, 20 Kural ve 3 Yeni Dil',
+    notes: [
+      'Mesaj bildirimi geldi: sohbet ve DM mesajlarının üzerine gelince bayrak ikonuyla mesajı; kategori, alt neden ve serbest açıklamayla moderatörlere bildirebilirsin. Bildirimlerin gizli tutulur, bildirilen üyeye gösterilmez.',
+      'Moderatör paneli (yalnızca yetkililere görünür): bildirim kuyruğu, üye arama ve listeleme, süreli veya kalıcı ban, ceza geçmişi ve mod ekibi tek panelde; mobil, tablet ve PC ile tam uyumlu.',
+      'Şeffaf ban sistemi: banlanan üye anında oturumdan düşer; tekrar giriş yaptığında ihlal ettiği kategori ve ban sebebi engel ekranında gösterilir. Süreli banlar kendiliğinden sona erer.',
+      'Mesaj bildirimlerim: Ayarlar altında, bildirdiğin mesajların onay veya red durumunu ve moderatör notunu gerçek zamanlı takip edebilirsin.',
+      'Platform Kuralları 20 maddeye genişletildi ve kural sürümü 0.2.0 oldu. Devam etmeden önce yeni kuralları okuyup onaylaman gerekir.',
+      'Ses ve cihazlar düzeltildi: mikrofon ve çıkış artık ayrı ayrı kartlarda, taşmadan sığan panellerde. Alt kullanıcı paneli büyütüldü; mikrofon ve kulaklık kontrolleri açılır oklarıyla daha kullanışlı.',
+      'Kanal ve sunucu sıralama sürüklemesi yenilendi: akıcı kayma animasyonuyla kanalları sırala, kategoriler arasında taşı.',
+      'Karşılama sayfası yenilendi: keşif, davet stüdyosu ve cihaz bazlı ses gibi son özellikler yeni tasarımıyla tanıtılıyor.',
+      'Üç yeni dil: Azerbaycan, Almanca ve Rusça. Artık beş dilde tam destek.',
+    ],
+    titleEn: 'Moderation System, Message Reporting, 20 Rules and 3 New Languages',
+    notesEn: [
+      'Message reporting is here: hover a chat or DM message and use the flag icon to report it to the moderators with a category, sub-reason and free-text explanation. Your report stays private and is never shown to the reported member.',
+      'Moderator panel (visible only to authorized roles): report queue, member search and listing, timed or permanent bans, enforcement history and the moderation team in a single panel; fully compatible with mobile, tablet and PC.',
+      'Transparent ban system: a banned member is signed out instantly; on the next sign-in, the violated category and ban reason are shown on the restriction screen. Timed bans expire automatically.',
+      'My message reports: under Settings you can follow the approved or rejected status of messages you reported, plus moderator notes, in real time.',
+      'The Platform Rules were expanded to 20 items and the rules version is now 0.2.0. You need to read and accept the new rules before continuing.',
+      'Audio and devices fixed: microphone and output are now separate cards in panels that fit without overflowing. The bottom user panel was enlarged; microphone and headphone controls are more usable with their dropdown chevrons.',
+      'Channel and server reorder dragging was renewed: reorder channels and move them between categories with a smooth sliding animation.',
+      'The landing page was renewed: the latest features such as discovery, the invite studio and per-device audio are presented with the new design.',
+      'Three new languages: Azerbaijani, German and Russian. Full support in five languages now.',
+    ],
+  },
+  {
     version: '0.2.1',
     date: '2026-12-27',
     phase: 'release',

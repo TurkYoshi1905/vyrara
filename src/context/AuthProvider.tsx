@@ -10,7 +10,7 @@ import type { AuthContextValue, SignUpInput } from '@/context/auth-context'
 import type { Profile } from '@/types/profile'
 
 const PROFILE_COLUMNS =
-  'id, username, display_name, avatar_url, banner_url, bio, status, tester_approved, rules_accepted_at, rules_version, created_at'
+  'id, username, display_name, avatar_url, banner_url, bio, status, tester_approved, rules_accepted_at, rules_version, created_at, platform_role, banned_at, ban_until, ban_reason, ban_category, ban_subcategory, banned_by'
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/
 
 export function AuthProvider({ children }: { children: ReactNode }) {

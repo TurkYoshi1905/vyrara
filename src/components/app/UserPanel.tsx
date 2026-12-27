@@ -93,7 +93,7 @@ export function UserPanel({
             name={profile?.display_name ?? 'V'}
             status={currentStatus}
             showStatus
-            size={32}
+            size={40}
           />
         </button>
 
@@ -104,53 +104,68 @@ export function UserPanel({
           aria-label={t('panel.openProfile')}
           onClick={onOpenProfile}
         >
-          <strong>{profile?.display_name ?? 'Misafir'}</strong>
+          <strong>{profile?.display_name ?? t('common.guest')}</strong>
           <small>@{profile?.username ?? 'vyrara'}</small>
         </button>
 
         <div className="user-panel__voice">
-          <button
-            className={`icon-button user-panel__voice-btn ${effectiveMicMuted ? 'is-off' : 'is-on'}`}
-            type="button"
-            title={effectiveMicMuted ? t('panel.micUnmute') : t('panel.micMute')}
-            aria-label={effectiveMicMuted ? t('panel.micUnmute') : t('panel.micMute')}
-            aria-pressed={effectiveMicMuted}
-            onClick={toggleMic}
-          >
-            <i
-              className={`fa-solid ${effectiveMicMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}
-              aria-hidden="true"
-            />
-          </button>
-          <button
-            className={`icon-button user-panel__voice-btn ${deafened ? 'is-off' : 'is-on'}`}
-            type="button"
-            title={deafened ? t('panel.headphoneOn') : t('panel.headphoneOff')}
-            aria-label={deafened ? t('panel.headphoneOn') : t('panel.headphoneOff')}
-            aria-pressed={deafened}
-            onClick={toggleDeafen}
-          >
-            <span className={`voice-headphone-wrap ${deafened ? 'is-slashed' : ''}`}>
-              <i className="fa-solid fa-headphones" aria-hidden="true" />
-            </span>
-          </button>
-          <button
-            className={`icon-button user-panel__voice-btn user-panel__device-btn ${deviceOpen ? 'is-toggle-on' : ''}`}
-            type="button"
-            title={t('audio.devices')}
-            aria-label={t('audio.devices')}
-            aria-haspopup="menu"
-            aria-expanded={deviceOpen}
-            onClick={() => {
-              setStatusOpen(false)
-              setDeviceOpen((open) => !open)
-            }}
-          >
-            <i
-              className={`fa-solid fa-chevron-${deviceOpen ? 'down' : 'up'} user-panel__device-chevron`}
-              aria-hidden="true"
-            />
-          </button>
+          <div className="user-panel__voice-pair">
+            <button
+              className={`icon-button user-panel__voice-btn ${effectiveMicMuted ? 'is-off' : 'is-on'}`}
+              type="button"
+              title={effectiveMicMuted ? t('panel.micUnmute') : t('panel.micMute')}
+              aria-label={effectiveMicMuted ? t('panel.micUnmute') : t('panel.micMute')}
+              aria-pressed={effectiveMicMuted}
+              onClick={toggleMic}
+            >
+              <i
+                className={`fa-solid ${effectiveMicMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              className="icon-button user-panel__voice-chevron"
+              type="button"
+              title={t('audio.devices')}
+              aria-label={t('audio.devices')}
+              aria-haspopup="menu"
+              aria-expanded={deviceOpen}
+              onClick={() => {
+                setStatusOpen(false)
+                setDeviceOpen((open) => !open)
+              }}
+            >
+              <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="user-panel__voice-pair">
+            <button
+              className={`icon-button user-panel__voice-btn ${deafened ? 'is-off' : 'is-on'}`}
+              type="button"
+              title={deafened ? t('panel.headphoneOn') : t('panel.headphoneOff')}
+              aria-label={deafened ? t('panel.headphoneOn') : t('panel.headphoneOff')}
+              aria-pressed={deafened}
+              onClick={toggleDeafen}
+            >
+              <span className={`voice-headphone-wrap ${deafened ? 'is-slashed' : ''}`}>
+                <i className="fa-solid fa-headphones" aria-hidden="true" />
+              </span>
+            </button>
+            <button
+              className="icon-button user-panel__voice-chevron"
+              type="button"
+              title={t('audio.devices')}
+              aria-label={t('audio.devices')}
+              aria-haspopup="menu"
+              aria-expanded={deviceOpen}
+              onClick={() => {
+                setStatusOpen(false)
+                setDeviceOpen((open) => !open)
+              }}
+            >
+              <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
 

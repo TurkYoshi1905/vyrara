@@ -16,6 +16,7 @@ import { DevPreviewPage } from '@/pages/DevPreviewPage'
 import { InvitePage } from '@/pages/InvitePage'
 import { DirectMessagesPage } from '@/pages/DirectMessagesPage'
 import { ExplorePage } from '@/pages/ExplorePage'
+import { BannedAccountPage } from '@/pages/BannedAccountPage'
 import { RulesPage } from '@/pages/RulesPage'
 import { ChangelogPage } from '@/pages/ChangelogPage'
 
@@ -46,6 +47,7 @@ export function App() {
         <Route path="/explore" element={<ExplorePage />} />
       </Route>
 
+      <Route path={AUTH_ROUTES.banned} element={<BannedAccountPage />} />
       <Route path="/invite/:code" element={<InvitePage />} />
       <Route path="/rules" element={<RulesPage />} />
       <Route path="/changelog" element={<ChangelogPage />} />

@@ -15,6 +15,19 @@ const RULE_SECTIONS: Array<{ number: string; titleKey: TranslationKey; bodyKey: 
   { number: '05', titleKey: 'rulesPage.s5Title', bodyKey: 'rulesPage.s5Body' },
   { number: '06', titleKey: 'rulesPage.s6Title', bodyKey: 'rulesPage.s6Body' },
   { number: '07', titleKey: 'rulesPage.s7Title', bodyKey: 'rulesPage.s7Body' },
+  { number: '08', titleKey: 'rulesPage.s8Title', bodyKey: 'rulesPage.s8Body' },
+  { number: '09', titleKey: 'rulesPage.s9Title', bodyKey: 'rulesPage.s9Body' },
+  { number: '10', titleKey: 'rulesPage.s10Title', bodyKey: 'rulesPage.s10Body' },
+  { number: '11', titleKey: 'rulesPage.s11Title', bodyKey: 'rulesPage.s11Body' },
+  { number: '12', titleKey: 'rulesPage.s12Title', bodyKey: 'rulesPage.s12Body' },
+  { number: '13', titleKey: 'rulesPage.s13Title', bodyKey: 'rulesPage.s13Body' },
+  { number: '14', titleKey: 'rulesPage.s14Title', bodyKey: 'rulesPage.s14Body' },
+  { number: '15', titleKey: 'rulesPage.s15Title', bodyKey: 'rulesPage.s15Body' },
+  { number: '16', titleKey: 'rulesPage.s16Title', bodyKey: 'rulesPage.s16Body' },
+  { number: '17', titleKey: 'rulesPage.s17Title', bodyKey: 'rulesPage.s17Body' },
+  { number: '18', titleKey: 'rulesPage.s18Title', bodyKey: 'rulesPage.s18Body' },
+  { number: '19', titleKey: 'rulesPage.s19Title', bodyKey: 'rulesPage.s19Body' },
+  { number: '20', titleKey: 'rulesPage.s20Title', bodyKey: 'rulesPage.s20Body' },
 ]
 
 export function RulesPage() {

@@ -19,6 +19,7 @@ interface MessageActionSheetProps {
   onCopy: (content: string) => void
   onReact?: (target: MessageContextTarget) => void
   onQuickReact?: (target: MessageContextTarget, emoji: string) => void
+  onReport?: (target: MessageContextTarget) => void
 }
 
 export function MessageActionSheet({
@@ -29,6 +30,7 @@ export function MessageActionSheet({
   onCopy,
   onReact,
   onQuickReact,
+  onReport,
 }: MessageActionSheetProps) {
   const { t } = useI18n()
   useEffect(() => {
@@ -113,6 +115,20 @@ export function MessageActionSheet({
           <i className="fa-regular fa-copy" aria-hidden="true" />
           <span>{t('common.copyText')}</span>
         </button>
+        {!target.own && onReport && (
+          <button
+            className="msg-sheet__item"
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onReport(target)
+              onClose()
+            }}
+          >
+            <i className="fa-solid fa-flag" aria-hidden="true" />
+            <span>{t('report.action')}</span>
+          </button>
+        )}
         {target.own && (
           <button
             className="msg-sheet__item is-danger"

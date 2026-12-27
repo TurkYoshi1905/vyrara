@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { UserPanel } from '@/components/app/UserPanel'
 import { useI18n } from '@/hooks/useI18n'
 import type { ChannelCategory, MemberStatus } from '@/types/workspace'
@@ -52,6 +53,13 @@ export function ChannelSidebar({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dragOverId, setDragOverId] = useState<string | null>(null)
+  const [dragMode, setDragMode] = useState<'before' | 'after'>('before')
+  const suppressClickRef = useRef(false)
+  const dragTargetRef = useRef<
+    | { type: 'channel'; id: string; mode: 'before' | 'after' }
+    | { type: 'category'; id: string | null }
+    | null
+  >(null)
   const menuRootRef = useRef<HTMLDivElement>(null)
 
   // Sunucu/kanal değişiminde menü açık kalmaz.
@@ -80,21 +88,28 @@ export function ChannelSidebar({
     }
   }, [menuOpen])
 
-  function handleDropOnChannel(targetChannel: Channel) {
-    if (!canManage || !onReorderChannels || !draggedId || draggedId === targetChannel.id) {
+  function handleDropOnChannel(
+    targetChannel: Channel,
+    mode: 'before' | 'after' = 'before',
+    draggedIdOverride?: string,
+  ) {
+    const activeDraggedId = draggedIdOverride ?? draggedId
+    if (!canManage || !onReorderChannels || !activeDraggedId || activeDraggedId === targetChannel.id) {
       setDraggedId(null)
       setDragOverId(null)
       return
     }
-    const dragged = channels.find((c) => c.id === draggedId)
+    const dragged = channels.find((c) => c.id === activeDraggedId)
     if (!dragged) return
 
     const targetCat = targetChannel.category_id ?? null
     const siblings = channels
       .filter((c) => (c.category_id ?? null) === targetCat && c.id !== dragged.id)
       .sort((a, b) => a.position - b.position)
-    const insertIndex = siblings.findIndex((c) => c.id === targetChannel.id)
-    siblings.splice(insertIndex >= 0 ? insertIndex : siblings.length, 0, {
+    const foundIndex = siblings.findIndex((c) => c.id === targetChannel.id)
+    const insertIndex =
+      foundIndex >= 0 ? foundIndex + (mode === 'after' ? 1 : 0) : siblings.length
+    siblings.splice(insertIndex, 0, {
       ...dragged,
       category_id: targetCat,
     })
@@ -109,13 +124,14 @@ export function ChannelSidebar({
     onReorderChannels(updates)
   }
 
-  function handleDropOnCategory(targetCat: string | null) {
-    if (!canManage || !onReorderChannels || !draggedId) {
+  function handleDropOnCategory(targetCat: string | null, draggedIdOverride?: string) {
+    const activeDraggedId = draggedIdOverride ?? draggedId
+    if (!canManage || !onReorderChannels || !activeDraggedId) {
       setDraggedId(null)
       setDragOverId(null)
       return
     }
-    const dragged = channels.find((c) => c.id === draggedId)
+    const dragged = channels.find((c) => c.id === activeDraggedId)
     if (!dragged) return
     const siblings = channels
       .filter((c) => (c.category_id ?? null) === targetCat && c.id !== dragged.id)
@@ -131,36 +147,104 @@ export function ChannelSidebar({
     onReorderChannels(updates)
   }
 
+  function startChannelDrag(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    channel: Channel,
+  ) {
+    if (!canManage || !onReorderChannels) return
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    const startY = event.clientY
+    const pointerId = event.pointerId
+    const isTouch = event.pointerType !== 'mouse'
+    const state = { active: false, timer: 0 }
+    if (isTouch) {
+      state.timer = window.setTimeout(() => {
+        state.active = true
+        setDraggedId(channel.id)
+        suppressClickRef.current = true
+      }, 220)
+    }
+    function onMove(ev: PointerEvent) {
+      if (ev.pointerId !== pointerId) return
+      if (!state.active) {
+        if (!isTouch && Math.abs(ev.clientY - startY) > 6) {
+          state.active = true
+          setDraggedId(channel.id)
+          suppressClickRef.current = true
+        } else {
+          return
+        }
+      }
+      ev.preventDefault()
+      const el = document.elementFromPoint(ev.clientX, ev.clientY) as Element | null
+      const channelEl = el?.closest?.('[data-channel-drop]') as HTMLElement | null
+      if (channelEl?.dataset.channelDrop) {
+        const targetId = channelEl.dataset.channelDrop
+        if (targetId !== channel.id) {
+          const rect = channelEl.getBoundingClientRect()
+          const mode = ev.clientY > rect.top + rect.height / 2 ? 'after' : 'before'
+          setDragOverId(targetId)
+          setDragMode(mode)
+          dragTargetRef.current = { type: 'channel', id: targetId, mode }
+        } else {
+          setDragOverId(null)
+          dragTargetRef.current = null
+        }
+        return
+      }
+      const categoryEl = el?.closest?.('[data-category-drop]') as HTMLElement | null
+      if (categoryEl) {
+        setDragOverId(null)
+        dragTargetRef.current = {
+          type: 'category',
+          id: categoryEl.dataset.categoryDrop ? categoryEl.dataset.categoryDrop : null,
+        }
+        return
+      }
+      dragTargetRef.current = null
+      setDragOverId(null)
+    }
+    function onUp(ev: PointerEvent) {
+      if (ev.pointerId !== pointerId) return
+      window.clearTimeout(state.timer)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      if (state.active) {
+        const target = dragTargetRef.current
+        if (target?.type === 'channel') {
+          const tc = channels.find((c) => c.id === target.id)
+          if (tc) handleDropOnChannel(tc, target.mode, channel.id)
+        } else if (target?.type === 'category') {
+          handleDropOnCategory(target.id, channel.id)
+        }
+        suppressClickRef.current = true
+        window.setTimeout(() => {
+          suppressClickRef.current = false
+        }, 80)
+      }
+      setDraggedId(null)
+      setDragOverId(null)
+      dragTargetRef.current = null
+    }
+    window.addEventListener('pointermove', onMove, { passive: false })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
+
   function renderChannel(channel: Channel) {
     return (
       <button
         key={channel.id}
         className={`channel-item ${channel.id === activeChannelId ? 'is-active' : ''} ${draggedId === channel.id ? 'is-dragging' : ''} ${dragOverId === channel.id ? 'is-drag-over' : ''}`}
         type="button"
-        draggable={canManage && Boolean(onReorderChannels)}
-        onDragStart={(event) => {
-          setDraggedId(channel.id)
-          event.dataTransfer.effectAllowed = 'move'
-          event.dataTransfer.setData('text/plain', channel.id)
+        data-channel-drop={channel.id}
+        data-drop-pos={dragOverId === channel.id ? dragMode : undefined}
+        onPointerDown={(event) => startChannelDrag(event, channel)}
+        onClick={() => {
+          if (suppressClickRef.current) return
+          onSelectChannel(channel.id)
         }}
-        onDragOver={(event) => {
-          if (!canManage || !draggedId || draggedId === channel.id) return
-          event.preventDefault()
-          setDragOverId(channel.id)
-        }}
-        onDragLeave={() => {
-          if (dragOverId === channel.id) setDragOverId(null)
-        }}
-        onDrop={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-          handleDropOnChannel(channel)
-        }}
-        onDragEnd={() => {
-          setDraggedId(null)
-          setDragOverId(null)
-        }}
-        onClick={() => onSelectChannel(channel.id)}
         aria-current={channel.id === activeChannelId ? 'true' : undefined}
       >
         <i
@@ -246,14 +330,7 @@ export function ChannelSidebar({
             <section
               key={category.id}
               className="channel-group"
-              onDragOver={(event) => {
-                if (!canManage || !draggedId) return
-                event.preventDefault()
-              }}
-              onDrop={(event) => {
-                event.preventDefault()
-                handleDropOnCategory(category.id)
-              }}
+              data-category-drop={category.id}
             >
               <div className="channel-group__head">
                 <button
@@ -294,14 +371,7 @@ export function ChannelSidebar({
 
         <section
           className="channel-group channel-group--spaced"
-          onDragOver={(event) => {
-            if (!canManage || !draggedId) return
-            event.preventDefault()
-          }}
-          onDrop={(event) => {
-            event.preventDefault()
-            handleDropOnCategory(null)
-          }}
+          data-category-drop=""
         >
           <div className="channel-group__head">
             <h3 className="channel-group__title">{t('shell.channels').toUpperCase()}</h3>

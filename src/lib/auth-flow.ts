@@ -7,6 +7,7 @@ export const AUTH_ROUTES = {
   forgot: '/forgot-password',
   reset: '/reset-password',
   app: '/app',
+  banned: '/banned',
 } as const
 
 const VERIFY_CHANNEL_NAME = 'vyrara-email-verified'
