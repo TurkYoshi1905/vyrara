@@ -1788,6 +1788,63 @@
   cursor: not-allowed;
 }
 
+/* v0.2.3: ataç menüsü — butonun üstünde ikonlu iki seçenek */
+.attach-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.attach-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  min-width: 196px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-panel);
+  animation: menu-in 160ms var(--ease) both;
+}
+
+.attach-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.attach-menu__item i {
+  width: 18px;
+  text-align: center;
+  color: var(--accent-acid);
+  font-size: 15px;
+}
+
+.attach-menu__item:hover {
+  background: var(--bg-surface);
+}
+
+.attach-menu__item:focus-visible {
+  background: var(--bg-surface);
+  outline: 2px solid var(--accent-electric);
+  outline-offset: -2px;
+}
+
 .composer__gif-btn span {
   font-size: 10px;
   letter-spacing: 0.08em;
@@ -4197,6 +4254,28 @@
     display: flex;
   }
 
+  /* Çekmece içinde dönen sunucu rayı da görünmeli (global gizleme kuralının istisnası). */
+  .overlay--side .server-rail--vertical {
+    display: flex;
+  }
+
+  /* Çekmece paneli: rail solda, kanallar yanında. `.overlay--side .overlay__panel`
+     ile `.app-drawer:has(> .server-rail)` eşit özgüllükteydi; sonra yazan column
+     kazanıp rayı üste basıyordu. Aynı elemana ek sınıfla üstün kıl. */
+  .overlay--side .overlay__panel.app-drawer:has(> .server-rail) {
+    flex-direction: row;
+  }
+
+  .overlay--side .app-drawer:has(> .server-rail) > .server-rail {
+    flex: 0 0 60px;
+    width: 60px;
+  }
+
+  .overlay--side .app-drawer:has(> .server-rail) > .channel-sidebar {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .chat-pane {
     grid-column: 1;
     grid-row: 1;
@@ -5507,5 +5586,109 @@
 
   .user-panel__identity {
     min-height: 52px;
+  }
+}
+
+/* ---------- Lightbox mobil pinch kontrolleri: tek satır üst bar + ekran altında sabit araç çubuğu (ek blok) ---------- */
+@media (max-width: 720px) {
+  /* Pinch/pan jestleri tarayıcı yakınlaştırmasına/kaydırmaya kaptırılmasın. */
+  .lightbox-stage {
+    touch-action: none;
+    padding: 10px 12px calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+
+  /* Üst bar tek satır: yazar bilgisi (+ipucu) ve sağda sabit kapat düğmesi için pay. */
+  .lightbox-topbar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: 8px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: calc(56px + env(safe-area-inset-right, 0px));
+    /* Sabit konumlanan alt bar/kapat düğmesinin üst barı değil ekranı referans alması için filtre kaldırılır. */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(11, 14, 18, 0.94);
+  }
+
+  .lightbox-topbar__info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .lightbox-author {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 2px 4px 2px 2px;
+  }
+
+  /* Dokunmatik ipucu (pinchHint) mobilde gizlenmez; dar ekranda kısalır. */
+  .lightbox-topbar__hint {
+    display: inline-block;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Araç çubuğu ekran altında, tam genişlikte ve başparmak erişiminde sabit bar. */
+  .lightbox-toolbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    gap: 2px;
+    width: 100%;
+    overflow: visible;
+    padding-top: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0;
+    /* Kapat düğmesi bu çubuğun çocuğu olduğundan filtre/backdrop-filter kullanılmaz (sabit konum referansını bozar). */
+    background: rgba(11, 14, 18, 0.96);
+  }
+
+  .lightbox-toolbar .lightbox-btn {
+    flex: 1 1 0;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .lightbox-toolbar .lightbox-btn--zoom {
+    flex: 1.4 1 0;
+    min-width: 54px;
+  }
+
+  .lightbox-divider {
+    display: none;
+  }
+
+  /* Kapat düğmesi üst barda tek başına, yazar bilgisinin yanında sabitlenir. */
+  .lightbox-btn.is-close {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 6px);
+    right: max(8px, env(safe-area-inset-right, 0px));
+    z-index: 6;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(18, 23, 32, 0.92);
+  }
+
+  .lightbox-image {
+    max-width: 96vw;
+    max-height: calc(100dvh - 176px - env(safe-area-inset-bottom, 0px));
   }
 }

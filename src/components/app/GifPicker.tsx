@@ -28,7 +28,7 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
     }
-    function handlePointerDown(event: MouseEvent) {
+    function handlePointerDown(event: PointerEvent) {
       const target = event.target as HTMLElement | null
       if (!target) return
       if (rootRef.current?.contains(target)) return
@@ -36,10 +36,10 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
       onClose()
     }
     document.addEventListener('keydown', handleKeyDown)
-    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('pointerdown', handlePointerDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
-      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('pointerdown', handlePointerDown)
     }
   }, [onClose])
 
@@ -92,7 +92,9 @@ export function GifPicker({ onSelect, onClose }: GifPickerProps) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={tab === 'favorites' ? t('gif.searchFav') : t('gif.searchKlipy')}
             aria-label={t('gif.searchAria')}
-            autoFocus
+            autoFocus={
+              typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
+            }
           />
           {query && (
             <button

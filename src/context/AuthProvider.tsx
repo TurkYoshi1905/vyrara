@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { rememberAccount } from '@/lib/account-switcher'
 import { AUTH_ROUTES, emailRedirectUrl } from '@/lib/auth-flow'
 import { acceptPlatformRules, consumePendingRulesAccepted } from '@/lib/rules'
+import { translateCurrent } from '@/lib/preferences'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { AuthContext } from '@/context/auth-context'
 import type { AuthContextValue, SignUpInput } from '@/context/auth-context'
@@ -153,15 +154,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const handle = username.trim().toLowerCase().replace(/^@/, '')
 
       if (!/^[\p{L}\p{N} _-]{2,40}$/u.test(displayName.trim())) {
-        throw new Error('Görünen ad 2-40 karakter olmalı.')
+        throw new Error(translateCurrent('libErrors.displayNameLength'))
       }
       if (!USERNAME_PATTERN.test(handle)) {
-        throw new Error(
-          'Kullanıcı adı 3-20 karakter; sadece küçük harf, sayı ve _ kullanabilirsin.',
-        )
+        throw new Error(translateCurrent('libErrors.usernameInvalid'))
       }
       if (password.length < 8) {
-        throw new Error('Şifre en az 8 karakter olmalı.')
+        throw new Error(translateCurrent('libErrors.passwordMin'))
       }
 
       // Profiller herkese açık okunur; asıl güvence DB'deki unique constraint.
@@ -171,7 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('username', handle)
         .maybeSingle()
       if (!lookupError && existing) {
-        throw new Error('Bu kullanıcı adı alınmış. Başka bir tane dene.')
+        throw new Error(translateCurrent('libErrors.usernameTakenLong'))
       }
 
       const { data, error } = await supabase.auth.signUp({

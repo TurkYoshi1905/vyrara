@@ -171,10 +171,12 @@ export function ServerSettingsModal({
   const serverId = server?.id ?? null
 
   const expressionOnly = !canManage && canManageExpressions
+  const [mobileDetail, setMobileDetail] = useState(false)
 
   useEffect(() => {
     if (!open || !serverId) return
     setTab(expressionOnly ? 'emojis' : 'general')
+    setMobileDetail(false)
     setNotice(null)
   }, [open, serverId, expressionOnly])
 
@@ -422,9 +424,19 @@ export function ServerSettingsModal({
       open={open}
       onClose={onClose}
       labelledBy="server-settings-title"
-      className="settings-modal server-settings-modal"
+      className={`settings-modal server-settings-modal ${expressionOnly || mobileDetail ? 'is-mobile-detail' : 'is-mobile-list'}`}
     >
       <header className="modal-head">
+        {!expressionOnly && (
+          <button
+            type="button"
+            className="modal-close settings-mobile-back"
+            aria-label={t('settingsModal.backToCategories')}
+            onClick={() => setMobileDetail(false)}
+          >
+            <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+          </button>
+        )}
         <div>
           <span className="auth-eyebrow">{t('serverCfg.eyebrow')}</span>
           <h2 id="server-settings-title">{server?.name ?? t('serverCfg.serverFallback')}</h2>
@@ -443,11 +455,13 @@ export function ServerSettingsModal({
               type="button"
               onClick={() => {
                 setTab(item.key)
+                setMobileDetail(true)
                 setNotice(null)
               }}
             >
               <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
               <span>{t(item.labelKey)}</span>
+              <i className="fa-solid fa-chevron-right settings-tabs__chevron" aria-hidden="true" />
             </button>
           ))}
         </nav>

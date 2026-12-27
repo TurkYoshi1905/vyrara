@@ -433,7 +433,8 @@
   font-size: 13px;
 }
 
-.settings-tabs__chevron {
+.settings-tabs__chevron,
+.settings-tab-chevron {
   display: none;
 }
 
@@ -2804,10 +2805,14 @@
     overflow-y: auto;
   }
 
+  .user-profile__top-row {
+    margin-top: -32px;
+  }
+
   .user-profile__avatar {
     width: 64px;
     height: 64px;
-    margin: -32px 16px 0;
+    margin: 0;
   }
 
   .user-profile__actions {
@@ -2877,10 +2882,14 @@
     font-size: 10px;
   }
 
+  .user-profile__top-row {
+    margin-top: -28px;
+  }
+
   .user-profile__avatar {
     width: 56px;
     height: 56px;
-    margin: -28px 12px 0;
+    margin: 0;
     font-size: 20px;
   }
 
@@ -4285,12 +4294,16 @@
     overflow: hidden;
   }
 
-  /* Mobil ayarlar: önce kategori listesi, dokununca detay */
-  .settings-modal.is-mobile-list .settings-content {
+  /* Mobil ayarlar: önce kategori listesi, dokununca detay.
+     Sunucu ayarları kökü de settings-modal taşıdığı için aynı desen geçerli;
+     server-settings-modal seçicileri sınıf sırasından bağımsız niyeti açık tutar. */
+  .settings-modal.is-mobile-list .settings-content,
+  .server-settings-modal.is-mobile-list .settings-content {
     display: none;
   }
 
-  .settings-modal.is-mobile-list .settings-tabs {
+  .settings-modal.is-mobile-list .settings-tabs,
+  .server-settings-modal.is-mobile-list .settings-tabs {
     flex-direction: column;
     align-items: stretch;
     overflow-x: visible;
@@ -4299,19 +4312,26 @@
     padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
   }
 
-  .settings-modal.is-mobile-list .settings-tabs__group {
+  .settings-modal.is-mobile-list .settings-tabs__group,
+  .server-settings-modal.is-mobile-list .settings-tabs__group {
     padding: 14px 12px 4px;
   }
 
-  .settings-modal.is-mobile-list .settings-tabs__item {
+  .settings-modal.is-mobile-list .settings-tabs__item,
+  .server-settings-modal.is-mobile-list .settings-tabs__item {
     width: 100%;
     min-height: 52px;
     border-bottom: 1px solid var(--border);
     border-left: 0;
   }
 
-  /* Mobil liste: satır sonuna sağ chevron (FA sınıfıyla; elle kodlanmış \f054 yok). */
-  .settings-modal.is-mobile-list .settings-tabs__chevron {
+  /* Mobil liste: satır sonuna sağ chevron (FA sınıfıyla; elle kodlanmış \f054 yok).
+     İki sınıf adı da desteklenir: settings-tabs__chevron (SettingsModal'da kullanılan)
+     ve settings-tab-chevron (ServerSettingsModal'a önerilen ad). */
+  .settings-modal.is-mobile-list .settings-tabs__chevron,
+  .settings-modal.is-mobile-list .settings-tab-chevron,
+  .server-settings-modal.is-mobile-list .settings-tabs__chevron,
+  .server-settings-modal.is-mobile-list .settings-tab-chevron {
     display: block;
     width: auto;
     margin-left: auto;
@@ -4319,7 +4339,8 @@
     color: var(--text-muted);
   }
 
-  .settings-modal.is-mobile-detail .settings-tabs {
+  .settings-modal.is-mobile-detail .settings-tabs,
+  .server-settings-modal.is-mobile-detail .settings-tabs {
     display: none;
   }
 
@@ -4329,7 +4350,8 @@
     flex: none;
   }
 
-  .settings-modal.is-mobile-list .settings-mobile-back {
+  .settings-modal.is-mobile-list .settings-mobile-back,
+  .server-settings-modal.is-mobile-list .settings-mobile-back {
     display: none;
   }
 
@@ -4340,9 +4362,57 @@
     padding-right: 56px;
   }
 
+  .settings-modal.settings-modal--wide .settings-header,
+  .server-settings-modal .modal-head {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  }
+
+  .settings-modal.settings-modal--wide .settings-header > .modal-close:not(.settings-mobile-back),
+  .server-settings-modal .modal-head > .modal-close:not(.settings-mobile-back) {
+    top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+
+  /* Sunucu ayarları başlığı modal-head (grid): geri butonu X kapatma (absolute)
+     ile çakışmadan ilk sırada dursun, başlık metni kalan genişliğe sığsın. */
+  .server-settings-modal.is-mobile-detail .modal-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 56px;
+  }
+
+  .server-settings-modal.is-mobile-detail .modal-head > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .server-settings-modal.is-mobile-detail .modal-head h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .server-settings-modal.is-mobile-detail .settings-mobile-back {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 15px;
+    cursor: pointer;
+  }
+
   .user-profile-modal {
     width: calc(100vw - 20px);
     max-height: calc(100dvh - 20px);
+  }
+
+  /* v0.2.3: mobilde avatar sağa kaymıyor; PC'deki gibi banner üstünde, isimle aynı sol hizada. */
+  .user-profile__avatar {
+    margin: 0;
   }
 }
 

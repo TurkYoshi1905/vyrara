@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { AttachButton } from '@/components/app/AttachButton'
 import { BrandMark } from '@/components/BrandMark'
 import { Avatar } from '@/components/ui/Avatar'
 import { MessageListSkeleton } from '@/components/ui/Skeleton'
@@ -123,7 +124,9 @@ export function ChatPanel({
   const [reactionBusyKeys, setReactionBusyKeys] = useState<ReadonlySet<string>>(new Set())
   const { t } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
+  const composerInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const longPressTimerRef = useRef<number | null>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
@@ -345,6 +348,8 @@ export function ChatPanel({
     messageId: string,
     event: { currentTarget: HTMLElement },
   ) {
+    // Mobilde klavye açıkken tepki seçicisi açılmasın: önce odağı bırak, klavye kapansın.
+    ;(document.activeElement as HTMLElement | null)?.blur()
     const rect = event.currentTarget.getBoundingClientRect()
     setReactionPicker({
       messageId,
@@ -390,6 +395,7 @@ export function ChatPanel({
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+      if (imageInputRef.current) imageInputRef.current.value = ''
     }
   }
 
@@ -803,24 +809,33 @@ export function ChatPanel({
           onSelect={insertMention}
         />
         <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/*"
+          className="visually-hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            void handleUploadFile(file)
+          }}
+        />
+        <input
           ref={fileInputRef}
           type="file"
+          accept="*/*"
           className="visually-hidden"
-          onChange={(event) => void handleUploadFile(event.target.files?.[0])}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            void handleUploadFile(file)
+          }}
         />
-        <button
-          className="composer__tool"
-          type="button"
-          title={t('common.attachFileHint')}
-          aria-label={t('common.attachFile')}
-          disabled={!configured || !channel || isVoice || uploading}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <i
-            className={uploading ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-paperclip'}
-            aria-hidden="true"
-          />
-        </button>
+        <AttachButton
+          disabled={!configured || !channel || isVoice}
+          uploading={uploading}
+          onPickImage={() => imageInputRef.current?.click()}
+          onPickFile={() => fileInputRef.current?.click()}
+        />
         <button
           className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
           type="button"
@@ -838,7 +853,9 @@ export function ChatPanel({
               width: rect.width,
             })
             setGifOpen(false)
-            setPickerOpen((open) => !open)
+            // Mobilde klavyeyi kapat: seçici açıkken resize ile kapanıyordu.
+            if (!pickerOpen) (document.activeElement as HTMLElement | null)?.blur()
+            setPickerOpen(!pickerOpen)
           }}
         >
           <i className="fa-regular fa-face-smile" aria-hidden="true" />
@@ -853,13 +870,15 @@ export function ChatPanel({
           disabled={!configured || !channel || isVoice}
           onClick={() => {
             setPickerOpen(false)
-            setGifOpen((open) => !open)
+            if (!gifOpen) (document.activeElement as HTMLElement | null)?.blur()
+            setGifOpen(!gifOpen)
           }}
         >
           <i className="fa-solid fa-film" aria-hidden="true" />
           <span>GIF</span>
         </button>
         <input
+          ref={composerInputRef}
           className="composer__input"
           type="text"
           value={draft}
@@ -900,14 +919,17 @@ export function ChatPanel({
         {pickerOpen && (
           <EmojiPicker
             anchorRect={composerPickerAnchor}
+            sticky
             customEmojis={serverEmojis}
             onSelect={(emoji) => {
               setDraft((current) => current + emoji)
               setPickerOpen(false)
+              composerInputRef.current?.focus({ preventScroll: true })
             }}
             onSelectCustom={(emoji) => {
               setDraft((current) => `${current}:${emoji.name}: `)
               setPickerOpen(false)
+              composerInputRef.current?.focus({ preventScroll: true })
             }}
             onClose={() => setPickerOpen(false)}
           />
@@ -959,6 +981,7 @@ export function ChatPanel({
               right: 376,
               width: 360,
             }
+          ;(document.activeElement as HTMLElement | null)?.blur()
           setReactionPicker({ messageId: target.id, anchor })
         }}
         onQuickReact={(target, emoji) =>

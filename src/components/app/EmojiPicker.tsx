@@ -27,6 +27,8 @@ interface EmojiPickerProps {
   customEmojis?: CustomEmoji[]
   /** Verilirse seçici tetikleyiciye sabitlenir (reaksiyon modu). */
   anchorRect?: PickerAnchorRect | null
+  /** Composer modu: mobil klavye resize'ı ve mesaj listesi kaydırması seçiciyi kapatmaz. */
+  sticky?: boolean
 }
 
 const CAT_LABEL_KEYS: Record<string, TranslationKey> = {
@@ -51,6 +53,7 @@ export function EmojiPicker({
   onClose,
   customEmojis = [],
   anchorRect = null,
+  sticky = false,
 }: EmojiPickerProps) {
   const { t, language } = useI18n()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -61,7 +64,7 @@ export function EmojiPicker({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
     }
-    function handlePointerDown(event: MouseEvent) {
+    function handlePointerDown(event: PointerEvent) {
       const target = event.target as HTMLElement | null
       if (!target) return
       if (rootRef.current?.contains(target)) return
@@ -70,26 +73,43 @@ export function EmojiPicker({
       onClose()
     }
     document.addEventListener('keydown', handleKeyDown)
-    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('pointerdown', handlePointerDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
-      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('pointerdown', handlePointerDown)
     }
   }, [onClose])
 
-  // Anchored seçici, dayandığı mesaj kayınca havada kalmasın.
+  // Anchored seçici, dayandığı mesaj kayınca havada kalmasın; ancak mobilde
+  // klavyenin açılması da resize/scroll üretir — composer modunda (sticky)
+  // seçici kapanmak yerine yerinde kalır.
   useEffect(() => {
     if (!anchorRect) return
-    function handleScrollOrResize() {
+    const startWidth = window.innerWidth
+    const openedAt = Date.now()
+    function handleScroll(event: Event) {
+      if (sticky) return
+      // Android Chrome'da blur() sonrası klavye kapanırken 100-400ms içinde scroll üretilir;
+      // yeni açılan tepki seçicisini hemen kapatmaması için kısa bir bekleme süresi uygulanır.
+      if (Date.now() - openedAt < 500) return
+      const target = event.target as Node | null
+      if (target && rootRef.current?.contains(target)) return
+      // Arama kutusu odaklıyken tarayıcının kaydırma-into-view'ı seçiciyi kapatmasın.
+      const active = document.activeElement as Node | null
+      if (active && rootRef.current?.contains(active)) return
       onClose()
     }
-    window.addEventListener('scroll', handleScrollOrResize, true)
-    window.addEventListener('resize', handleScrollOrResize)
-    return () => {
-      window.removeEventListener('scroll', handleScrollOrResize, true)
-      window.removeEventListener('resize', handleScrollOrResize)
+    function handleResize() {
+      // Yükseklik değişimi mobil klavye olabilir; yalnızca genişlik (yön değişimi) kapatır.
+      if (Math.abs(window.innerWidth - startWidth) > 60) onClose()
     }
-  }, [anchorRect, onClose])
+    window.addEventListener('scroll', handleScroll, true)
+    window.addEventListener('resize', handleResize)
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true)
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [anchorRect, onClose, sticky])
 
   const customMatches = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/^:/, '')
@@ -165,7 +185,10 @@ export function EmojiPicker({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('emojiPicker.searchPlaceholder')}
             aria-label={t('emojiPicker.searchAria')}
-            autoFocus
+            // Mobilde autoFocus klavyeyi açar; dokunmatikte arama kutusu kullanıcı dokununca odaklanır.
+            autoFocus={
+              typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
+            }
           />
           {query && (
             <button

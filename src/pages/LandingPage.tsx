@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
@@ -20,11 +21,25 @@ const FEATURES: Array<{ icon: string; titleKey: TranslationKey; descKey: Transla
   { icon: 'fa-photo-film', titleKey: 'landing.feat4Title', descKey: 'landing.feat4Desc' },
   { icon: 'fa-grip-vertical', titleKey: 'landing.feat5Title', descKey: 'landing.feat5Desc' },
   { icon: 'fa-repeat', titleKey: 'landing.feat6Title', descKey: 'landing.feat6Desc' },
+  { icon: 'fa-face-laugh', titleKey: 'landing.feat7Title', descKey: 'landing.feat7Desc' },
+  { icon: 'fa-user-gear', titleKey: 'landing.feat8Title', descKey: 'landing.feat8Desc' },
+  { icon: 'fa-signal', titleKey: 'landing.feat9Title', descKey: 'landing.feat9Desc' },
+  { icon: 'fa-film', titleKey: 'landing.feat10Title', descKey: 'landing.feat10Desc' },
+]
+
+const FAQS: Array<{ icon: string; qKey: TranslationKey; aKey: TranslationKey }> = [
+  { icon: 'fa-tag', qKey: 'landing.faq1Q', aKey: 'landing.faq1A' },
+  { icon: 'fa-server', qKey: 'landing.faq2Q', aKey: 'landing.faq2A' },
+  { icon: 'fa-shield-halved', qKey: 'landing.faq3Q', aKey: 'landing.faq3A' },
+  { icon: 'fa-language', qKey: 'landing.faq4Q', aKey: 'landing.faq4A' },
+  { icon: 'fa-mobile-screen', qKey: 'landing.faq5Q', aKey: 'landing.faq5A' },
+  { icon: 'fa-arrow-trend-up', qKey: 'landing.faq6Q', aKey: 'landing.faq6A' },
 ]
 
 export function LandingPage() {
   const { session, isVerified } = useAuth()
   const { t } = useI18n()
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
   const loggedIn = Boolean(session && isVerified)
 
   return (
@@ -39,6 +54,7 @@ export function LandingPage() {
           <nav className="landing-nav__links" aria-label={t('landing.navAria')}>
             <a href="#ozellikler">{t('landing.navFeatures')}</a>
             <a href="#kimler-icin">{t('landing.navWho')}</a>
+            <a href="#sss">{t('landing.navFaq')}</a>
             <Link to="/rules">{t('common.platformRules')}</Link>
           </nav>
 
@@ -208,6 +224,58 @@ export function LandingPage() {
                   <p>{t(item.descKey)}</p>
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="sss" className="landing-section">
+          <div className="landing-container">
+            <span className="auth-eyebrow">// {t('landing.faqEyebrow')}</span>
+            <h2>{t('landing.faqTitle')}</h2>
+            <p className="landing-section__lead">{t('landing.faqLead')}</p>
+            <div className="landing-faq">
+              {FAQS.map((item, index) => {
+                const isOpen = openFaqIndex === index
+                return (
+                  <div
+                    key={item.qKey}
+                    className={`landing-faq__item${isOpen ? ' is-open' : ''}`}
+                  >
+                    <h3 className="landing-faq__heading">
+                      <button
+                        type="button"
+                        id={`faq-q-${index}`}
+                        className="landing-faq__button"
+                        aria-expanded={isOpen}
+                        aria-controls={`faq-a-${index}`}
+                        onClick={() =>
+                          setOpenFaqIndex((prev) => (prev === index ? null : index))
+                        }
+                      >
+                        <span className="landing-card__icon landing-faq__icon">
+                          <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
+                        </span>
+                        <span className="landing-faq__question">{t(item.qKey)}</span>
+                        <i
+                          className="fa-solid fa-chevron-down landing-faq__chevron"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </h3>
+                    <div
+                      id={`faq-a-${index}`}
+                      role="region"
+                      aria-labelledby={`faq-q-${index}`}
+                      aria-hidden={!isOpen}
+                      className="landing-faq__panel"
+                    >
+                      <div className="landing-faq__panel-inner">
+                        <p>{t(item.aKey)}</p>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
         </section>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { DiscoverServerCard } from '@/components/app/DiscoverServerCard'
 import { ServerLimitModal } from '@/components/app/ServerLimitModal'
+import { dictionaries } from '@/i18n'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { errorMessage } from '@/lib/error-message'
@@ -82,7 +83,9 @@ export function ExplorePage() {
     } catch (cause) {
       const rawMessage = cause instanceof Error ? cause.message : ''
       if (
-        rawMessage.includes('Sunucu sınırına ulaştınız') ||
+        Object.values(dictionaries).some((dict) =>
+          rawMessage.includes(dict['libErrors.serverLimitReached']),
+        ) ||
         rawMessage.toLowerCase().includes('server limit')
       ) {
         setLimitOpen(true)

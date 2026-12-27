@@ -8,6 +8,7 @@ import { CreateServerModal } from '@/components/app/CreateServerModal'
 import { DeleteDmModal } from '@/components/app/DeleteDmModal'
 import { FileLimitModal } from '@/components/app/FileLimitModal'
 import type { FileLimitInfo } from '@/components/app/FileLimitModal'
+import { AttachButton } from '@/components/app/AttachButton'
 import { GifPicker } from '@/components/app/GifPicker'
 import { MentionPicker } from '@/components/app/MentionPicker'
 import { NotificationBell } from '@/components/app/NotificationBell'
@@ -130,7 +131,9 @@ export function DirectMessagesPage() {
   } | null>(null)
   const [dmReactionBusyKeys, setDmReactionBusyKeys] = useState<ReadonlySet<string>>(new Set())
   const endRef = useRef<HTMLDivElement>(null)
+  const composerInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const longPressTimerRef = useRef<number | null>(null)
 
   const loadServers = useCallback(async () => {
@@ -470,6 +473,8 @@ export function DirectMessagesPage() {
   }
 
   function openDmReactionPicker(messageId: string, event: { currentTarget: HTMLElement }) {
+    // Mobilde klavye açıkken tepki seçicisi açılmasın: önce odağı bırak, klavye kapansın.
+    ;(document.activeElement as HTMLElement | null)?.blur()
     const rect = event.currentTarget.getBoundingClientRect()
     setReactionPicker({
       messageId,
@@ -704,6 +709,7 @@ export function DirectMessagesPage() {
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+      if (imageInputRef.current) imageInputRef.current.value = ''
     }
   }
 
@@ -864,7 +870,7 @@ export function DirectMessagesPage() {
           {(listFilter === 'requests' || requests.length > 0) && (
             <>
               <h3 className="dm-list__section-title dm-list__section-title--spaced">
-                Gelen istekler <span className="dm-list__count">{requests.length}</span>
+                {t('dm.incomingRequests')} <span className="dm-list__count">{requests.length}</span>
               </h3>
               {requests.length === 0 && listFilter === 'requests' && (
                 <p className="settings-footnote">{t('friends.noRequests')}</p>
@@ -1335,24 +1341,33 @@ export function DirectMessagesPage() {
               onSelect={insertMention}
             />
             <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                void handleUploadFile(file)
+              }}
+            />
+            <input
               ref={fileInputRef}
               type="file"
+              accept="*/*"
               className="visually-hidden"
-              onChange={(event) => void handleUploadFile(event.target.files?.[0])}
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                void handleUploadFile(file)
+              }}
             />
-            <button
-              className="composer__tool"
-              type="button"
-              title={t('common.attachFileHint')}
-              aria-label={t('common.attachFile')}
-              disabled={!dmId || uploading}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <i
-                className={uploading ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-paperclip'}
-                aria-hidden="true"
-              />
-            </button>
+            <AttachButton
+              disabled={!dmId}
+              uploading={uploading}
+              onPickImage={() => imageInputRef.current?.click()}
+              onPickFile={() => fileInputRef.current?.click()}
+            />
             <button
               className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
               type="button"
@@ -1370,7 +1385,8 @@ export function DirectMessagesPage() {
                   width: rect.width,
                 })
                 setGifOpen(false)
-                setPickerOpen((open) => !open)
+                if (!pickerOpen) (document.activeElement as HTMLElement | null)?.blur()
+                setPickerOpen(!pickerOpen)
               }}
             >
               <i className="fa-regular fa-face-smile" aria-hidden="true" />
@@ -1385,13 +1401,15 @@ export function DirectMessagesPage() {
               disabled={!dmId}
               onClick={() => {
                 setPickerOpen(false)
-                setGifOpen((open) => !open)
+                if (!gifOpen) (document.activeElement as HTMLElement | null)?.blur()
+                setGifOpen(!gifOpen)
               }}
             >
               <i className="fa-solid fa-film" aria-hidden="true" />
               <span>GIF</span>
             </button>
             <input
+              ref={composerInputRef}
               className="composer__input"
               value={draft}
               onChange={(event) => {
@@ -1426,9 +1444,11 @@ export function DirectMessagesPage() {
             {pickerOpen && (
               <EmojiPicker
                 anchorRect={composerPickerAnchor}
+                sticky
                 onSelect={(emoji) => {
                   setDraft((current) => current + emoji)
                   setPickerOpen(false)
+                  composerInputRef.current?.focus({ preventScroll: true })
                 }}
                 onClose={() => setPickerOpen(false)}
               />
@@ -1475,6 +1495,7 @@ export function DirectMessagesPage() {
               right: 376,
               width: 360,
             }
+          ;(document.activeElement as HTMLElement | null)?.blur()
           setReactionPicker({ messageId: target.id, anchor })
         }}
         onQuickReact={(target, emoji) => void toggleDmReaction(target.id, emoji)}

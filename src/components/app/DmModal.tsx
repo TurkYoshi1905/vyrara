@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { AttachButton } from '@/components/app/AttachButton'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
+import { MessageContent } from '@/components/app/MessageContent'
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { useI18n } from '@/hooks/useI18n'
+import {
+  FileTooLargeError,
+  formatAttachmentMessage,
+  uploadChatAttachment,
+} from '@/lib/chat-upload'
 import { errorMessage } from '@/lib/error-message'
 import { localeForLanguage } from '@/lib/format'
 import { ensureDmChannel, loadDmMessages, sendDmMessage, subscribeDmMessages } from '@/lib/social'
@@ -27,8 +34,12 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const { t, language } = useI18n()
   const endRef = useRef<HTMLDivElement>(null)
+  const composerInputRef = useRef<HTMLInputElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open || !friend || !currentUserId) return
@@ -93,6 +104,29 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
     }
   }
 
+  async function handleUploadFile(file: File | null | undefined) {
+    if (!file || !dmId || !currentUserId || uploading) return
+    setUploading(true)
+    setNotice(null)
+    try {
+      const uploaded = await uploadChatAttachment(currentUserId, file)
+      const message = await sendDmMessage(dmId, currentUserId, formatAttachmentMessage(uploaded))
+      setMessages((current) =>
+        current.some((item) => item.id === message.id) ? current : [...current, message],
+      )
+    } catch (cause) {
+      setNotice(
+        cause instanceof FileTooLargeError
+          ? cause.message
+          : errorMessage(cause, t('common.uploadFailed')),
+      )
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      if (imageInputRef.current) imageInputRef.current.value = ''
+    }
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
@@ -151,7 +185,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
                     {formatTime(message.created_at, localeForLanguage(language))}
                   </time>
                 </header>
-                <p>{message.content}</p>
+                <MessageContent content={message.content} />
               </article>
             )
           })
@@ -160,17 +194,50 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
       </div>
 
       <div className="composer dm-composer">
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/*"
+          className="visually-hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            void handleUploadFile(file)
+          }}
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="*/*"
+          className="visually-hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            void handleUploadFile(file)
+          }}
+        />
+        <AttachButton
+          disabled={!dmId}
+          uploading={uploading}
+          onPickImage={() => imageInputRef.current?.click()}
+          onPickFile={() => fileInputRef.current?.click()}
+        />
         <button
           className={`composer__emoji ${pickerOpen ? 'is-active' : ''}`}
           type="button"
+          data-picker-trigger="emoji"
           title={t('dm.emoji')}
           aria-label={t('dm.emoji')}
           aria-expanded={pickerOpen}
-          onClick={() => setPickerOpen((value) => !value)}
+          onClick={() => {
+            if (!pickerOpen) (document.activeElement as HTMLElement | null)?.blur()
+            setPickerOpen(!pickerOpen)
+          }}
         >
           <i className="fa-regular fa-face-smile" aria-hidden="true" />
         </button>
         <input
+          ref={composerInputRef}
           className="composer__input"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -194,9 +261,11 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
         </button>
         {pickerOpen && (
           <EmojiPicker
+            sticky
             onSelect={(emoji) => {
               setDraft((current) => current + emoji)
               setPickerOpen(false)
+              composerInputRef.current?.focus({ preventScroll: true })
             }}
             onClose={() => setPickerOpen(false)}
           />
