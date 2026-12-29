@@ -3,7 +3,7 @@ import { Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
-import { isBanActive } from '@/lib/moderation'
+import { isBanActive, saveBanSnapshot } from '@/lib/moderation'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useI18n } from '@/hooks/useI18n'
 
@@ -42,9 +42,16 @@ export function RequireVerified() {
           filter: `id=eq.${userId}`,
         },
         (payload) => {
-          const row = payload.new as { banned_at?: string | null; ban_until?: string | null }
+          const row = payload.new as {
+            banned_at?: string | null
+            ban_until?: string | null
+            ban_reason?: string | null
+            ban_category?: string | null
+            ban_subcategory?: string | null
+          }
           if (isBanActive(row)) {
-            void signOut().then(() => navigate('/', { replace: true }))
+            saveBanSnapshot(row)
+            void signOut().then(() => navigate(AUTH_ROUTES.banned, { replace: true }))
           }
         },
       )

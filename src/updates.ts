@@ -37,6 +37,33 @@ export function localizedUpdateNote(
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.2.4',
+    date: '2026-12-29',
+    phase: 'release',
+    title: 'Grup DM, Uçtan Uca Şifreli Özel Mesajlar, Moderatör Paneli ve Bağlı Cihazlar',
+    notes: [
+      'Grup DM geldi: DM sayfasında en fazla 10 kişilik grup sohbetleri oluşturabilirsin; grup sahibi ad değiştirebilir, üye ekleyip çıkarabilir ve grubu silebilir. Sahibin adı sarı taç simgesiyle gösterilir, üyeler sağdaki panelden yönetilir.',
+      'Özel mesajlar artık uçtan uca şifreli: DM metinleri cihazında şifrelenir, özel anahtarın cihazından çıkmaz. Yeni cihaz eski şifreli mesajları okuyamaz; anahtar kaybında eski mesajlara erişilemez. Ayrıntılar Gizlilik Politikasında.',
+      'Moderatör paneli artık ayrı bir sayfada (/modpanel): genel bakış, bildirim kuyruğu, üyeler, mod ekibi, ceza geçmişi ve işlem kaydı tek yerden yönetilir. Ban işlemi mobil ve masaüstünde aynı özel pencereyle, kategori ve süre seçimiyle yapılır.',
+      'Ayarlar > Hesap bölümüne "Bağlı cihazlar" eklendi: oturumlarını cihaz bazında görüp istediğini ya da diğer cihazların tümünü çıkarabilirsin; çıkarılan cihaz anında çıkışa düşer.',
+      'Mesaj bildirme penceresi adımlı hale geldi: kategori seçimi, alt neden ve açıklama adımları; mobilde alttan açılır, masaüstünde ortalanmış görünür.',
+      'Kanal listesi artık sağ kenarından sürüklenerek genişletilip daraltılabilir (220-420 px, seçim kalıcı saklanır, çift tıklama varsayılana döndürür). Kanal ve sunucu sıralama sürükle-bırağı yenilendi: daha yumuşak ve hızlı.',
+      'Emoji tepkileri artık anında ve yenilemeden herkese görünür; site ikonu Chrome bilgi panelinde ve ana ekranda düzgün görünür; mobil resim önizleyicide araç çubuğu ekran içinde sabit kaldı.',
+      'Kurallar sayfası sadeleşti: maddeler tekrar etmeden başlıklar altında toplandı ve yeni Gizlilik Politikası sayfası (gizlilik) yayınlandı.',
+    ],
+    titleEn: 'Group DMs, End-to-End Encrypted Direct Messages, Moderator Panel and Connected Devices',
+    notesEn: [
+      'Group DMs are here: create group chats of up to 10 people on the DM page; the owner can rename the group, add or remove members and delete it. The owner is marked with a gold crown, and members are managed from the right-hand panel.',
+      'Direct messages are now end-to-end encrypted: DM text is encrypted on your device and your private key never leaves it. A new device cannot read old encrypted messages, and lost keys mean old messages are unreachable. See the Privacy Policy for details.',
+      'The moderator panel is now a separate page (/modpanel): overview, report queue, members, mod team, punishment history and audit log in one place. Banning uses a dedicated window with category and duration selection on mobile and desktop.',
+      'Settings > Account gained a "Connected devices" section: see your sessions per device and revoke any device or all others; a revoked device is signed out immediately.',
+      'The report window is now step-by-step: category, sub-reason and optional explanation; it slides up as a sheet on mobile and sits centered on desktop.',
+      'The channel list can now be widened or narrowed by dragging its right edge (220-420 px, remembered, double-click resets). Channel and server reordering drag-and-drop was rebuilt: smoother and faster.',
+      'Emoji reactions now appear instantly for everyone without refreshing; the site icon renders correctly in the Chrome site panel and on the home screen; the mobile image viewer toolbar stays fixed on screen.',
+      'The rules page was simplified: items are grouped under headings without repetition, and a new Privacy Policy page (/gizlilik) was published.',
+    ],
+  },
+  {
     version: '0.2.3',
     date: '2026-12-27',
     phase: 'release',

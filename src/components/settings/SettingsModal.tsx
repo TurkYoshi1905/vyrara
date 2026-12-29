@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Twemoji } from '@/components/ui/Twemoji'
 import { DeleteAccountModal } from '@/components/app/DeleteAccountModal'
 import { AudioDeviceControls } from '@/components/settings/AudioDeviceControls'
+import { ConnectedDevices } from '@/components/settings/ConnectedDevices'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { useAuth } from '@/context/auth-context'
 import { detectDeviceKind } from '@/hooks/useAutoPresence'
@@ -37,7 +38,6 @@ import {
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { isModeratorRole } from '@/lib/moderation'
 import { MyReportsPanel } from '@/components/settings/MyReportsPanel'
-import { ModerationPanel } from '@/components/settings/ModerationPanel'
 import { supabase } from '@/lib/supabase'
 import { UPDATE_NOTES, localizedUpdateNote } from '@/updates'
 import { APP_VERSION, PHASE, RELEASE_DATE, VERSION_LABEL } from '@/version'
@@ -331,6 +331,11 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               className={`settings-tabs__item ${tab === item.key ? 'is-active' : ''}`}
               type="button"
               onClick={() => {
+                if (item.key === 'moderation') {
+                  onClose()
+                  navigate('/modpanel')
+                  return
+                }
                 setTab(item.key)
                 setMobileDetail(true)
                 setNotice(null)
@@ -505,6 +510,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   })}
                 </div>
               </div>
+
+              <ConnectedDevices onNotice={(notice) => setNotice(notice)} />
             </section>
           )}
 
@@ -1006,7 +1013,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
           {tab === 'myReports' && <MyReportsPanel />}
 
-          {tab === 'moderation' && isModerator && <ModerationPanel />}
 
           {tab === 'about' && (
             <section className="settings-section">
@@ -1028,6 +1034,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 <div className="settings-row">
                   <span>{t('settingsModal.foundedDate')}</span>
                   <strong>{t('common.foundedDate')}</strong>
+                </div>
+                <div className="settings-row">
+                  <span>{t('common.privacy')}</span>
+                  <Link to="/gizlilik" target="_blank" rel="noopener noreferrer">
+                    {t('common.privacy')}
+                  </Link>
                 </div>
               </div>
 

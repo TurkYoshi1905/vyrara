@@ -177,7 +177,10 @@ export function RegisterPage() {
                     <Link to="/rules" target="_blank" rel="noopener noreferrer">
                       {t('auth.rulesLink')}
                     </Link>{' '}
-                    {t('auth.rulesAcceptSuffix')}
+                    {t('auth.rulesAcceptSuffix')}{' '}
+                    <Link to="/gizlilik" target="_blank" rel="noopener noreferrer">
+                      {t('common.privacy')}
+                    </Link>
                   </span>
                 </label>
 

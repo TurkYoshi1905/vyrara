@@ -33,6 +33,13 @@ function resolveRouteSeo(
       canonicalPath: '/rules',
     }
   }
+  if (pathname === '/gizlilik') {
+    return {
+      title: t('seo.privacyTitle'),
+      description: t('seo.privacyDesc'),
+      canonicalPath: '/gizlilik',
+    }
+  }
   if (pathname === '/login') {
     return { title: t('seo.loginTitle'), description: t('seo.loginDesc'), canonicalPath: '/login' }
   }

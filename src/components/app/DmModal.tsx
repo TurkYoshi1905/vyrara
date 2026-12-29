@@ -188,7 +188,13 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
                     {formatTime(message.created_at, localeForLanguage(language))}
                   </time>
                 </header>
-                <MessageContent content={message.content} />
+                {message.undecryptable ? (
+                  <span className="decrypt-placeholder">
+                    <i className="fa-solid fa-lock" aria-hidden="true" /> {t('dm.undecryptable')}
+                  </span>
+                ) : (
+                  <MessageContent content={message.content} />
+                )}
               </article>
             )
           })

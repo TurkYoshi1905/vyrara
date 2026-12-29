@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { RouteSeo } from '@/components/RouteSeo'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
@@ -18,7 +19,12 @@ import { DirectMessagesPage } from '@/pages/DirectMessagesPage'
 import { ExplorePage } from '@/pages/ExplorePage'
 import { BannedAccountPage } from '@/pages/BannedAccountPage'
 import { RulesPage } from '@/pages/RulesPage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ChangelogPage } from '@/pages/ChangelogPage'
+
+const ModPanelPage = lazy(() =>
+  import('@/pages/ModPanelPage').then((module) => ({ default: module.ModPanelPage })),
+)
 
 // Tercihler React ağacından önce bir kez uygulanır.
 initPreferences()
@@ -45,11 +51,20 @@ export function App() {
         <Route path={`${AUTH_ROUTES.app}/*`} element={<AppShell />} />
         <Route path="/dm" element={<DirectMessagesPage />} />
         <Route path="/explore" element={<ExplorePage />} />
+        <Route
+          path="/modpanel"
+          element={
+            <Suspense fallback={null}>
+              <ModPanelPage />
+            </Suspense>
+          }
+        />
       </Route>
 
       <Route path={AUTH_ROUTES.banned} element={<BannedAccountPage />} />
       <Route path="/invite/:code" element={<InvitePage />} />
       <Route path="/rules" element={<RulesPage />} />
+      <Route path="/gizlilik" element={<PrivacyPage />} />
       <Route path="/changelog" element={<ChangelogPage />} />
 
       {import.meta.env.DEV && <Route path="/__preview" element={<DevPreviewPage />} />}

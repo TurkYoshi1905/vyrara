@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import {
   CHANNELS_WIDTH_DEFAULT,
@@ -21,6 +21,17 @@ export function SidebarResizeHandle({ width, onCommit }: SidebarResizeHandleProp
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null)
   const currentWidth =
     width ?? clampChannelsWidth(CHANNELS_WIDTH_DEFAULT, window.innerWidth)
+
+  // Sürükleme sırasında bileşen kaldırılırsa gövde stillerini geri yükle.
+  useEffect(() => {
+    return () => {
+      if (dragRef.current) {
+        dragRef.current = null
+        document.body.style.cursor = ''
+        document.body.style.userSelect = ''
+      }
+    }
+  }, [])
 
   function applyLive(nextWidth: number) {
     document.documentElement.style.setProperty('--channels-w', `${nextWidth}px`)

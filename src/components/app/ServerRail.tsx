@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
   DndContext,
@@ -10,6 +10,8 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core'
 import {
   SortableContext,
@@ -115,6 +117,8 @@ export function ServerRail({
   const { t } = useI18n()
   const homeLabel = homeActive ? t('dm.title') : t('dm.serverHome')
   const suppressClickRef = useRef(false)
+  const cancelDragRef = useRef(false)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
   const [reducedMotion] = useState(
     () =>
@@ -132,8 +136,41 @@ export function ServerRail({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
+  // Fare/dokunmatik sürüklemede Esc: dnd-kit'in KeyboardSensor'ü yalnızca klavye içindir.
+  useEffect(() => {
+    if (!activeDragId) return
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') cancelDragRef.current = true
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [activeDragId])
+
+  function handleDragStart(event: DragStartEvent) {
+    cancelDragRef.current = false
+    setActiveDragId(String(event.active.id))
+  }
+
+  function handleDragMove(event: DragMoveEvent) {
+    // Liste kenarına gelince otomatik kaydır (ChannelSidebar ile aynı eşikler).
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
+    const rect = scroller.getBoundingClientRect()
+    const EDGE = 48
+    if (pointerY > rect.bottom - EDGE && pointerY <= rect.bottom) {
+      scroller.scrollTop += 10
+    } else if (pointerY < rect.top + EDGE && pointerY >= rect.top) {
+      scroller.scrollTop -= 10
+    }
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     setActiveDragId(null)
+    if (cancelDragRef.current) {
+      cancelDragRef.current = false
+      return
+    }
     if (!onReorderServers || !event.over) return
     const activeId = String(event.active.id)
     const overId = String(event.over.id)
@@ -170,11 +207,15 @@ export function ServerRail({
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
-        onDragStart={(event) => setActiveDragId(String(event.active.id))}
+        onDragStart={handleDragStart}
+        onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
-        onDragCancel={() => setActiveDragId(null)}
+        onDragCancel={() => {
+          cancelDragRef.current = false
+          setActiveDragId(null)
+        }}
       >
-        <div className="server-rail__list">
+        <div className="server-rail__list" ref={scrollRef}>
           <SortableContext
             items={servers.map((server) => server.id)}
             strategy={verticalListSortingStrategy}

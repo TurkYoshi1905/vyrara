@@ -1,8 +1,13 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
+import { localeForLanguage } from '@/lib/format'
 import {
+  clearBanSnapshot,
+  isBanActive,
+  readBanSnapshot,
   reportCategoryLabelKey,
   reportSubcategoryLabelKey,
 } from '@/lib/moderation'
@@ -11,16 +16,34 @@ import '@/styles/waiting.css'
 
 export function BannedAccountPage() {
   const { profile, signOut } = useAuth()
-  const { t } = useI18n()
+  const { t, language } = useI18n()
+  const snapshot = readBanSnapshot()
+  const banCategory = profile?.ban_category ?? snapshot?.ban_category ?? null
+  const banSubcategory = profile?.ban_subcategory ?? snapshot?.ban_subcategory ?? null
+  const banReason = profile?.ban_reason ?? snapshot?.ban_reason ?? null
+  const banUntil = profile?.ban_until ?? snapshot?.ban_until ?? null
 
-  const categoryKey = reportCategoryLabelKey(profile?.ban_category)
-  const subcategoryKey = reportSubcategoryLabelKey(
-    profile?.ban_category,
-    profile?.ban_subcategory,
-  )
-  const untilLabel = profile?.ban_until
-    ? new Date(profile.ban_until).toLocaleString('tr-TR')
-    : null
+  // Profil yüklüyse canlı durum profil alanlarından; değilse (çıkış sonrası) anlık görüntüden.
+  const hasActiveBan = profile ? isBanActive(profile) : isBanActive(snapshot)
+
+  useEffect(() => {
+    if (snapshot && !isBanActive(snapshot)) clearBanSnapshot()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (profile && !isBanActive(profile)) clearBanSnapshot()
+  }, [profile])
+
+  const categoryKey = reportCategoryLabelKey(banCategory)
+  const subcategoryKey = reportSubcategoryLabelKey(banCategory, banSubcategory)
+  const untilLabel =
+    banUntil && !Number.isNaN(new Date(banUntil).getTime())
+      ? new Intl.DateTimeFormat(localeForLanguage(language), {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(banUntil))
+      : null
 
   return (
     <main className="waiting-layout">
@@ -45,18 +68,20 @@ export function BannedAccountPage() {
               <span className="waiting-row__value">{t(subcategoryKey)}</span>
             </div>
           )}
-          {profile?.ban_reason && (
+          {banReason && (
             <div className="waiting-row">
               <span className="waiting-row__key">{t('banned.reason')}</span>
-              <span className="waiting-row__value">{profile.ban_reason}</span>
+              <span className="waiting-row__value">{banReason}</span>
             </div>
           )}
-          <div className="waiting-row">
-            <span className="waiting-row__key">{t('banned.until')}</span>
-            <span className="waiting-row__value waiting-row__value--muted">
-              {untilLabel ?? t('banned.permanent')}
-            </span>
-          </div>
+          {hasActiveBan && (
+            <div className="waiting-row">
+              <span className="waiting-row__key">{t('banned.until')}</span>
+              <span className="waiting-row__value waiting-row__value--muted">
+                {untilLabel ?? t('banned.permanent')}
+              </span>
+            </div>
+          )}
         </div>
 
         <p className="waiting-card__foot">{t('banned.appeal')}</p>

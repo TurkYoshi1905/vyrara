@@ -7,27 +7,24 @@ import { markRulesVisited, RULES_VERSION } from '@/lib/rules'
 import { VERSION_LABEL } from '@/version'
 import '@/styles/auth.css'
 
-const RULE_SECTIONS: Array<{ number: string; titleKey: TranslationKey; bodyKey: TranslationKey }> = [
-  { number: '01', titleKey: 'rulesPage.s1Title', bodyKey: 'rulesPage.s1Body' },
-  { number: '02', titleKey: 'rulesPage.s2Title', bodyKey: 'rulesPage.s2Body' },
-  { number: '03', titleKey: 'rulesPage.s3Title', bodyKey: 'rulesPage.s3Body' },
-  { number: '04', titleKey: 'rulesPage.s4Title', bodyKey: 'rulesPage.s4Body' },
-  { number: '05', titleKey: 'rulesPage.s5Title', bodyKey: 'rulesPage.s5Body' },
-  { number: '06', titleKey: 'rulesPage.s6Title', bodyKey: 'rulesPage.s6Body' },
-  { number: '07', titleKey: 'rulesPage.s7Title', bodyKey: 'rulesPage.s7Body' },
-  { number: '08', titleKey: 'rulesPage.s8Title', bodyKey: 'rulesPage.s8Body' },
-  { number: '09', titleKey: 'rulesPage.s9Title', bodyKey: 'rulesPage.s9Body' },
-  { number: '10', titleKey: 'rulesPage.s10Title', bodyKey: 'rulesPage.s10Body' },
-  { number: '11', titleKey: 'rulesPage.s11Title', bodyKey: 'rulesPage.s11Body' },
-  { number: '12', titleKey: 'rulesPage.s12Title', bodyKey: 'rulesPage.s12Body' },
-  { number: '13', titleKey: 'rulesPage.s13Title', bodyKey: 'rulesPage.s13Body' },
-  { number: '14', titleKey: 'rulesPage.s14Title', bodyKey: 'rulesPage.s14Body' },
-  { number: '15', titleKey: 'rulesPage.s15Title', bodyKey: 'rulesPage.s15Body' },
-  { number: '16', titleKey: 'rulesPage.s16Title', bodyKey: 'rulesPage.s16Body' },
-  { number: '17', titleKey: 'rulesPage.s17Title', bodyKey: 'rulesPage.s17Body' },
-  { number: '18', titleKey: 'rulesPage.s18Title', bodyKey: 'rulesPage.s18Body' },
-  { number: '19', titleKey: 'rulesPage.s19Title', bodyKey: 'rulesPage.s19Body' },
-  { number: '20', titleKey: 'rulesPage.s20Title', bodyKey: 'rulesPage.s20Body' },
+interface RuleGroup {
+  id: string
+  titleKey: TranslationKey
+  rules: number[]
+}
+
+const RULE_GROUPS: RuleGroup[] = [
+  { id: 'spam', titleKey: 'rulesPage.h1Title', rules: [1, 2, 3] },
+  { id: 'taciz-zorbalik', titleKey: 'rulesPage.h2Title', rules: [4, 5, 6] },
+  { id: 'nefret-ayrimcilik', titleKey: 'rulesPage.h3Title', rules: [7, 8] },
+  { id: 'siddet-tehlike', titleKey: 'rulesPage.h4Title', rules: [9, 10, 11] },
+  { id: 'cinsel-uygunsuz', titleKey: 'rulesPage.h5Title', rules: [12, 13] },
+  { id: 'dolandiricilik-kisisel-veri', titleKey: 'rulesPage.h6Title', rules: [14, 15, 16, 17] },
+  {
+    id: 'genel-kurallar',
+    titleKey: 'rulesPage.h7Title',
+    rules: [18, 19, 20, 21, 22, 23, 24, 25, 26],
+  },
 ]
 
 export function RulesPage() {
@@ -61,16 +58,33 @@ export function RulesPage() {
         </header>
 
         <p className="rules-lead">{t('rulesPage.lead')}</p>
+        <p className="rules-lead">{t('rulesPage.updated')}</p>
 
-        <div className="rules-grid">
-          {RULE_SECTIONS.map((item) => (
-            <article key={item.number} className="rules-card">
-              <span className="rules-card__num">{item.number}</span>
-              <h2>{t(item.titleKey)}</h2>
-              <p>{t(item.bodyKey)}</p>
-            </article>
+        <nav className="rules-toc" aria-label={t('rulesPage.contents')}>
+          <span className="rules-toc__title">{t('rulesPage.contents')}</span>
+          {RULE_GROUPS.map((group) => (
+            <a key={group.id} href={`#${group.id}`}>
+              {t(group.titleKey)}
+            </a>
           ))}
-        </div>
+        </nav>
+
+        {RULE_GROUPS.map((group) => (
+          <section key={group.id} id={group.id} className="rules-group" aria-labelledby={`${group.id}-title`}>
+            <h2 id={`${group.id}-title`} className="rules-group__title">
+              {t(group.titleKey)}
+            </h2>
+            <div className="rules-grid">
+              {group.rules.map((n) => (
+                <article key={n} className="rules-card">
+                  <span className="rules-card__num">{String(n).padStart(2, '0')}</span>
+                  <h3>{t(`rulesPage.r${n}Title` as TranslationKey)}</h3>
+                  <p>{t(`rulesPage.r${n}Body` as TranslationKey)}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
 
         <footer className="rules-footer">
           <span>
@@ -79,6 +93,7 @@ export function RulesPage() {
           </span>
           <div className="rules-footer__links">
             <Link to="/changelog">{t('common.changelog')}</Link>
+            <Link to="/gizlilik">{t('common.privacy')}</Link>
             <Link to="/login">{t('common.login')}</Link>
             <Link to="/register">{t('common.register')}</Link>
             <Link to="/app">{t('common.goToApp')}</Link>

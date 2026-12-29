@@ -258,6 +258,7 @@ export function ChannelSidebar({
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
+  const cancelDragRef = useRef(false)
   const suppressClickRef = useRef(false)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const menuRootRef = useRef<HTMLDivElement>(null)
@@ -315,7 +316,18 @@ export function ChannelSidebar({
     return map
   }, [channels])
 
+  // Fare/dokunmatik sürüklemede Esc: dnd-kit'in KeyboardSensor'ü yalnızca klavye içindir.
+  useEffect(() => {
+    if (!activeDragId) return
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') cancelDragRef.current = true
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [activeDragId])
+
   function handleDragStart(event: DragStartEvent) {
+    cancelDragRef.current = false
     setActiveDragId(String(event.active.id))
   }
 
@@ -335,6 +347,10 @@ export function ChannelSidebar({
 
   function handleDragEnd(event: DragEndEvent) {
     setActiveDragId(null)
+    if (cancelDragRef.current) {
+      cancelDragRef.current = false
+      return
+    }
     if (!canDrag || !onReorderChannels) return
     const activeId = String(event.active.id)
     const dragged = channels.find((c) => c.id === activeId)
@@ -456,7 +472,10 @@ export function ChannelSidebar({
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
-        onDragCancel={() => setActiveDragId(null)}
+        onDragCancel={() => {
+          cancelDragRef.current = false
+          setActiveDragId(null)
+        }}
       >
         <div className="channel-sidebar__scroll" ref={scrollRef}>
           {server?.description && (

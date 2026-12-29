@@ -22,6 +22,7 @@ import { SettingsModal } from '@/components/settings/SettingsModal'
 import { EmojiAutocomplete } from '@/components/app/EmojiAutocomplete'
 import { EmojiPicker } from '@/components/app/EmojiPicker'
 import { TypingIndicator } from '@/components/app/TypingIndicator'
+import { CreateGroupDmModal, GroupMembersPanel } from '@/components/app/GroupDm'
 import { DeleteMessageModal } from '@/components/app/DeleteMessageModal'
 import type { DeleteMessageTarget } from '@/components/app/DeleteMessageModal'
 import { MessageActionSheet } from '@/components/app/MessageActionSheet'
@@ -72,9 +73,23 @@ import {
 } from '@/lib/reactions'
 import { applyReactionToggle, buildReactionsByMessage } from '@/types/custom-emoji'
 import type { ReactionsByMessage } from '@/types/custom-emoji'
+import {
+  addGroupMember,
+  createGroupDm,
+  deleteGroupDm,
+  groupDmErrorCode,
+  leaveGroupDm,
+  loadGroupDm,
+  loadGroupDms,
+  removeGroupMember,
+  renameGroupDm,
+  subscribeGroupDm,
+} from '@/lib/group-dm'
+import type { GroupDm } from '@/lib/group-dm'
 import { loadEffectivePresence } from '@/lib/presence'
 import { supabase } from '@/lib/supabase'
 import { createServer, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
+import type { TranslationKey } from '@/i18n'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
 import type { MemberStatus, Server } from '@/types/workspace'
 import '@/styles/workspace.css'
@@ -107,6 +122,11 @@ export function DirectMessagesPage() {
   const [busy, setBusy] = useState(false)
 
   const [active, setActive] = useState<FriendView | null>(null)
+  const [groups, setGroups] = useState<GroupDm[]>([])
+  const [activeGroup, setActiveGroup] = useState<GroupDm | null>(null)
+  const [groupPanelOpen, setGroupPanelOpen] = useState(false)
+  const [groupCreateOpen, setGroupCreateOpen] = useState(false)
+  const [groupBusy, setGroupBusy] = useState(false)
   const [ownStatus, setOwnStatus] = useState<MemberStatus | null>(null)
   const [dmId, setDmId] = useState<string | null>(null)
   const [messages, setMessages] = useState<DmMessage[]>([])
@@ -170,16 +190,18 @@ export function DirectMessagesPage() {
 
   const refresh = useCallback(async () => {
     if (!user) return
-    const [nextFriends, nextDmPeers, nextRequests, nextOutgoing] = await Promise.all([
+    const [nextFriends, nextDmPeers, nextRequests, nextOutgoing, nextGroups] = await Promise.all([
       loadFriends(user.id),
       loadDmConversations(user.id),
       loadRequests(user.id),
       loadOutgoingRequests(user.id),
+      loadGroupDms().catch(() => [] as GroupDm[]),
     ])
     setFriends(nextFriends)
     setDmPeers(nextDmPeers)
     setRequests(nextRequests)
     setOutgoingRequests(nextOutgoing)
+    setGroups(nextGroups)
 
     const merged = new Map<string, FriendView>()
     for (const f of nextFriends) merged.set(f.id, f)
@@ -194,6 +216,7 @@ export function DirectMessagesPage() {
       )
       if (found) {
         setActive(found)
+        setActiveGroup(null)
         setMobileView('chat')
       }
     }
@@ -343,7 +366,7 @@ export function DirectMessagesPage() {
   }, [user, refresh, t])
 
   useEffect(() => {
-    if (!active || !user) return
+    if ((!active && !activeGroup) || !user) return
     let alive = true
     let knownMessageIds: string[] = []
     let reconcileTimer: number | null = null
@@ -366,7 +389,10 @@ export function DirectMessagesPage() {
     setDmReactions({})
     setReactionPicker(null)
     setLoadingDm(true)
-    void ensureDmChannel(user.id, active.id)
+    const openingChannel = activeGroup
+      ? Promise.resolve(activeGroup.id)
+      : ensureDmChannel(user.id, active!.id)
+    void openingChannel
       .then(async (id) => {
         const rows = await loadDmMessages(id)
         if (!alive) return
@@ -434,7 +460,35 @@ export function DirectMessagesPage() {
       unsubscribe?.()
       unsubscribeReactions?.()
     }
-  }, [active, user, t])
+  }, [active, activeGroup, user, t])
+
+  // Grup üyeleri/adı değişince (veya gruptan çıkarılınca) güncel grubu yeniden yükle.
+  const activeGroupId = activeGroup?.id ?? null
+  useEffect(() => {
+    if (!activeGroupId || !user) return
+    return subscribeGroupDm(activeGroupId, () => {
+      void loadGroupDm(activeGroupId)
+        .then((fresh) => {
+          if (!fresh) {
+            setActiveGroup(null)
+            setActive(null)
+            setDmId(null)
+            setMessages([])
+            setGroupPanelOpen(false)
+            setMobileView('list')
+            setGroups((current) => current.filter((group) => group.id !== activeGroupId))
+            setNotice({ kind: 'ok', text: t('groupDm.noticeYouRemoved') })
+            void refresh().catch(() => undefined)
+            return
+          }
+          setActiveGroup((current) => (current?.id === fresh.id ? fresh : current))
+          setGroups((current) =>
+            current.map((group) => (group.id === fresh.id ? fresh : group)),
+          )
+        })
+        .catch(() => undefined)
+    })
+  }, [activeGroupId, user, refresh, t])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
@@ -522,13 +576,19 @@ export function DirectMessagesPage() {
 
   function openDeleteFor(message: DmMessage) {
     const own = message.author_id === user?.id
+    const author =
+      activeGroup?.members.find((member) => member.id === message.author_id) ?? active
     setDeleteTarget({
       id: message.id,
       content: message.content,
       created_at: message.created_at,
-      authorName: own ? (profile?.display_name ?? t('dm.you')) : (active?.display_name ?? t('common.member')),
-      authorAvatar: own ? (profile?.avatar_url ?? null) : (active?.avatar_url ?? null),
-      authorStatus: own ? (ownStatus ?? profile?.status ?? 'online') : (active?.status ?? 'online'),
+      authorName: own
+        ? (profile?.display_name ?? t('dm.you'))
+        : (author?.display_name ?? t('common.member')),
+      authorAvatar: own ? (profile?.avatar_url ?? null) : (author?.avatar_url ?? null),
+      authorStatus: own
+        ? (ownStatus ?? profile?.status ?? 'online')
+        : (author?.status ?? 'online'),
     })
   }
 
@@ -554,12 +614,13 @@ export function DirectMessagesPage() {
       setMessages((current) =>
         current.some((item) => item.id === message.id) ? current : [...current, message],
       )
-      if (active) {
+      const mentionCandidates = active ? [active] : (activeGroup?.members ?? [])
+      if (mentionCandidates.length > 0) {
         void dispatchMentionNotifications({
           actorId: user.id,
           content: message.content,
           kind: 'dm_mention',
-          candidates: [active],
+          candidates: mentionCandidates,
           dmChannelId: dmId,
           messageId: message.id,
         })
@@ -588,6 +649,8 @@ export function DirectMessagesPage() {
 
   function closeChat() {
     setActive(null)
+    setActiveGroup(null)
+    setGroupPanelOpen(false)
     setDmId(null)
     setMessages([])
     setDmReactions({})
@@ -668,6 +731,129 @@ export function DirectMessagesPage() {
       return
     }
     await refreshProfile()
+  }
+
+  function groupErrorText(cause: unknown): string {
+    return t(`groupDm.err.${groupDmErrorCode(cause)}` as TranslationKey)
+  }
+
+  function syncGroup(fresh: GroupDm) {
+    setActiveGroup((current) => (current?.id === fresh.id ? fresh : current))
+    setGroups((current) => {
+      const exists = current.some((group) => group.id === fresh.id)
+      return exists
+        ? current.map((group) => (group.id === fresh.id ? fresh : group))
+        : [fresh, ...current]
+    })
+  }
+
+  async function reloadActiveGroup(): Promise<GroupDm | null> {
+    if (!activeGroup) return null
+    const fresh = await loadGroupDm(activeGroup.id)
+    if (fresh) syncGroup(fresh)
+    return fresh
+  }
+
+  function closeActiveGroupChat() {
+    setActiveGroup(null)
+    setActive(null)
+    setDmId(null)
+    setMessages([])
+    setGroupPanelOpen(false)
+    setMobileView('list')
+  }
+
+  async function handleCreateGroup(name: string, memberIds: string[]): Promise<boolean> {
+    setGroupBusy(true)
+    try {
+      const channelId = await createGroupDm(name, memberIds)
+      const fresh = await loadGroupDm(channelId)
+      await refresh()
+      setNotice({ kind: 'ok', text: t('groupDm.noticeCreated') })
+      if (fresh) {
+        setActive(null)
+        setActiveGroup(fresh)
+        setDmId(null)
+        setMobileView('chat')
+      }
+      return true
+    } catch (cause) {
+      setNotice({ kind: 'error', text: groupErrorText(cause) })
+      return false
+    } finally {
+      setGroupBusy(false)
+    }
+  }
+
+  async function runGroupAction(action: () => Promise<void>, noticeKey: TranslationKey) {
+    setGroupBusy(true)
+    try {
+      await action()
+      await reloadActiveGroup().catch(() => null)
+      setNotice({ kind: 'ok', text: t(noticeKey) })
+    } catch (cause) {
+      setNotice({ kind: 'error', text: groupErrorText(cause) })
+    } finally {
+      setGroupBusy(false)
+    }
+  }
+
+  async function handleRenameGroup(name: string) {
+    if (!activeGroup) return
+    await runGroupAction(
+      () => renameGroupDm(activeGroup.id, name),
+      'groupDm.noticeRenamed',
+    )
+  }
+
+  async function handleAddGroupMember(userId: string) {
+    if (!activeGroup) return
+    await runGroupAction(
+      () => addGroupMember(activeGroup.id, userId),
+      'groupDm.noticeAdded',
+    )
+  }
+
+  async function handleRemoveGroupMember(userId: string) {
+    if (!activeGroup) return
+    await runGroupAction(
+      () => removeGroupMember(activeGroup.id, userId),
+      'groupDm.noticeRemoved',
+    )
+  }
+
+  async function handleLeaveGroup() {
+    if (!activeGroup) return
+    const channelId = activeGroup.id
+    setGroupBusy(true)
+    try {
+      await leaveGroupDm(channelId)
+      closeActiveGroupChat()
+      setGroups((current) => current.filter((group) => group.id !== channelId))
+      setNotice({ kind: 'ok', text: t('groupDm.noticeLeft') })
+      void refresh().catch(() => undefined)
+    } catch (cause) {
+      setNotice({ kind: 'error', text: groupErrorText(cause) })
+    } finally {
+      setGroupBusy(false)
+    }
+  }
+
+  async function handleDeleteGroup() {
+    if (!activeGroup) return
+    const channelId = activeGroup.id
+    setGroupBusy(true)
+    try {
+      await deleteGroupDm(channelId)
+      closeActiveGroupChat()
+      setGroups((current) => current.filter((group) => group.id !== channelId))
+      setNotice({ kind: 'ok', text: t('groupDm.noticeDeleted') })
+      void refresh().catch(() => undefined)
+    } catch (cause) {
+      setNotice({ kind: 'error', text: groupErrorText(cause) })
+    } finally {
+      setGroupBusy(false)
+    }
   }
 
   async function handleJoinedServer(serverId: string) {
@@ -838,6 +1024,53 @@ export function DirectMessagesPage() {
             <FriendListSkeleton />
           ) : listFilter !== 'requests' && (
             <>
+              {listFilter === 'all' && (
+                <>
+                  <h3 className="dm-list__section-title dm-list__section-title--row">
+                    <span>
+                      {t('groupDm.sectionTitle')}{' '}
+                      <span className="dm-list__count">{groups.length}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title={t('groupDm.newGroup')}
+                      aria-label={t('groupDm.newGroup')}
+                      onClick={() => setGroupCreateOpen(true)}
+                    >
+                      <i className="fa-solid fa-plus" aria-hidden="true" />
+                    </button>
+                  </h3>
+                  {groups.length === 0 && (
+                    <p className="settings-footnote">{t('groupDm.noGroups')}</p>
+                  )}
+                  {groups.map((group) => (
+                    <button
+                      key={group.id}
+                      type="button"
+                      className={`dm-list__item ${activeGroup?.id === group.id ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setActiveGroup(group)
+                        setActive(null)
+                        setDmId(null)
+                        setGroupPanelOpen(false)
+                        setMobileView('chat')
+                      }}
+                    >
+                      <i className="fa-solid fa-users" aria-hidden="true" />
+                      <span className="dm-list__names">
+                        <strong>{group.name}</strong>
+                        <small>
+                          {t('groupDm.memberCount').replace(
+                            '{n}',
+                            String(group.members.length),
+                          )}
+                        </small>
+                      </span>
+                    </button>
+                  ))}
+                </>
+              )}
               <h3 className="dm-list__section-title">
                 {listFilter === 'online' ? t('dm.onlineFriends') : t('friends.title')}{' '}
                 <span className="dm-list__count">
@@ -856,6 +1089,8 @@ export function DirectMessagesPage() {
                   type="button"
                   onClick={() => {
                     setActive(friend)
+                    setActiveGroup(null)
+                    setGroupPanelOpen(false)
                     setDmId(null)
                     setMobileView('chat')
                   }}
@@ -1000,7 +1235,17 @@ export function DirectMessagesPage() {
           >
             <i className="fa-solid fa-arrow-left" aria-hidden="true" />
           </button>
-          {active ? (
+          {activeGroup ? (
+            <div className="dm-chat__profile-trigger">
+              <span className="dm-list__avatar" aria-hidden="true">
+                <i className="fa-solid fa-users" />
+              </span>
+              <strong>{activeGroup.name}</strong>
+              <small>
+                {t('groupDm.memberCount').replace('{n}', String(activeGroup.members.length))}
+              </small>
+            </div>
+          ) : active ? (
             <button
               type="button"
               className="dm-chat__profile-trigger"
@@ -1026,6 +1271,18 @@ export function DirectMessagesPage() {
           )}
           <span className="chat-pane__head-right">
             <NotificationBell />
+            {activeGroup && (
+              <button
+                type="button"
+                className="icon-button"
+                title={t('groupDm.openMembers')}
+                aria-label={t('groupDm.openMembers')}
+                aria-pressed={groupPanelOpen}
+                onClick={() => setGroupPanelOpen((open) => !open)}
+              >
+                <i className="fa-solid fa-users" aria-hidden="true" />
+              </button>
+            )}
             {active && dmId && (
               <button
                 className="icon-button icon-button--danger"
@@ -1095,7 +1352,13 @@ export function DirectMessagesPage() {
                 const previous = messages[index - 1]
                 const grouped = previous?.author_id === message.author_id
                 const own = message.author_id === user?.id
-                const authorStatus = own ? (ownStatus ?? profile?.status ?? 'online') : active.status
+                const authorMember = activeGroup
+                  ? activeGroup.members.find((member) => member.id === message.author_id)
+                  : undefined
+                const peerView: FriendView | null = own ? null : (authorMember ?? active)
+                const authorStatus = own
+                  ? (ownStatus ?? profile?.status ?? 'online')
+                  : (peerView?.status ?? 'online')
                 const isEditing = editingId === message.id
                 const isMentioned = Boolean(
                   profile?.username &&
@@ -1136,18 +1399,22 @@ export function DirectMessagesPage() {
                       className="message__avatar-trigger"
                       aria-label={t('common.openProfileOf').replace(
                         '{name}',
-                        own ? (profile?.display_name ?? t('dm.you')) : active.display_name,
+                        own
+                          ? (profile?.display_name ?? t('dm.you'))
+                          : (peerView?.display_name ?? t('common.member')),
                       )}
                       onClick={() => {
-                        const target = own ? profile : active
+                        const target = own ? profile : peerView
                         if (target) setProfileTarget(target)
                       }}
                     >
                       <Avatar
                         className={`message__avatar status-${authorStatus}`}
-                        src={own ? profile?.avatar_url : active.avatar_url}
+                        src={own ? profile?.avatar_url : (peerView?.avatar_url ?? null)}
                         name={
-                          own ? (profile?.display_name ?? user?.email ?? 'S') : active.display_name
+                          own
+                            ? (profile?.display_name ?? user?.email ?? 'S')
+                            : (peerView?.display_name ?? t('common.member'))
                         }
                         status={authorStatus}
                         showStatus
@@ -1171,11 +1438,11 @@ export function DirectMessagesPage() {
                             type="button"
                             className="message__author-btn"
                             onClick={() => {
-                              const target = own ? profile : active
+                              const target = own ? profile : peerView
                               if (target) setProfileTarget(target)
                             }}
                           >
-                            {own ? t('dm.you') : active.display_name}
+                            {own ? t('dm.you') : (peerView?.display_name ?? t('common.member'))}
                           </button>
                           <time dateTime={message.created_at}>
                             {formatMessageDateTime(message.created_at)}
@@ -1224,29 +1491,42 @@ export function DirectMessagesPage() {
                         </div>
                       ) : (
                         <>
-                          <MessageContent
-                            content={message.content}
-                            mediaMeta={{
-                              authorName: own
-                                ? (profile?.display_name ?? user?.email ?? 'Sen')
-                                : active.display_name,
-                              authorUsername: own ? (profile?.username ?? null) : active.username,
-                              authorAvatar: own ? (profile?.avatar_url ?? null) : active.avatar_url,
-                              createdAt: message.created_at,
-                              onAuthorClick: own
-                                ? profile
-                                  ? () => setProfileTarget(profile)
-                                  : undefined
-                                : () => setProfileTarget(active),
-                            }}
+                          {message.undecryptable ? (
+                            <span className="decrypt-placeholder">
+                              <i className="fa-solid fa-lock" aria-hidden="true" />{' '}
+                              {t('dm.undecryptable')}
+                            </span>
+                          ) : (
+                            <MessageContent
+                              content={message.content}
+                              mediaMeta={{
+                                authorName: own
+                                  ? (profile?.display_name ?? user?.email ?? 'Sen')
+                                  : (peerView?.display_name ?? t('common.member')),
+                                authorUsername: own
+                                  ? (profile?.username ?? null)
+                                  : (peerView?.username ?? null),
+                                authorAvatar: own
+                                  ? (profile?.avatar_url ?? null)
+                                  : (peerView?.avatar_url ?? null),
+                                createdAt: message.created_at,
+                                onAuthorClick: own
+                                  ? profile
+                                    ? () => setProfileTarget(profile)
+                                    : undefined
+                                  : peerView
+                                    ? () => setProfileTarget(peerView)
+                                    : undefined,
+                              }}
                             onGoToServer={(serverId) =>
                               navigate(`/app?server=${encodeURIComponent(serverId)}`)
                             }
-                            onServerJoined={() => {
-                              invalidateWorkspace(user?.id ?? null)
-                              void loadServers()
-                            }}
-                          />
+                              onServerJoined={() => {
+                                invalidateWorkspace(user?.id ?? null)
+                                void loadServers()
+                              }}
+                            />
+                          )}
                           <ReactionPills
                             groups={dmReactions[message.id] ?? []}
                             currentUserId={user?.id ?? null}
@@ -1254,9 +1534,11 @@ export function DirectMessagesPage() {
                             resolveUserName={(userId) =>
                               userId === user?.id
                                 ? t('dm.you')
-                                : userId === active.id
-                                  ? active.display_name
-                                  : t('common.member')
+                                : (activeGroup?.members.find((member) => member.id === userId)
+                                    ?.display_name ??
+                                  (active && userId === active.id
+                                    ? active.display_name
+                                    : t('common.member')))
                             }
                             onToggle={(selection) => {
                               if (selection.kind === 'unicode')
@@ -1306,8 +1588,8 @@ export function DirectMessagesPage() {
                               setReportTarget({
                                 messageId: message.id,
                                 authorId: message.author_id,
-                                authorName: active?.display_name ?? t('common.member'),
-                                authorAvatar: active?.avatar_url ?? null,
+                                authorName: peerView?.display_name ?? t('common.member'),
+                                authorAvatar: peerView?.avatar_url ?? null,
                                 content: message.content,
                                 createdAt: message.created_at,
                                 dmChannelId: dmId,
@@ -1338,7 +1620,7 @@ export function DirectMessagesPage() {
           )}
         </div>
 
-        {active && (
+        {(active || activeGroup) && (
           <>
             <TypingIndicator names={typingNames} />
             <div className="composer">
@@ -1524,12 +1806,14 @@ export function DirectMessagesPage() {
         onCopy={(content) => void navigator.clipboard.writeText(content)}
         onReport={(target) => {
           const msg = messages.find((item) => item.id === target.id)
-          if (!msg || !active) return
+          if (!msg) return
+          const reportAuthor =
+            activeGroup?.members.find((member) => member.id === msg.author_id) ?? active
           setReportTarget({
             messageId: msg.id,
             authorId: msg.author_id,
-            authorName: active.display_name,
-            authorAvatar: active.avatar_url ?? null,
+            authorName: reportAuthor?.display_name ?? t('common.member'),
+            authorAvatar: reportAuthor?.avatar_url ?? null,
             content: msg.content,
             createdAt: msg.created_at,
             dmChannelId: dmId,
@@ -1542,6 +1826,31 @@ export function DirectMessagesPage() {
         reporterId={user?.id ?? null}
         onClose={() => setReportTarget(null)}
       />
+
+      <CreateGroupDmModal
+        open={groupCreateOpen}
+        friends={friends}
+        busy={groupBusy}
+        onClose={() => setGroupCreateOpen(false)}
+        onCreate={handleCreateGroup}
+      />
+
+      {groupPanelOpen && activeGroup && (
+        <GroupMembersPanel
+          group={activeGroup}
+          currentUserId={user?.id ?? null}
+          candidates={friends.filter(
+            (friend) => !activeGroup.members.some((member) => member.id === friend.id),
+          )}
+          busy={groupBusy}
+          onClose={() => setGroupPanelOpen(false)}
+          onRename={handleRenameGroup}
+          onAdd={handleAddGroupMember}
+          onRemove={handleRemoveGroupMember}
+          onLeave={handleLeaveGroup}
+          onDelete={handleDeleteGroup}
+        />
+      )}
 
       <DeleteMessageModal
         target={deleteTarget}
@@ -1558,7 +1867,11 @@ export function DirectMessagesPage() {
         member={profileTarget}
         onMessage={(member) => {
           const found = allContacts.find((f) => f.id === member.id)
-          if (found) setActive(found)
+          if (found) {
+            setActive(found)
+            setActiveGroup(null)
+            setGroupPanelOpen(false)
+          }
         }}
         onEditSelf={() => {
           setProfileTarget(null)

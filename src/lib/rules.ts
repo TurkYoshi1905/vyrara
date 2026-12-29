@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
 
-export const RULES_VERSION = '0.2.0'
+export const RULES_VERSION = '0.2.4'
 const VISITED_KEY = `vyrara.rules.visited.${RULES_VERSION}`
 const PENDING_EMAIL_KEY = 'vyrara.rules.pending_email'
 const CHANNEL_NAME = 'vyrara-rules-visited'

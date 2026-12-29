@@ -1,3 +1,9 @@
+import {
+  decryptDmEnvelope,
+  encryptDmText,
+  ensureMyDeviceKey,
+  memberUserIdsForChannel,
+} from '@/lib/e2ee'
 import { loadEffectivePresence } from '@/lib/presence'
 import { translateCurrent } from '@/lib/preferences'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
@@ -34,6 +40,10 @@ export interface DmMessage {
   content: string
   created_at: string
   edited_at: string | null
+  /** Çözüldükten sonra daima null; şifreli satır yalnızca içeride taşınır. */
+  enc_envelope?: string | null
+  /** Bu cihaz zarfı açamadıysa true ve content boştur. */
+  undecryptable?: boolean
 }
 
 /** Gömülü select'in alan alan karşılığı. `any` sınırı burada kapanır. */
@@ -394,16 +404,81 @@ export async function ensureDmChannel(fromId: string, otherId: string): Promise<
   return created.id
 }
 
+/** DB satırının ham hâli: legacy satırda content, şifrelide enc_envelope dolu. */
+interface DmMessageRow {
+  id: string
+  dm_channel_id: string
+  author_id: string
+  content: string | null
+  enc_envelope: string | null
+  created_at: string
+  edited_at: string | null
+}
+
+// getUser() ağ isteği yapar; ilk çağrıda çözülüp oturum boyunca cache'lenir.
+let currentUserIdPromise: Promise<string | null> | null = null
+
+if (isSupabaseConfigured) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') currentUserIdPromise = null
+  })
+}
+
+function currentUserId(): Promise<string | null> {
+  if (!currentUserIdPromise) {
+    currentUserIdPromise = supabase.auth
+      .getUser()
+      .then(({ data }) => data.user?.id ?? null)
+      .catch(() => null)
+  }
+  return currentUserIdPromise
+}
+
+/** Cihaz anahtarını garanti eder; başarısız olursa mesaj akışı yine de sürer. */
+async function ensureCurrentDeviceKey(userId?: string): Promise<void> {
+  try {
+    const uid = userId ?? (await currentUserId())
+    if (uid) await ensureMyDeviceKey(uid)
+  } catch {
+    // Legacy satırlar ve düz metin gönderim bu olmadan da çalışır.
+  }
+}
+
+async function decryptDmRow(row: DmMessageRow): Promise<DmMessage> {
+  const base = {
+    id: row.id,
+    dm_channel_id: row.dm_channel_id,
+    author_id: row.author_id,
+    created_at: row.created_at,
+    edited_at: row.edited_at,
+    enc_envelope: null,
+  }
+  if (row.content != null) return { ...base, content: row.content }
+  if (row.enc_envelope) {
+    try {
+      return { ...base, content: await decryptDmEnvelope(row.enc_envelope) }
+    } catch {
+      return { ...base, content: '', undecryptable: true }
+    }
+  }
+  return { ...base, content: '', undecryptable: true }
+}
+
+function decryptDmRows(rows: DmMessageRow[]): Promise<DmMessage[]> {
+  return Promise.all(rows.map(decryptDmRow))
+}
+
 export async function loadDmMessages(dmId: string): Promise<DmMessage[]> {
   requireConfigured()
+  await ensureCurrentDeviceKey()
   const { data, error } = await supabase
     .from('dm_messages')
-    .select('id, dm_channel_id, author_id, content, created_at, edited_at')
+    .select('id, dm_channel_id, author_id, content, enc_envelope, created_at, edited_at')
     .eq('dm_channel_id', dmId)
     .order('created_at', { ascending: true })
     .limit(200)
   if (error) throw error
-  return (data ?? []) as DmMessage[]
+  return decryptDmRows((data ?? []) as DmMessageRow[])
 }
 
 export async function sendDmMessage(
@@ -415,13 +490,20 @@ export async function sendDmMessage(
   const clean = content.trim()
   if (!clean) throw new Error('Mesaj boş olamaz.')
   if (clean.length > 4000) throw new Error('Mesaj en fazla 4000 karakter olabilir.')
+  await ensureCurrentDeviceKey(authorId)
+  const sealed = await encryptDmText(await memberUserIdsForChannel(dmId), clean)
   const { data, error } = await supabase
     .from('dm_messages')
-    .insert({ dm_channel_id: dmId, author_id: authorId, content: clean })
-    .select('id, dm_channel_id, author_id, content, created_at, edited_at')
+    .insert({
+      dm_channel_id: dmId,
+      author_id: authorId,
+      content: sealed.content,
+      enc_envelope: sealed.enc_envelope,
+    })
+    .select('id, dm_channel_id, author_id, content, enc_envelope, created_at, edited_at')
     .single()
   if (error) throw error
-  return data as DmMessage
+  return decryptDmRow(data as DmMessageRow)
 }
 
 export interface DmSubscriptionHandlers {
@@ -439,15 +521,29 @@ export async function updateDmMessage(
   const clean = content.trim()
   if (!clean) throw new Error('Mesaj boş olamaz.')
   if (clean.length > 4000) throw new Error('Mesaj en fazla 4000 karakter olabilir.')
-  const { data, error } = await supabase
+  await ensureCurrentDeviceKey(authorId)
+  const { data: existing } = await supabase
     .from('dm_messages')
-    .update({ content: clean, edited_at: new Date().toISOString() })
+    .select('dm_channel_id')
     .eq('id', messageId)
     .eq('author_id', authorId)
-    .select('id, dm_channel_id, author_id, content, created_at, edited_at')
+    .maybeSingle()
+  const channelId = (existing as { dm_channel_id: string } | null)?.dm_channel_id
+  const memberIds = channelId ? await memberUserIdsForChannel(channelId) : [authorId]
+  const sealed = await encryptDmText(memberIds, clean)
+  const { data, error } = await supabase
+    .from('dm_messages')
+    .update({
+      content: sealed.content,
+      enc_envelope: sealed.enc_envelope,
+      edited_at: new Date().toISOString(),
+    })
+    .eq('id', messageId)
+    .eq('author_id', authorId)
+    .select('id, dm_channel_id, author_id, content, enc_envelope, created_at, edited_at')
     .single()
   if (error) throw error
-  return data as DmMessage
+  return decryptDmRow(data as DmMessageRow)
 }
 
 export async function deleteDmMessage(messageId: string, authorId: string): Promise<void> {
@@ -478,7 +574,9 @@ export function subscribeDmMessages(
         table: 'dm_messages',
         filter: `dm_channel_id=eq.${dmId}`,
       },
-      (payload) => handlers.onInsert(payload.new as DmMessage),
+      (payload) => {
+        void decryptDmRow(payload.new as DmMessageRow).then(handlers.onInsert)
+      },
     )
     .on(
       'postgres_changes',
@@ -488,7 +586,11 @@ export function subscribeDmMessages(
         table: 'dm_messages',
         filter: `dm_channel_id=eq.${dmId}`,
       },
-      (payload) => handlers.onUpdate?.(payload.new as DmMessage),
+      (payload) => {
+        void decryptDmRow(payload.new as DmMessageRow).then((message) =>
+          handlers.onUpdate?.(message),
+        )
+      },
     )
     .on(
       'postgres_changes',

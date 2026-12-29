@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
 import { Avatar } from '@/components/ui/Avatar'
 import { useI18n } from '@/hooks/useI18n'
@@ -49,6 +49,8 @@ export function ReportMessageModal({
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [step, setStep] = useState<WizardStep>(0)
+  const stepHeadingRef = useRef<HTMLSpanElement>(null)
+  const prevStepRef = useRef<WizardStep>(0)
 
   useEffect(() => {
     if (target) {
@@ -61,6 +63,13 @@ export function ReportMessageModal({
       setStep(0)
     }
   }, [target])
+
+  // Adım değişince odağı adım başlığına taşı (ilk açılışta Overlay'in odağı korunur).
+  useEffect(() => {
+    if (prevStepRef.current === step) return
+    prevStepRef.current = step
+    stepHeadingRef.current?.focus({ preventScroll: true })
+  }, [step])
 
   if (!target) return null
 
@@ -131,7 +140,8 @@ export function ReportMessageModal({
           </button>
         </div>
       ) : (
-        <div className="modal-body report-modal__body">
+        <>
+          <div className="modal-body report-modal__body">
           <div className="report-progress" aria-label={stepLabel}>
             <span>{stepLabel}</span>
             <div className="report-progress__bar" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={3}>
@@ -150,7 +160,13 @@ export function ReportMessageModal({
                   <p>{target.content.trim().slice(0, 280)}</p>
                 </div>
               </div>
-              <span className="report-modal__label">{t('report.categoryLabel')}</span>
+              <span
+                className="report-modal__label"
+                tabIndex={-1}
+                ref={stepHeadingRef}
+              >
+                {t('report.categoryLabel')}
+              </span>
               <div
                 className="report-categories"
                 role="radiogroup"
@@ -183,7 +199,13 @@ export function ReportMessageModal({
 
           {step === 1 && activeCategory && (
             <div className="report-step" key="step-1">
-              <span className="report-modal__label">{t('report.subcategoryLabel')}</span>
+              <span
+                className="report-modal__label"
+                tabIndex={-1}
+                ref={stepHeadingRef}
+              >
+                {t('report.subcategoryLabel')}
+              </span>
               <div
                 className="report-subs report-subs--column"
                 role="radiogroup"
@@ -205,22 +227,18 @@ export function ReportMessageModal({
                   </button>
                 ))}
               </div>
-              <div className="modal-actions report-modal__actions">
-                <button
-                  type="button"
-                  className="btn btn--ghost"
-                  onClick={() => setStep(0)}
-                  disabled={busy}
-                >
-                  <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('common.back')}
-                </button>
-              </div>
             </div>
           )}
 
           {step === 2 && (
             <div className="report-step" key="step-2">
-              <span className="report-modal__label">{t('report.summaryLabel')}</span>
+              <span
+                className="report-modal__label"
+                tabIndex={-1}
+                ref={stepHeadingRef}
+              >
+                {t('report.summaryLabel')}
+              </span>
               <div className="report-summary">
                 <div className="report-summary__row">
                   <span>{t('report.categoryLabel')}</span>
@@ -276,7 +294,28 @@ export function ReportMessageModal({
                 </div>
               )}
 
-              <div className="modal-actions report-modal__actions">
+            </div>
+          )}
+          </div>
+
+          <footer className="report-modal__footer">
+            {step === 0 && (
+              <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
+                {t('common.cancel')}
+              </button>
+            )}
+            {step === 1 && (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => setStep(0)}
+                disabled={busy}
+              >
+                <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('common.back')}
+              </button>
+            )}
+            {step === 2 && (
+              <>
                 <button
                   type="button"
                   className="btn btn--ghost"
@@ -302,18 +341,10 @@ export function ReportMessageModal({
                     </>
                   )}
                 </button>
-              </div>
-            </div>
-          )}
-
-          {step === 0 && (
-            <div className="modal-actions report-modal__actions">
-              <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
-                {t('common.cancel')}
-              </button>
-            </div>
-          )}
-        </div>
+              </>
+            )}
+          </footer>
+        </>
       )}
     </Overlay>
   )

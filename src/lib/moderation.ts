@@ -32,6 +32,7 @@ export interface MessageReport {
   reporter_username?: string | null
   reported_name?: string | null
   reported_username?: string | null
+  reported_avatar?: string | null
   server_name?: string | null
   channel_name?: string | null
   reviewer_name?: string | null
@@ -168,6 +169,56 @@ export function isModeratorRole(role: PlatformRole | string | null | undefined):
   return role === 'moderator' || role === 'admin' || role === 'owner'
 }
 
+export function platformRoleRank(role: PlatformRole | string | null | undefined): number {
+  return ROLE_RANK[role as PlatformRole] ?? 0
+}
+
+export const BAN_SNAPSHOT_KEY = 'vyrara.banSnapshot'
+
+export interface BanSnapshot {
+  banned_at: string | null
+  ban_until: string | null
+  ban_reason: string | null
+  ban_category: string | null
+  ban_subcategory: string | null
+}
+
+/** Canlı ban durumunda detaylar oturumdan düşmeden önce saklanır; /banned ekranı buradan okur. */
+export function saveBanSnapshot(row: Partial<BanSnapshot>): void {
+  try {
+    window.sessionStorage.setItem(
+      BAN_SNAPSHOT_KEY,
+      JSON.stringify({
+        banned_at: row.banned_at ?? null,
+        ban_until: row.ban_until ?? null,
+        ban_reason: row.ban_reason ?? null,
+        ban_category: row.ban_category ?? null,
+        ban_subcategory: row.ban_subcategory ?? null,
+      }),
+    )
+  } catch {
+    // yoksay
+  }
+}
+
+export function readBanSnapshot(): BanSnapshot | null {
+  try {
+    const raw = window.sessionStorage.getItem(BAN_SNAPSHOT_KEY)
+    return raw ? (JSON.parse(raw) as BanSnapshot) : null
+  } catch {
+    return null
+  }
+}
+
+/** Süresi dolmuş / kaldırılmış banın eski anlık görüntüsünü temizler. */
+export function clearBanSnapshot(): void {
+  try {
+    window.sessionStorage.removeItem(BAN_SNAPSHOT_KEY)
+  } catch {
+    // yoksay
+  }
+}
+
 export function isBanActive(profile: {
   banned_at?: string | null
   ban_until?: string | null
@@ -250,23 +301,6 @@ export async function loadMyReports(userId: string): Promise<MessageReport[]> {
   return ((data ?? []) as Array<Record<string, unknown>>).map(mapReport)
 }
 
-export async function loadReportQueue(
-  status: ReportStatus | 'all',
-  limit = 30,
-  offset = 0,
-): Promise<MessageReport[]> {
-  if (!isSupabaseConfigured) return []
-  let query = supabase
-    .from('message_reports')
-    .select(REPORT_SELECT)
-    .order('created_at', { ascending: status === 'pending' })
-    .range(offset, offset + limit - 1)
-  if (status !== 'all') query = query.eq('status', status)
-  const { data, error } = await query
-  if (error) throw error
-  return ((data ?? []) as Array<Record<string, unknown>>).map(mapReport)
-}
-
 export async function setReportStatus(
   reportId: string,
   status: 'approved' | 'rejected',
@@ -309,16 +343,6 @@ export async function unbanMember(targetId: string): Promise<void> {
   if (error) throw error
 }
 
-export async function searchPlatformMembers(
-  query: string,
-): Promise<ModerationMember[]> {
-  const { data, error } = await supabase.rpc('search_platform_members', {
-    p_query: query.trim(),
-  })
-  if (error) throw error
-  return (data ?? []) as ModerationMember[]
-}
-
 export async function loadTeam(): Promise<TeamMember[]> {
   if (!isSupabaseConfigured) return []
   const { data, error } = await supabase
@@ -344,28 +368,90 @@ export async function setMemberPlatformRole(
   if (error) throw error
 }
 
-export async function loadModerationLog(limit = 50): Promise<ModerationLogEntry[]> {
-  if (!isSupabaseConfigured) return []
-  const { data, error } = await supabase
-    .from('moderation_log')
-    .select(
-      '*, actor:profiles!moderation_log_actor_id_fkey(display_name), target:profiles!moderation_log_target_id_fkey(display_name)',
-    )
-    .order('created_at', { ascending: false })
-    .limit(limit)
+export interface ModerationOverview {
+  pending_reports: number
+  reports_24h: number
+  bans_24h: number
+  actions_24h: number
+  total_members: number
+  banned_now: number
+}
+
+export async function loadModerationOverview(): Promise<ModerationOverview | null> {
+  const { data, error } = await supabase.rpc('get_moderation_overview')
   if (error) throw error
-  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
-    const actor = row.actor as { display_name?: string } | null
-    const target = row.target as { display_name?: string } | null
-    const rest = Object.fromEntries(
-      Object.entries(row).filter(([key]) => key !== 'actor' && key !== 'target'),
-    )
-    return {
-      ...(rest as unknown as ModerationLogEntry),
-      actor_name: actor?.display_name ?? null,
-      target_name: target?.display_name ?? null,
-    }
+  const row = Array.isArray(data) ? data[0] : data
+  return (row as ModerationOverview | undefined) ?? null
+}
+
+export interface ReportQueuePage {
+  rows: MessageReport[]
+  total: number
+}
+
+export async function loadReportQueuePage(
+  status: ReportStatus | 'all',
+  category: string | null,
+  limit = 25,
+  offset = 0,
+): Promise<ReportQueuePage> {
+  const { data, error } = await supabase.rpc('list_message_reports', {
+    p_status: status === 'all' ? null : status,
+    p_category: category,
+    p_limit: limit,
+    p_offset: offset,
   })
+  if (error) throw error
+  const rows = (data ?? []) as Array<MessageReport & { total_count: number }>
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      reporter_name: row.reporter_name ?? null,
+      reported_name: row.reported_name ?? null,
+    })),
+    total: rows[0]?.total_count ?? 0,
+  }
+}
+
+export interface MemberSearchPage {
+  rows: ModerationMember[]
+  total: number
+}
+
+export async function searchMembersPage(
+  query: string,
+  limit = 25,
+  offset = 0,
+): Promise<MemberSearchPage> {
+  const { data, error } = await supabase.rpc('search_platform_members_page', {
+    p_query: query.trim(),
+    p_limit: limit,
+    p_offset: offset,
+  })
+  if (error) throw error
+  const rows = (data ?? []) as Array<ModerationMember & { total_count: number }>
+  return { rows, total: rows[0]?.total_count ?? 0 }
+}
+
+export interface ModerationLogPage {
+  rows: ModerationLogEntry[]
+  total: number
+}
+
+export async function loadModerationLogPage(
+  limit = 50,
+  offset = 0,
+  p_actions?: string[] | null,
+): Promise<ModerationLogPage> {
+  const { data, error } = await supabase.rpc('list_moderation_log', {
+    p_limit: limit,
+    p_offset: offset,
+    // Sunucu tarafında p_actions desteği yoksa eski imzayla geriye uyumlu kal.
+    ...(p_actions ? { p_actions } : {}),
+  })
+  if (error) throw error
+  const rows = (data ?? []) as Array<ModerationLogEntry & { total_count: number }>
+  return { rows, total: rows[0]?.total_count ?? 0 }
 }
 
 export function subscribeToReports(onChange: () => void): () => void {

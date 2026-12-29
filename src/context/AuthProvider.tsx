@@ -5,6 +5,13 @@ import { rememberAccount } from '@/lib/account-switcher'
 import { AUTH_ROUTES, emailRedirectUrl } from '@/lib/auth-flow'
 import { acceptPlatformRules, consumePendingRulesAccepted } from '@/lib/rules'
 import { translateCurrent } from '@/lib/preferences'
+import {
+  getClientDeviceId,
+  isCurrentDeviceRevoked,
+  registerCurrentDevice,
+  sessionIdFromJwt,
+  touchCurrentDeviceSeen,
+} from '@/lib/devices'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { AuthContext } from '@/context/auth-context'
 import type { AuthContextValue, SignUpInput } from '@/context/auth-context'
@@ -104,6 +111,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [hydrate, readProfile])
 
+  // Cihaz kaydı: access-token session_id başına bir kez (TOKEN_REFRESHED'da tekrar yok).
+  const lastRegisteredSessionRef = useRef<string | null>(null)
+  const lastTouchRef = useRef(0)
+  const deviceSignOutRef = useRef(false)
+
+  const forceDeviceSignOut = useCallback(async () => {
+    if (deviceSignOutRef.current) return
+    deviceSignOutRef.current = true
+    try {
+      await supabase.auth.signOut()
+    } catch (cause) {
+      console.warn('[Vyrara] İptal edilen cihaz çıkışı başarısız:', cause)
+    } finally {
+      setProfile(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!session?.user || !isSupabaseConfigured) {
+      if (!session) lastRegisteredSessionRef.current = null
+      return
+    }
+    const dedupeKey = sessionIdFromJwt(session.access_token) ?? session.user.id
+    if (lastRegisteredSessionRef.current === dedupeKey) return
+    deviceSignOutRef.current = false
+    lastRegisteredSessionRef.current = dedupeKey
+    void registerCurrentDevice(session).catch((cause) => {
+      console.warn('[Vyrara] Cihaz kaydı başarısız:', cause)
+    })
+  }, [session])
+
   // Profil değişiklikleri (onay, durum, bio, avatar) Realtime ile gelir; polling yok.
   useEffect(() => {
     const userId = session?.user.id
@@ -124,6 +162,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void supabase.removeChannel(channel)
     }
   }, [session?.user.id, readProfile])
+
+  // Sekme geri gelince profili yeniden oku: kaçırılan canlı ban/token yenilemesi
+  // bu sayede gecikmeden işlenir (polling değil, odak temelli tek kontrol).
+  // Aynı odak anında cihazın iptal edilip edilmediğini de kontrol eder ve
+  // son görülmeyi en fazla 60 saniyede bir tazeler.
+  useEffect(() => {
+    const userId = session?.user.id
+    if (!userId || !isSupabaseConfigured) return
+    function handleVisible() {
+      if (document.visibilityState !== 'visible') return
+      void readProfile(userId!)
+      void (async () => {
+        try {
+          if (await isCurrentDeviceRevoked(userId!)) {
+            await forceDeviceSignOut()
+            return
+          }
+        } catch (cause) {
+          console.warn('[Vyrara] Cihaz iptal kontrolü başarısız:', cause)
+        }
+        const now = Date.now()
+        if (now - lastTouchRef.current >= 60_000) {
+          lastTouchRef.current = now
+          void touchCurrentDeviceSeen()
+        }
+      })()
+    }
+    document.addEventListener('visibilitychange', handleVisible)
+    window.addEventListener('focus', handleVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisible)
+      window.removeEventListener('focus', handleVisible)
+    }
+  }, [session?.user.id, readProfile, forceDeviceSignOut])
+
+  // Bu cihaz başka yerde iptal edilirse anında çıkış. user_devices realtime
+  // publication'a eklenene dek olay gelmeyebilir; odak kontrolü üsttekini kapatır.
+  useEffect(() => {
+    const userId = session?.user.id
+    if (!userId || !isSupabaseConfigured) return
+    const myDeviceId = getClientDeviceId()
+    const channel = supabase
+      .channel(`vyrara-device:${userId}:${myDeviceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'user_devices',
+          filter: `user_id=eq.${userId},client_device_id=eq.${myDeviceId}`,
+        },
+        (payload) => {
+          const row = payload.new as { client_device_id?: string; revoked_at?: string | null }
+          if (row.client_device_id === myDeviceId && row.revoked_at) {
+            void forceDeviceSignOut()
+          }
+        },
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [session?.user.id, forceDeviceSignOut])
 
   useEffect(() => {
     if (session?.user && profile && session.user.id === profile.id) {
