@@ -58,7 +58,6 @@ import type {
   ReactionsByMessage,
   ReactionSelection,
 } from '@/types/custom-emoji'
-import { VERSION_LABEL } from '@/version'
 import type { ChatMessage } from '@/types/message'
 import type { CustomRole } from '@/types/server-settings'
 import type { Channel, WorkspaceMember } from '@/types/workspace'
@@ -107,7 +106,6 @@ export function ChatPanel({
   const [gifOpen, setGifOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [fileLimitInfo, setFileLimitInfo] = useState<FileLimitInfo | null>(null)
-  const [live, setLive] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
   const [editBusy, setEditBusy] = useState(false)
@@ -250,13 +248,10 @@ export function ChatPanel({
       )
     })
 
-    setLive(configured)
-
     return () => {
       active = false
       unsubscribe()
       unsubscribeReactions()
-      setLive(false)
     }
   }, [channelId, configured])
 
@@ -486,7 +481,6 @@ export function ChatPanel({
           </>
         )}
         <span className="chat-pane__head-right">
-          {configured && live && <span className="chat-pane__live">{t('chat.live')}</span>}
           <NotificationBell onNavigateServerChannel={onNavigateServerChannel} />
           <button
             className={`icon-button ${membersOpen ? 'is-active' : ''}`}
@@ -498,7 +492,6 @@ export function ChatPanel({
           >
             <i className="fa-solid fa-users" aria-hidden="true" />
           </button>
-          <span className="chat-pane__beta">{VERSION_LABEL.toUpperCase()}</span>
         </span>
       </header>
 

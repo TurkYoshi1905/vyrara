@@ -1246,52 +1246,7 @@
   margin-left: auto;
 }
 
-.chat-pane__beta {
-  padding: 4px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: 99px;
-  background: var(--accent-acid-soft);
-  font-family: var(--font-display);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--accent-acid);
-}
 
-.chat-pane__live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--success);
-  border-radius: 99px;
-  background: var(--accent-acid-soft);
-  font-family: var(--font-display);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--success);
-}
-
-.chat-pane__live::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--success);
-  animation: live-ping 2s ease-out infinite;
-}
-
-@keyframes live-ping {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
-}
 
 .chat-pane__body {
   display: flex;
@@ -2195,9 +2150,10 @@
   z-index: 120;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  width: 100vw;
+  width: 100%;
   height: 100dvh;
-  background: rgba(6, 9, 14, 0.78);
+  overscroll-behavior: contain;
+  background: rgba(5, 8, 12, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
@@ -2207,10 +2163,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
   padding: 12px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(11, 14, 18, 0.72);
-  backdrop-filter: blur(12px);
+  background: #0b0e12;
 }
 
 .lightbox-topbar__info {
@@ -2247,6 +2203,7 @@
   place-items: center;
   width: 100%;
   height: 100%;
+  min-height: 0;
   padding: 20px;
   overflow: hidden;
   user-select: none;
@@ -2255,8 +2212,8 @@
 
 .lightbox-image {
   display: block;
-  max-width: 90vw;
-  max-height: calc(100dvh - 104px);
+  max-width: 100%;
+  max-height: 100%;
   border-radius: var(--radius-sm);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
   transform-origin: center center;
@@ -2276,17 +2233,20 @@
 .lightbox-toolbar {
   display: inline-flex;
   align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 4px;
   padding: 4px 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
-  background: rgba(18, 23, 32, 0.9);
+  background: #121824;
 }
 
 .lightbox-btn {
   display: inline-grid;
   place-items: center;
-  min-width: 34px;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 34px;
   padding: 0 8px;
   border: 0;
@@ -4585,10 +4545,6 @@
     padding: 0 8px;
   }
 
-  .chat-pane__beta {
-    padding: 3px 6px;
-  }
-
   .message-list {
     padding: 10px;
   }
@@ -4652,15 +4608,6 @@
 }
 
 /* ---------- Açık tema: bileşen ince ayarları ---------- */
-
-[data-theme='light'] .chat-pane__live {
-  border-color: var(--success-ink);
-  color: var(--success-ink);
-}
-
-[data-theme='light'] .chat-pane__live::before {
-  background: var(--success-ink);
-}
 
 [data-theme='light'] .toast {
   border-color: var(--success-ink);
@@ -5726,18 +5673,18 @@
     border-top: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 0;
     /* Kapat düğmesi bu çubuğun çocuğu olduğundan filtre/backdrop-filter kullanılmaz (sabit konum referansını bozar). */
-    background: rgba(11, 14, 18, 0.96);
+    background: #0b0e12;
   }
 
   .lightbox-toolbar .lightbox-btn {
     flex: 1 1 0;
-    min-width: 44px;
+    min-width: 0;
     height: 44px;
   }
 
   .lightbox-toolbar .lightbox-btn--zoom {
     flex: 1.4 1 0;
-    min-width: 54px;
+    min-width: 0;
   }
 
   .lightbox-divider {
@@ -5758,7 +5705,44 @@
   }
 
   .lightbox-image {
-    max-width: 96vw;
-    max-height: calc(100dvh - 176px - env(safe-area-inset-bottom, 0px));
+    max-width: 100%;
+    max-height: 100%;
+  }
+}
+
+/* ---------- v0.2.4: mobil UserPanel taşması düzeltmesi ----------
+   Kaynak: ses kümesi flex ile hiç küçülmüyordu ve chevron, kendinden daha
+   spesifik `.user-panel__voice .icon-button` kuralı yüzünden 18px yerine
+   32px çıkıyordu. 327px altında satır fiziksel olarak taşıyordu. */
+.user-panel__voice .user-panel__voice-chevron {
+  width: 18px;
+  min-width: 18px;
+}
+
+@media (max-width: 768px) {
+  .user-panel__identity {
+    gap: 6px;
+  }
+
+  .user-panel__avatar-button {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Drawer içindeki panelde chevron'lar yer kaplıyor; ses düğmeleri ikon-only kalır. */
+  .user-panel__voice-chevron {
+    display: none;
+  }
+
+  .user-panel__voice-pair .user-panel__voice-btn {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 400px) {
+  .user-panel {
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }

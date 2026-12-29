@@ -339,6 +339,7 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
     if (!src) return
 
     const previousOverflow = document.body.style.overflow
+    const livePointers = pointersRef.current
     document.body.style.overflow = 'hidden'
 
     function handleKey(event: KeyboardEvent) {
@@ -359,7 +360,7 @@ export function ImageLightbox({ src, meta, onClose }: ImageLightboxProps) {
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKey)
       clearTapTimer()
-      pointersRef.current.clear()
+      livePointers.clear()
       pinchRef.current = null
       lastTapRef.current = null
       suppressClickRef.current = false

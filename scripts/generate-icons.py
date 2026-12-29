@@ -87,12 +87,28 @@ def main():
         ("maskable-192.png", 192, 0.58, False),
         ("maskable-512.png", 512, 0.58, False),
         ("apple-touch-icon.png", 180, 0.70, False),
+        ("favicon-16.png", 16, 0.76, True),
+        ("favicon-32.png", 32, 0.76, True),
         ("favicon-48.png", 48, 0.76, True),
     ]
+    rendered: dict[int, Image.Image] = {}
     for name, size, coverage, rounded in jobs:
         out = PUBLIC / name
-        render(logo, size, coverage, rounded).save(out, optimize=True)
+        img = render(logo, size, coverage, rounded)
+        img.save(out, optimize=True)
+        rendered[size] = img
         print(f"{name}: {size}x{size} coverage={coverage:.0%} rounded={rounded}")
+
+    # Cok boyutlu ICO: Chrome'un site-bilgisi paneli ve eski istemciler /favicon.ico arar.
+    ico_sizes = [16, 32, 48]
+    ico = rendered[48].copy()
+    ico.save(
+        PUBLIC / "favicon.ico",
+        format="ICO",
+        sizes=[(s, s) for s in ico_sizes],
+        append_images=[rendered[s].copy() for s in ico_sizes if s != 48],
+    )
+    print(f"favicon.ico: {ico_sizes}")
     print("tamam")
 
 
