@@ -50,7 +50,7 @@ import { loadServerEmojis, subscribeServerEmojis } from '@/lib/custom-emojis'
 import type { PickerAnchorRect } from '@/components/app/EmojiPicker'
 import {
   applyReactionToggle,
-  groupReactions,
+  buildReactionsByMessage,
   reactionKey,
 } from '@/types/custom-emoji'
 import type {
@@ -187,21 +187,30 @@ export function ChatPanel({
     if (!channelId) return
 
     let active = true
+    let knownMessageIds: string[] = []
+    let reconcileTimer: number | null = null
+    const scheduleReconcile = () => {
+      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
+      reconcileTimer = window.setTimeout(() => {
+        reconcileTimer = null
+        if (!active || knownMessageIds.length === 0) return
+        void loadChannelReactions(knownMessageIds)
+          .then((raw) => {
+            if (active) setReactionsByMessage(buildReactionsByMessage(raw))
+          })
+          .catch(() => undefined)
+      }, 250)
+    }
     setLoadingMessages(true)
     void loadMessages(channelId)
       .then((rows) => {
+        knownMessageIds = rows.map((row) => row.id)
         if (active) setMessages(rows)
         if (rows.length > 0) {
           void loadChannelReactions(rows.map((row) => row.id))
             .then((raw) => {
               if (!active) return
-              const grouped = groupReactions(raw)
-              const byMessage: ReactionsByMessage = {}
-              for (const group of grouped) {
-                const { messageId, ...rest } = group
-                byMessage[messageId] = [...(byMessage[messageId] ?? []), rest]
-              }
-              setReactionsByMessage(byMessage)
+              setReactionsByMessage(buildReactionsByMessage(raw))
             })
             .catch((cause) => {
               console.error('[Vyrara] Tepkiler okunamadı:', errorMessage(cause, ''))
@@ -215,9 +224,11 @@ export function ChatPanel({
     const unsubscribe = subscribeToMessages(channelId, {
       onInsert: (message) => {
         if (!active) return
+        if (!knownMessageIds.includes(message.id)) knownMessageIds = [...knownMessageIds, message.id]
         setMessages((current) =>
           current.some((item) => item.id === message.id) ? current : [...current, message],
         )
+        scheduleReconcile()
       },
       onUpdate: (message) => {
         if (!active) return
@@ -246,10 +257,12 @@ export function ChatPanel({
           change.eventType === 'INSERT',
         ),
       )
+      scheduleReconcile()
     })
 
     return () => {
       active = false
+      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
       unsubscribe()
       unsubscribeReactions()
     }

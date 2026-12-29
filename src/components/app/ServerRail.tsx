@@ -1,5 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import { memo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { BrandMark } from '@/components/BrandMark'
 import { useI18n } from '@/hooks/useI18n'
 import type { Server } from '@/types/workspace'
@@ -18,9 +37,69 @@ interface ServerRailProps {
   onReorderServers?: (orderedIds: string[]) => void | Promise<void>
 }
 
-const ITEM_GAP = 10
-const DRAG_THRESHOLD = 8
-const TOUCH_HOLD_MS = 240
+interface ServerRailItemProps {
+  server: Server
+  isActive: boolean
+  canDrag: boolean
+  transitionDuration: number
+  suppressClickRef: { current: boolean }
+  onSelect: (serverId: string) => void
+}
+
+const ServerRailItem = memo(function ServerRailItem({
+  server,
+  isActive,
+  canDrag,
+  transitionDuration,
+  suppressClickRef,
+  onSelect,
+}: ServerRailItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: server.id,
+    disabled: !canDrag,
+    transition: { duration: transitionDuration, easing: 'ease' },
+  })
+  const style: CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  }
+
+  return (
+    <button
+      ref={setNodeRef}
+      style={style}
+      className={`server-rail__item${isActive ? ' is-active' : ''}${isDragging ? ' is-dragging' : ''}`}
+      type="button"
+      data-dnd-draggable={canDrag ? 'true' : undefined}
+      title={server.description ?? server.name}
+      aria-label={server.name}
+      aria-current={isActive ? 'true' : undefined}
+      onClick={(event) => {
+        if (suppressClickRef.current) {
+          suppressClickRef.current = false
+          event.preventDefault()
+          return
+        }
+        onSelect(server.id)
+      }}
+      {...attributes}
+      {...listeners}
+    >
+      {server.icon_url ? (
+        <img src={server.icon_url} alt="" draggable={false} />
+      ) : (
+        <span>{server.name.trim().slice(0, 1).toUpperCase()}</span>
+      )}
+    </button>
+  )
+})
 
 export function ServerRail({
   servers,
@@ -35,143 +114,43 @@ export function ServerRail({
 }: ServerRailProps) {
   const { t } = useI18n()
   const homeLabel = homeActive ? t('dm.title') : t('dm.serverHome')
-
-  const listRef = useRef<HTMLDivElement | null>(null)
-  const dragRef = useRef<{
-    pointerId: number
-    fromIndex: number
-    startY: number
-    active: boolean
-    hoverIndex: number
-    stride: number
-    holdTimer: number | null
-    cleanup: () => void
-  } | null>(null)
   const suppressClickRef = useRef(false)
-  const [dragIndex, setDragIndex] = useState<number | null>(null)
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null)
+  const [activeDragId, setActiveDragId] = useState<string | null>(null)
+  const [reducedMotion] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  )
+  const transitionDuration = reducedMotion ? 0 : 180
+  const canDrag = Boolean(onReorderServers)
 
-  useEffect(() => {
-    return () => {
-      if (dragRef.current) {
-        if (dragRef.current.holdTimer !== null) window.clearTimeout(dragRef.current.holdTimer)
-        dragRef.current.cleanup()
-        dragRef.current = null
-      }
-    }
-  }, [])
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 180, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
-  function measureStride(): number {
-    const list = listRef.current
-    const first = list?.querySelector<HTMLElement>('[data-rail-item]')
-    if (!first) return 54
-    return first.getBoundingClientRect().height + ITEM_GAP
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveDragId(null)
+    if (!onReorderServers || !event.over) return
+    const activeId = String(event.active.id)
+    const overId = String(event.over.id)
+    if (activeId === overId) return
+    const oldIndex = servers.findIndex((server) => server.id === activeId)
+    const newIndex = servers.findIndex((server) => server.id === overId)
+    if (oldIndex < 0 || newIndex < 0) return
+    suppressClickRef.current = true
+    window.setTimeout(() => {
+      suppressClickRef.current = false
+    }, 120)
+    void onReorderServers(arrayMove(servers, oldIndex, newIndex).map((server) => server.id))
   }
 
-  function indexAtY(clientY: number): number {
-    const list = listRef.current
-    const items = list ? Array.from(list.querySelectorAll<HTMLElement>('[data-rail-item]')) : []
-    for (let i = 0; i < items.length; i++) {
-      const rect = items[i].getBoundingClientRect()
-      if (clientY < rect.top + rect.height / 2) return i
-    }
-    return Math.max(0, items.length - 1)
-  }
-
-  function handlePointerDown(event: ReactPointerEvent<HTMLElement>, index: number) {
-    if (!onReorderServers || dragRef.current) return
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-
-    const drag = {
-      pointerId: event.pointerId,
-      fromIndex: index,
-      startY: event.clientY,
-      active: false,
-      hoverIndex: index,
-      stride: measureStride(),
-      holdTimer: null as number | null,
-      cleanup: () => undefined,
-    }
-    dragRef.current = drag
-
-    const activate = () => {
-      if (dragRef.current !== drag || drag.active) return
-      drag.active = true
-      drag.hoverIndex = index
-      setDragIndex(index)
-      setHoverIndex(index)
-    }
-
-    const onMove = (moveEvent: PointerEvent) => {
-      if (dragRef.current !== drag || moveEvent.pointerId !== drag.pointerId) return
-      const deltaY = moveEvent.clientY - drag.startY
-      if (!drag.active) {
-        if (event.pointerType === 'mouse' && Math.abs(deltaY) > DRAG_THRESHOLD) activate()
-        else return
-      }
-      moveEvent.preventDefault()
-      const target = indexAtY(moveEvent.clientY)
-      if (target !== drag.hoverIndex) {
-        drag.hoverIndex = target
-        setHoverIndex(target)
-      }
-    }
-
-    const finish = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', finish)
-      window.removeEventListener('pointercancel', finish)
-      if (drag.holdTimer !== null) window.clearTimeout(drag.holdTimer)
-      if (dragRef.current === drag) dragRef.current = null
-      if (drag.active) {
-        suppressClickRef.current = true
-        const from = drag.fromIndex
-        const to = drag.hoverIndex
-        setDragIndex(null)
-        setHoverIndex(null)
-        if (from !== to) {
-          const ids = servers.map((server) => server.id)
-          const [moved] = ids.splice(from, 1)
-          ids.splice(to, 0, moved)
-          void onReorderServers(ids)
-        }
-      } else {
-        setDragIndex(null)
-        setHoverIndex(null)
-      }
-    }
-
-    drag.cleanup = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', finish)
-      window.removeEventListener('pointercancel', finish)
-    }
-
-    if (event.pointerType !== 'mouse') {
-      drag.holdTimer = window.setTimeout(activate, TOUCH_HOLD_MS)
-    }
-    window.addEventListener('pointermove', onMove, { passive: false })
-    window.addEventListener('pointerup', finish)
-    window.addEventListener('pointercancel', finish)
-  }
-
-  function itemStyle(index: number): CSSProperties | undefined {
-    if (dragIndex === null || hoverIndex === null) return undefined
-    const stride = dragRef.current?.stride ?? 54
-    if (index === dragIndex) {
-      return {
-        transform: `translateY(${(hoverIndex - dragIndex) * stride}px)`,
-        touchAction: 'none',
-      }
-    }
-    if (dragIndex < hoverIndex && index > dragIndex && index <= hoverIndex) {
-      return { transform: `translateY(${-stride}px)` }
-    }
-    if (dragIndex > hoverIndex && index < dragIndex && index >= hoverIndex) {
-      return { transform: `translateY(${stride}px)` }
-    }
-    return undefined
-  }
+  const activeServer = activeDragId
+    ? (servers.find((server) => server.id === activeDragId) ?? null)
+    : null
 
   return (
     <nav className="server-rail server-rail--vertical" aria-label={t('dm.servers')}>
@@ -188,35 +167,46 @@ export function ServerRail({
 
       <span className="server-rail__divider" aria-hidden="true" />
 
-      <div className="server-rail__list" ref={listRef}>
-        {servers.map((server, index) => (
-          <button
-            key={server.id}
-            data-rail-item
-            className={`server-rail__item${server.id === activeServerId ? ' is-active' : ''}${dragIndex === index ? ' is-dragging' : ''}`}
-            style={itemStyle(index)}
-            type="button"
-            title={server.description ?? server.name}
-            aria-label={server.name}
-            aria-current={server.id === activeServerId ? 'true' : undefined}
-            onClick={(event) => {
-              if (suppressClickRef.current) {
-                suppressClickRef.current = false
-                event.preventDefault()
-                return
-              }
-              onSelect(server.id)
-            }}
-            onPointerDown={(event) => handlePointerDown(event, index)}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={(event) => setActiveDragId(String(event.active.id))}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setActiveDragId(null)}
+      >
+        <div className="server-rail__list">
+          <SortableContext
+            items={servers.map((server) => server.id)}
+            strategy={verticalListSortingStrategy}
           >
-            {server.icon_url ? (
-              <img src={server.icon_url} alt="" draggable={false} />
-            ) : (
-              <span>{server.name.trim().slice(0, 1).toUpperCase()}</span>
-            )}
-          </button>
-        ))}
-      </div>
+            {servers.map((server) => (
+              <ServerRailItem
+                key={server.id}
+                server={server}
+                isActive={server.id === activeServerId}
+                canDrag={canDrag}
+                transitionDuration={transitionDuration}
+                suppressClickRef={suppressClickRef}
+                onSelect={onSelect}
+              />
+            ))}
+          </SortableContext>
+        </div>
+        <DragOverlay dropAnimation={reducedMotion ? null : undefined}>
+          {activeServer ? (
+            <div
+              className={`server-rail__item dnd-overlay-item${activeServer.id === activeServerId ? ' is-active' : ''}`}
+              aria-hidden="true"
+            >
+              {activeServer.icon_url ? (
+                <img src={activeServer.icon_url} alt="" draggable={false} />
+              ) : (
+                <span>{activeServer.name.trim().slice(0, 1).toUpperCase()}</span>
+              )}
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
 
       <div className="server-rail__actions">
         <span className="server-rail__divider" aria-hidden="true" />

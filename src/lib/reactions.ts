@@ -150,7 +150,11 @@ export function subscribeChannelReactions(
           })
       },
     )
-    .subscribe()
+    .subscribe((status, error) => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('[Vyrara] Kanal tepkileri aboneliği:', status, error?.message ?? '')
+      }
+    })
   return () => {
     void supabase.removeChannel(channel)
   }
@@ -194,7 +198,11 @@ export function subscribeDmReactions(onChange: (change: ReactionChange) => void)
           })
       },
     )
-    .subscribe()
+    .subscribe((status, error) => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('[Vyrara] DM tepkileri aboneliği:', status, error?.message ?? '')
+      }
+    })
   return () => {
     void supabase.removeChannel(channel)
   }

@@ -1,6 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  pointerWithin,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { UserPanel } from '@/components/app/UserPanel'
+import { SidebarResizeHandle } from '@/components/app/SidebarResizeHandle'
 import { useI18n } from '@/hooks/useI18n'
 import type { ChannelCategory, MemberStatus } from '@/types/workspace'
 import type { Channel, Server } from '@/types/workspace'
@@ -28,6 +52,183 @@ interface ChannelSidebarProps {
   ) => void
   /** Desktop/tablet kabuğunda UserPanel ray+sidebar boyunca taşındığında gizlenir. */
   hideUserPanel?: boolean
+  /** Kaydedilmiş kanal listesi genişliği (boyutlandırma tutamacı için). */
+  channelsWidth?: number | null
+  onChannelsWidthCommit?: (width: number | null) => void
+}
+
+const NO_CATEGORY_DROP_ID = '__vyrara_no_category__'
+
+function categoryDropId(categoryId: string | null): string {
+  return `category:${categoryId ?? NO_CATEGORY_DROP_ID}`
+}
+
+const collisionDetection: CollisionDetection = (args) =>
+  pointerWithin(args).length > 0 ? pointerWithin(args) : closestCenter(args)
+
+interface ChannelRowProps {
+  channel: Channel
+  isActive: boolean
+  canDrag: boolean
+  transitionDuration: number
+  suppressClickRef: { current: boolean }
+  onSelect: (channelId: string) => void
+}
+
+const ChannelRow = memo(function ChannelRow({
+  channel,
+  isActive,
+  canDrag,
+  transitionDuration,
+  suppressClickRef,
+  onSelect,
+}: ChannelRowProps) {
+  const { t } = useI18n()
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: channel.id,
+    disabled: !canDrag,
+    data: { type: 'channel', categoryId: channel.category_id ?? null },
+    transition: { duration: transitionDuration, easing: 'ease' },
+  })
+  const style: CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  }
+
+  return (
+    <button
+      ref={setNodeRef}
+      style={style}
+      className={`channel-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      type="button"
+      data-dnd-draggable={canDrag ? 'true' : undefined}
+      onClick={() => {
+        if (suppressClickRef.current) {
+          suppressClickRef.current = false
+          return
+        }
+        onSelect(channel.id)
+      }}
+      aria-current={isActive ? 'true' : undefined}
+      {...attributes}
+      {...listeners}
+    >
+      <i
+        className={`fa-solid ${channel.kind === 'voice' ? 'fa-volume-high' : 'fa-hashtag'}`}
+        aria-hidden="true"
+      />
+      <span>{channel.name}</span>
+      {channel.kind === 'voice' && (
+        <span className="channel-item__live">{t('sidebar.liveBadge')}</span>
+      )}
+    </button>
+  )
+})
+
+interface ChannelGroupProps {
+  categoryId: string | null
+  title: string
+  items: Channel[]
+  isCollapsed: boolean
+  canDrag: boolean
+  canManage: boolean
+  transitionDuration: number
+  activeChannelId: string | null
+  suppressClickRef: { current: boolean }
+  onToggleCollapse?: () => void
+  addTitle: string
+  addAriaLabel: string
+  onCreateChannel: () => void
+  onSelectChannel: (channelId: string) => void
+  children?: React.ReactNode
+}
+
+function ChannelGroup({
+  categoryId,
+  title,
+  items,
+  isCollapsed,
+  canDrag,
+  canManage,
+  transitionDuration,
+  activeChannelId,
+  suppressClickRef,
+  onToggleCollapse,
+  addTitle,
+  addAriaLabel,
+  onCreateChannel,
+  onSelectChannel,
+  children,
+}: ChannelGroupProps) {
+  const { t } = useI18n()
+  const { setNodeRef, isOver } = useDroppable({
+    id: categoryDropId(categoryId),
+    data: { type: 'category', categoryId },
+    disabled: !canDrag,
+  })
+
+  return (
+    <section
+      ref={setNodeRef}
+      className={`channel-group${isOver ? ' is-drop-target' : ''}`}
+    >
+      <div className="channel-group__head">
+        {onToggleCollapse ? (
+          <button
+            className="channel-group__title channel-group__title--button"
+            type="button"
+            aria-expanded={!isCollapsed}
+            onClick={onToggleCollapse}
+          >
+            <i
+              className={`fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'}`}
+              aria-hidden="true"
+            />
+            {title}
+          </button>
+        ) : (
+          <h3 className="channel-group__title">{title}</h3>
+        )}
+        {canManage && (
+          <button
+            className="channel-group__add"
+            type="button"
+            title={addTitle}
+            aria-label={addAriaLabel}
+            onClick={onCreateChannel}
+          >
+            <i className="fa-solid fa-plus" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {!isCollapsed && (
+        <>
+          <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
+            {items.map((channel) => (
+              <ChannelRow
+                key={channel.id}
+                channel={channel}
+                isActive={channel.id === activeChannelId}
+                canDrag={canDrag}
+                transitionDuration={transitionDuration}
+                suppressClickRef={suppressClickRef}
+                onSelect={onSelectChannel}
+              />
+            ))}
+          </SortableContext>
+          {items.length === 0 && <p className="channel-group__empty">{t('sidebar.noChannels')}</p>}
+          {children}
+        </>
+      )}
+    </section>
+  )
 }
 
 export function ChannelSidebar({
@@ -49,21 +250,32 @@ export function ChannelSidebar({
   onChangeStatus,
   onReorderChannels,
   hideUserPanel = false,
+  channelsWidth = null,
+  onChannelsWidthCommit,
 }: ChannelSidebarProps) {
   const canOpenSettings = canOpenServerSettings ?? canManage
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
-  const [draggedId, setDraggedId] = useState<string | null>(null)
-  const [dragOverId, setDragOverId] = useState<string | null>(null)
-  const [dragMode, setDragMode] = useState<'before' | 'after'>('before')
+  const [activeDragId, setActiveDragId] = useState<string | null>(null)
   const suppressClickRef = useRef(false)
-  const dragTargetRef = useRef<
-    | { type: 'channel'; id: string; mode: 'before' | 'after' }
-    | { type: 'category'; id: string | null }
-    | null
-  >(null)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
   const menuRootRef = useRef<HTMLDivElement>(null)
+  const [reducedMotion] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  )
+  const transitionDuration = reducedMotion ? 0 : 180
+
+  const canDrag = Boolean(canManage && onReorderChannels)
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 180, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   // Sunucu/kanal değişiminde menü açık kalmaz.
   useEffect(() => {
@@ -91,174 +303,91 @@ export function ChannelSidebar({
     }
   }, [menuOpen])
 
-  function handleDropOnChannel(
-    targetChannel: Channel,
-    mode: 'before' | 'after' = 'before',
-    draggedIdOverride?: string,
-  ) {
-    const activeDraggedId = draggedIdOverride ?? draggedId
-    if (!canManage || !onReorderChannels || !activeDraggedId || activeDraggedId === targetChannel.id) {
-      setDraggedId(null)
-      setDragOverId(null)
-      return
+  const channelsByCategory = useMemo(() => {
+    const map = new Map<string | null, Channel[]>()
+    for (const channel of channels) {
+      const key = channel.category_id ?? null
+      const list = map.get(key) ?? []
+      list.push(channel)
+      map.set(key, list)
     }
-    const dragged = channels.find((c) => c.id === activeDraggedId)
-    if (!dragged) return
+    for (const list of map.values()) list.sort((a, b) => a.position - b.position)
+    return map
+  }, [channels])
 
-    const targetCat = targetChannel.category_id ?? null
-    const siblings = channels
-      .filter((c) => (c.category_id ?? null) === targetCat && c.id !== dragged.id)
-      .sort((a, b) => a.position - b.position)
-    const foundIndex = siblings.findIndex((c) => c.id === targetChannel.id)
-    const insertIndex =
-      foundIndex >= 0 ? foundIndex + (mode === 'after' ? 1 : 0) : siblings.length
-    siblings.splice(insertIndex, 0, {
-      ...dragged,
-      category_id: targetCat,
-    })
+  function handleDragStart(event: DragStartEvent) {
+    setActiveDragId(String(event.active.id))
+  }
 
-    const updates = siblings.map((c, idx) => ({
-      id: c.id,
-      position: idx,
-      category_id: targetCat,
-    }))
-    setDraggedId(null)
-    setDragOverId(null)
+  function handleDragMove(event: DragMoveEvent) {
+    // Liste kenarına gelince otomatik kaydır.
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
+    const rect = scroller.getBoundingClientRect()
+    const EDGE = 48
+    if (pointerY > rect.bottom - EDGE && pointerY <= rect.bottom) {
+      scroller.scrollTop += 10
+    } else if (pointerY < rect.top + EDGE && pointerY >= rect.top) {
+      scroller.scrollTop -= 10
+    }
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveDragId(null)
+    if (!canDrag || !onReorderChannels) return
+    const activeId = String(event.active.id)
+    const dragged = channels.find((c) => c.id === activeId)
+    const over = event.over
+    if (!dragged || !over) return
+
+    const sourceCategoryId = dragged.category_id ?? null
+    let targetCategoryId: string | null = sourceCategoryId
+    let insertAfter = false
+    let targetChannelId: string | null = null
+
+    const overData = over.data.current as { type?: string; categoryId?: string | null } | undefined
+    if (overData?.type === 'category') {
+      targetCategoryId = overData.categoryId ?? null
+    } else {
+      targetChannelId = String(over.id)
+      if (targetChannelId === activeId) return
+      const targetChannel = channels.find((c) => c.id === targetChannelId)
+      if (!targetChannel) return
+      targetCategoryId = targetChannel.category_id ?? null
+      const pointerY =
+        (event.activatorEvent as PointerEvent).clientY + event.delta.y
+      insertAfter = pointerY > over.rect.top + over.rect.height / 2
+    }
+
+    const affected = new Set<string | null>([sourceCategoryId, targetCategoryId])
+    const updates: Array<{ id: string; position: number; category_id: string | null }> = []
+    for (const catId of affected) {
+      const list = (channelsByCategory.get(catId) ?? []).filter((c) => c.id !== activeId)
+      if (catId === targetCategoryId) {
+        if (targetChannelId) {
+          const index = list.findIndex((c) => c.id === targetChannelId)
+          const at = index >= 0 ? index + (insertAfter ? 1 : 0) : list.length
+          list.splice(at, 0, { ...dragged, category_id: targetCategoryId })
+        } else {
+          list.push({ ...dragged, category_id: targetCategoryId })
+        }
+      }
+      list.forEach((channel, index) => {
+        updates.push({ id: channel.id, position: index, category_id: catId })
+      })
+    }
+    if (updates.length === 0) return
+    suppressClickRef.current = true
+    window.setTimeout(() => {
+      suppressClickRef.current = false
+    }, 120)
     onReorderChannels(updates)
   }
 
-  function handleDropOnCategory(targetCat: string | null, draggedIdOverride?: string) {
-    const activeDraggedId = draggedIdOverride ?? draggedId
-    if (!canManage || !onReorderChannels || !activeDraggedId) {
-      setDraggedId(null)
-      setDragOverId(null)
-      return
-    }
-    const dragged = channels.find((c) => c.id === activeDraggedId)
-    if (!dragged) return
-    const siblings = channels
-      .filter((c) => (c.category_id ?? null) === targetCat && c.id !== dragged.id)
-      .sort((a, b) => a.position - b.position)
-    siblings.push({ ...dragged, category_id: targetCat })
-    const updates = siblings.map((c, idx) => ({
-      id: c.id,
-      position: idx,
-      category_id: targetCat,
-    }))
-    setDraggedId(null)
-    setDragOverId(null)
-    onReorderChannels(updates)
-  }
-
-  function startChannelDrag(
-    event: ReactPointerEvent<HTMLButtonElement>,
-    channel: Channel,
-  ) {
-    if (!canManage || !onReorderChannels) return
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-    const startY = event.clientY
-    const pointerId = event.pointerId
-    const isTouch = event.pointerType !== 'mouse'
-    const state = { active: false, timer: 0 }
-    if (isTouch) {
-      state.timer = window.setTimeout(() => {
-        state.active = true
-        setDraggedId(channel.id)
-        suppressClickRef.current = true
-      }, 220)
-    }
-    function onMove(ev: PointerEvent) {
-      if (ev.pointerId !== pointerId) return
-      if (!state.active) {
-        if (!isTouch && Math.abs(ev.clientY - startY) > 6) {
-          state.active = true
-          setDraggedId(channel.id)
-          suppressClickRef.current = true
-        } else {
-          return
-        }
-      }
-      ev.preventDefault()
-      const el = document.elementFromPoint(ev.clientX, ev.clientY) as Element | null
-      const channelEl = el?.closest?.('[data-channel-drop]') as HTMLElement | null
-      if (channelEl?.dataset.channelDrop) {
-        const targetId = channelEl.dataset.channelDrop
-        if (targetId !== channel.id) {
-          const rect = channelEl.getBoundingClientRect()
-          const mode = ev.clientY > rect.top + rect.height / 2 ? 'after' : 'before'
-          setDragOverId(targetId)
-          setDragMode(mode)
-          dragTargetRef.current = { type: 'channel', id: targetId, mode }
-        } else {
-          setDragOverId(null)
-          dragTargetRef.current = null
-        }
-        return
-      }
-      const categoryEl = el?.closest?.('[data-category-drop]') as HTMLElement | null
-      if (categoryEl) {
-        setDragOverId(null)
-        dragTargetRef.current = {
-          type: 'category',
-          id: categoryEl.dataset.categoryDrop ? categoryEl.dataset.categoryDrop : null,
-        }
-        return
-      }
-      dragTargetRef.current = null
-      setDragOverId(null)
-    }
-    function onUp(ev: PointerEvent) {
-      if (ev.pointerId !== pointerId) return
-      window.clearTimeout(state.timer)
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
-      if (state.active) {
-        const target = dragTargetRef.current
-        if (target?.type === 'channel') {
-          const tc = channels.find((c) => c.id === target.id)
-          if (tc) handleDropOnChannel(tc, target.mode, channel.id)
-        } else if (target?.type === 'category') {
-          handleDropOnCategory(target.id, channel.id)
-        }
-        suppressClickRef.current = true
-        window.setTimeout(() => {
-          suppressClickRef.current = false
-        }, 80)
-      }
-      setDraggedId(null)
-      setDragOverId(null)
-      dragTargetRef.current = null
-    }
-    window.addEventListener('pointermove', onMove, { passive: false })
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onUp)
-  }
-
-  function renderChannel(channel: Channel) {
-    return (
-      <button
-        key={channel.id}
-        className={`channel-item ${channel.id === activeChannelId ? 'is-active' : ''} ${draggedId === channel.id ? 'is-dragging' : ''} ${dragOverId === channel.id ? 'is-drag-over' : ''}`}
-        type="button"
-        data-channel-drop={channel.id}
-        data-drop-pos={dragOverId === channel.id ? dragMode : undefined}
-        onPointerDown={(event) => startChannelDrag(event, channel)}
-        onClick={() => {
-          if (suppressClickRef.current) return
-          onSelectChannel(channel.id)
-        }}
-        aria-current={channel.id === activeChannelId ? 'true' : undefined}
-      >
-        <i
-          className={`fa-solid ${channel.kind === 'voice' ? 'fa-volume-high' : 'fa-hashtag'}`}
-          aria-hidden="true"
-        />
-        <span>{channel.name}</span>
-        {channel.kind === 'voice' && <span className="channel-item__live">{t('sidebar.liveBadge')}</span>}
-      </button>
-    )
-  }
+  const activeChannel = activeDragId
+    ? (channels.find((c) => c.id === activeDragId) ?? null)
+    : null
 
   return (
     <aside className="channel-sidebar" aria-label={t('sidebar.channelsAria')}>
@@ -321,78 +450,77 @@ export function ChannelSidebar({
         </div>
       )}
 
-      <div className="channel-sidebar__scroll">
-        {server?.description && (
-          <p className="channel-sidebar__description">{server.description}</p>
-        )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={handleDragStart}
+        onDragMove={handleDragMove}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setActiveDragId(null)}
+      >
+        <div className="channel-sidebar__scroll" ref={scrollRef}>
+          {server?.description && (
+            <p className="channel-sidebar__description">{server.description}</p>
+          )}
 
-        {categories.map((category) => {
-          const items = channels.filter((channel) => channel.category_id === category.id)
-          const isCollapsed = collapsed[category.id] ?? false
-          return (
-            <section
-              key={category.id}
-              className="channel-group"
-              data-category-drop={category.id}
-            >
-              <div className="channel-group__head">
-                <button
-                  className="channel-group__title channel-group__title--button"
-                  type="button"
-                  aria-expanded={!isCollapsed}
-                  onClick={() =>
-                    setCollapsed((current) => ({ ...current, [category.id]: !isCollapsed }))
-                  }
-                >
-                  <i
-                    className={`fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'}`}
-                    aria-hidden="true"
-                  />
-                  {category.name.toUpperCase()}
-                </button>
-                {canManage && (
-                  <button
-                    className="channel-group__add"
-                    type="button"
-                    title={t('sidebar.addChannelToCategory')}
-                    aria-label={t('sidebar.addChannelToCategoryAria').replace('{name}', category.name)}
-                    onClick={() => onCreateChannel(category.id)}
-                  >
-                    <i className="fa-solid fa-plus" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-              {!isCollapsed && (
-                <>
-                  {items.map(renderChannel)}
-                  {items.length === 0 && <p className="channel-group__empty">{t('sidebar.noChannels')}</p>}
-                </>
-              )}
-            </section>
-          )
-        })}
+          {categories.map((category) => {
+            const isCollapsed = collapsed[category.id] ?? false
+            return (
+              <ChannelGroup
+                key={category.id}
+                categoryId={category.id}
+                title={category.name.toUpperCase()}
+                items={channelsByCategory.get(category.id) ?? []}
+                isCollapsed={isCollapsed}
+                canDrag={canDrag}
+                canManage={canManage}
+                transitionDuration={transitionDuration}
+                activeChannelId={activeChannelId}
+                suppressClickRef={suppressClickRef}
+                onToggleCollapse={() =>
+                  setCollapsed((current) => ({ ...current, [category.id]: !isCollapsed }))
+                }
+                addTitle={t('sidebar.addChannelToCategory')}
+                addAriaLabel={t('sidebar.addChannelToCategoryAria').replace('{name}', category.name)}
+                onCreateChannel={() => onCreateChannel(category.id)}
+                onSelectChannel={onSelectChannel}
+              />
+            )
+          })}
 
-        <section
-          className="channel-group channel-group--spaced"
-          data-category-drop=""
-        >
-          <div className="channel-group__head">
-            <h3 className="channel-group__title">{t('shell.channels').toUpperCase()}</h3>
-            {canManage && (
-              <button
-                className="channel-group__add"
-                type="button"
-                title={t('sidebar.addChannelOrCategory')}
-                aria-label={t('sidebar.addChannelOrCategory')}
-                onClick={() => onCreateChannel(null)}
-              >
-                <i className="fa-solid fa-plus" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          {channels.filter((channel) => !channel.category_id).map(renderChannel)}
-        </section>
-      </div>
+          <ChannelGroup
+            categoryId={null}
+            title={t('shell.channels').toUpperCase()}
+            items={channelsByCategory.get(null) ?? []}
+            isCollapsed={false}
+            canDrag={canDrag}
+            canManage={canManage}
+            transitionDuration={transitionDuration}
+            activeChannelId={activeChannelId}
+            suppressClickRef={suppressClickRef}
+            addTitle={t('sidebar.addChannelOrCategory')}
+            addAriaLabel={t('sidebar.addChannelOrCategory')}
+            onCreateChannel={() => onCreateChannel(null)}
+            onSelectChannel={onSelectChannel}
+          />
+        </div>
+
+        <DragOverlay dropAnimation={reducedMotion ? null : undefined}>
+          {activeChannel ? (
+            <div className="channel-item dnd-overlay-item is-active" aria-hidden="true">
+              <i
+                className={`fa-solid ${activeChannel.kind === 'voice' ? 'fa-volume-high' : 'fa-hashtag'}`}
+                aria-hidden="true"
+              />
+              <span>{activeChannel.name}</span>
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+
+      {onChannelsWidthCommit && (
+        <SidebarResizeHandle width={channelsWidth} onCommit={onChannelsWidthCommit} />
+      )}
 
       {!hideUserPanel && (
         <UserPanel

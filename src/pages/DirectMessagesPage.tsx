@@ -70,7 +70,7 @@ import {
   setDmReaction,
   subscribeDmReactions,
 } from '@/lib/reactions'
-import { applyReactionToggle, groupReactions } from '@/types/custom-emoji'
+import { applyReactionToggle, buildReactionsByMessage } from '@/types/custom-emoji'
 import type { ReactionsByMessage } from '@/types/custom-emoji'
 import { loadEffectivePresence } from '@/lib/presence'
 import { supabase } from '@/lib/supabase'
@@ -345,6 +345,20 @@ export function DirectMessagesPage() {
   useEffect(() => {
     if (!active || !user) return
     let alive = true
+    let knownMessageIds: string[] = []
+    let reconcileTimer: number | null = null
+    const scheduleReconcile = () => {
+      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
+      reconcileTimer = window.setTimeout(() => {
+        reconcileTimer = null
+        if (!alive || knownMessageIds.length === 0) return
+        void loadDmReactions(knownMessageIds)
+          .then((raw) => {
+            if (alive) setDmReactions(buildReactionsByMessage(raw))
+          })
+          .catch(() => undefined)
+      }, 250)
+    }
     let unsubscribe: (() => void) | undefined
     let unsubscribeReactions: (() => void) | undefined
     setDmId(null)
@@ -356,6 +370,7 @@ export function DirectMessagesPage() {
       .then(async (id) => {
         const rows = await loadDmMessages(id)
         if (!alive) return
+        knownMessageIds = rows.map((row) => row.id)
         setDmId(id)
         setMessages(rows)
         setLoadingDm(false)
@@ -363,13 +378,7 @@ export function DirectMessagesPage() {
           void loadDmReactions(rows.map((row) => row.id))
             .then((raw) => {
               if (!alive) return
-              const grouped = groupReactions(raw)
-              const byMessage: ReactionsByMessage = {}
-              for (const group of grouped) {
-                const { messageId, ...rest } = group
-                byMessage[messageId] = [...(byMessage[messageId] ?? []), rest]
-              }
-              setDmReactions(byMessage)
+              setDmReactions(buildReactionsByMessage(raw))
             })
             .catch(() => undefined)
         }
@@ -385,13 +394,17 @@ export function DirectMessagesPage() {
               change.eventType === 'INSERT',
             ),
           )
+          scheduleReconcile()
         })
         unsubscribe = subscribeDmMessages(id, {
           onInsert: (message) => {
             if (!alive) return
+            if (!knownMessageIds.includes(message.id))
+              knownMessageIds = [...knownMessageIds, message.id]
             setMessages((current) =>
               current.some((item) => item.id === message.id) ? current : [...current, message],
             )
+            scheduleReconcile()
           },
           onUpdate: (message) => {
             if (!alive) return
@@ -417,6 +430,7 @@ export function DirectMessagesPage() {
       })
     return () => {
       alive = false
+      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
       unsubscribe?.()
       unsubscribeReactions?.()
     }

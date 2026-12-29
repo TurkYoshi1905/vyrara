@@ -6,6 +6,8 @@ import { errorMessage } from '@/lib/error-message'
 import { localeForLanguage } from '@/lib/format'
 import {
   REPORT_CATEGORIES,
+  reportCategoryLabelKey,
+  reportSubcategoryLabelKey,
   submitReport,
   type ReportCategorySlug,
 } from '@/lib/moderation'
@@ -20,6 +22,8 @@ export interface ReportTarget {
   serverId?: string | null
   channelId?: string | null
   dmChannelId?: string | null
+  /** Mesaj şifreliyse true: bildirimde içerik moderatörlerle ayrıca paylaşılır. */
+  sharedContent?: boolean
 }
 
 interface ReportMessageModalProps {
@@ -28,6 +32,8 @@ interface ReportMessageModalProps {
   onClose: () => void
   onSubmitted?: () => void
 }
+
+type WizardStep = 0 | 1 | 2
 
 export function ReportMessageModal({
   target,
@@ -42,6 +48,7 @@ export function ReportMessageModal({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [step, setStep] = useState<WizardStep>(0)
 
   useEffect(() => {
     if (target) {
@@ -51,6 +58,7 @@ export function ReportMessageModal({
       setError(null)
       setDone(false)
       setBusy(false)
+      setStep(0)
     }
   }, [target])
 
@@ -85,9 +93,8 @@ export function ReportMessageModal({
     }
   }
 
-  const timeLabel = new Date(target.createdAt).toLocaleString(
-    localeForLanguage(language),
-  )
+  const timeLabel = new Date(target.createdAt).toLocaleString(localeForLanguage(language))
+  const stepLabel = t('report.stepOf').replace('{n}', String(step + 1))
 
   return (
     <Overlay
@@ -125,45 +132,63 @@ export function ReportMessageModal({
         </div>
       ) : (
         <div className="modal-body report-modal__body">
-          <p className="modal-lead">{t('report.lead')}</p>
-
-          <div className="report-preview">
-            <Avatar src={target.authorAvatar} name={target.authorName} size={36} />
-            <div className="report-preview__meta">
-              <strong>{target.authorName}</strong>
-              <small>{timeLabel}</small>
-              <p>{target.content.trim().slice(0, 280)}</p>
+          <div className="report-progress" aria-label={stepLabel}>
+            <span>{stepLabel}</span>
+            <div className="report-progress__bar" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={3}>
+              <span style={{ width: `${((step + 1) / 3) * 100}%` }} />
             </div>
           </div>
 
-          <span className="report-modal__label">{t('report.categoryLabel')}</span>
-          <div className="report-categories" role="radiogroup" aria-label={t('report.categoryLabel')}>
-            {REPORT_CATEGORIES.map((item) => (
-              <button
-                key={item.slug}
-                type="button"
-                role="radio"
-                aria-checked={category === item.slug}
-                className={`report-category ${category === item.slug ? 'is-active' : ''}`}
-                onClick={() => {
-                  setCategory(item.slug)
-                  setSubcategory(null)
-                }}
+          {step === 0 && (
+            <div className="report-step" key="step-0">
+              <p className="modal-lead">{t('report.lead')}</p>
+              <div className="report-preview">
+                <Avatar src={target.authorAvatar} name={target.authorName} size={36} />
+                <div className="report-preview__meta">
+                  <strong>{target.authorName}</strong>
+                  <small>{timeLabel}</small>
+                  <p>{target.content.trim().slice(0, 280)}</p>
+                </div>
+              </div>
+              <span className="report-modal__label">{t('report.categoryLabel')}</span>
+              <div
+                className="report-categories"
+                role="radiogroup"
+                aria-label={t('report.categoryLabel')}
               >
-                <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
-                <span>{t(item.labelKey)}</span>
-                <i
-                  className={`fa-solid fa-circle${category === item.slug ? '' : '-o'} report-category__dot`}
-                  aria-hidden="true"
-                />
-              </button>
-            ))}
-          </div>
+                {REPORT_CATEGORIES.map((item) => (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    role="radio"
+                    aria-checked={category === item.slug}
+                    className={`report-category ${category === item.slug ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setCategory(item.slug)
+                      setSubcategory(null)
+                      setStep(1)
+                    }}
+                  >
+                    <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
+                    <span>{t(item.labelKey)}</span>
+                    <i
+                      className={`fa-solid fa-circle${category === item.slug ? '' : '-o'} report-category__dot`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-          {activeCategory && (
-            <>
+          {step === 1 && activeCategory && (
+            <div className="report-step" key="step-1">
               <span className="report-modal__label">{t('report.subcategoryLabel')}</span>
-              <div className="report-subs" role="radiogroup" aria-label={t('report.subcategoryLabel')}>
+              <div
+                className="report-subs report-subs--column"
+                role="radiogroup"
+                aria-label={t('report.subcategoryLabel')}
+              >
                 {activeCategory.subs.map((sub) => (
                   <button
                     key={sub.slug}
@@ -171,60 +196,123 @@ export function ReportMessageModal({
                     role="radio"
                     aria-checked={subcategory === sub.slug}
                     className={`report-sub ${subcategory === sub.slug ? 'is-active' : ''}`}
-                    onClick={() => setSubcategory(sub.slug)}
+                    onClick={() => {
+                      setSubcategory(sub.slug)
+                      setStep(2)
+                    }}
                   >
                     {t(sub.labelKey)}
                   </button>
                 ))}
               </div>
-            </>
-          )}
-
-          <label className="field report-modal__reason">
-            <span className="field__label">
-              {t('report.reasonLabel')} <small>{reason.length}/500</small>
-            </span>
-            <textarea
-              value={reason}
-              maxLength={500}
-              rows={3}
-              placeholder={t('report.reasonPlaceholder')}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-
-          <p className="report-modal__privacy">
-            <i className="fa-solid fa-lock" aria-hidden="true" /> {t('report.privacyNote')}
-          </p>
-
-          {error && (
-            <div className="settings-notice settings-notice--error" role="alert">
-              <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /> {error}
+              <div className="modal-actions report-modal__actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setStep(0)}
+                  disabled={busy}
+                >
+                  <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('common.back')}
+                </button>
+              </div>
             </div>
           )}
 
-          <div className="modal-actions report-modal__actions">
-            <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
-              {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              onClick={() => void handleSubmit()}
-              disabled={!canSubmit}
-            >
-              {busy ? (
-                <>
-                  <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                  {t('auth.sending')}
-                </>
-              ) : (
-                <>
-                  <i className="fa-solid fa-flag" aria-hidden="true" /> {t('report.submit')}
-                </>
+          {step === 2 && (
+            <div className="report-step" key="step-2">
+              <span className="report-modal__label">{t('report.summaryLabel')}</span>
+              <div className="report-summary">
+                <div className="report-summary__row">
+                  <span>{t('report.categoryLabel')}</span>
+                  <strong>
+                    {(() => {
+                      const key = category ? reportCategoryLabelKey(category) : null
+                      return key ? t(key) : '—'
+                    })()}
+                  </strong>
+                </div>
+                <div className="report-summary__row">
+                  <span>{t('report.subcategoryLabel')}</span>
+                  <strong>
+                    {(() => {
+                      const key =
+                        category && subcategory
+                          ? reportSubcategoryLabelKey(category, subcategory)
+                          : null
+                      return key ? t(key) : '—'
+                    })()}
+                  </strong>
+                </div>
+                <p className="report-summary__message">
+                  <strong>{target.authorName}</strong> · {target.content.trim().slice(0, 200)}
+                </p>
+              </div>
+
+              <label className="field report-modal__reason">
+                <span className="field__label">
+                  {t('report.reasonLabel')} <small>{reason.length}/500</small>
+                </span>
+                <textarea
+                  value={reason}
+                  maxLength={500}
+                  rows={3}
+                  placeholder={t('report.reasonPlaceholder')}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </label>
+
+              <p className="report-modal__privacy">
+                <i className="fa-solid fa-lock" aria-hidden="true" /> {t('report.privacyNote')}
+              </p>
+              {target.sharedContent && (
+                <p className="report-modal__privacy">
+                  <i className="fa-solid fa-eye" aria-hidden="true" /> {t('report.sharedNote')}
+                </p>
               )}
-            </button>
-          </div>
+
+              {error && (
+                <div className="settings-notice settings-notice--error" role="alert">
+                  <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /> {error}
+                </div>
+              )}
+
+              <div className="modal-actions report-modal__actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setStep(1)}
+                  disabled={busy}
+                >
+                  <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('common.back')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--danger"
+                  onClick={() => void handleSubmit()}
+                  disabled={!canSubmit}
+                >
+                  {busy ? (
+                    <>
+                      <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
+                      {t('auth.sending')}
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-flag" aria-hidden="true" /> {t('report.submit')}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 0 && (
+            <div className="modal-actions report-modal__actions">
+              <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
+                {t('common.cancel')}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </Overlay>

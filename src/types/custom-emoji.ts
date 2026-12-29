@@ -57,6 +57,16 @@ export function groupReactions(rows: RawReaction[]): Array<ReactionGroup & { mes
 
 export type ReactionsByMessage = Record<string, ReactionGroup[]>
 
+/** Ham tepki satırlarından mesaj bazlı haritayı kurar (ilk yükleme + realtime uzlaşması ortak kullanır). */
+export function buildReactionsByMessage(rows: RawReaction[]): ReactionsByMessage {
+  const byMessage: ReactionsByMessage = {}
+  for (const group of groupReactions(rows)) {
+    const { messageId, ...rest } = group
+    byMessage[messageId] = [...(byMessage[messageId] ?? []), rest]
+  }
+  return byMessage
+}
+
 export function applyReactionToggle(
   current: ReactionsByMessage,
   messageId: string,

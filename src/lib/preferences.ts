@@ -7,6 +7,10 @@ const REDUCE_MOTION_KEY = 'vyrara.reduceMotion'
 const FONT_SCALE_KEY = 'vyrara.fontScale'
 const SOUND_KEY = 'vyrara.soundEnabled'
 const TIME_FORMAT_KEY = 'vyrara.timeFormat'
+const CHANNELS_WIDTH_KEY = 'vyrara.channelsWidth'
+export const CHANNELS_WIDTH_MIN = 220
+export const CHANNELS_WIDTH_MAX = 420
+export const CHANNELS_WIDTH_DEFAULT = 248
 export const LANGUAGE_STORAGE_KEY = 'vyrara.language'
 export const DEFAULT_LANGUAGE: Language = 'tr'
 
@@ -84,6 +88,40 @@ export function writeTimeFormat(format: TimeFormat): void {
   }
 }
 
+/** Kanal listesi genişliği: 220-420px, ekran daraldıkça sohbet alanına yer bırakır. */
+export function clampChannelsWidth(width: number, viewportWidth: number): number {
+  const maxByViewport =
+    viewportWidth <= 768
+      ? CHANNELS_WIDTH_DEFAULT
+      : Math.min(CHANNELS_WIDTH_MAX, Math.max(CHANNELS_WIDTH_MIN, viewportWidth - 372))
+  return Math.round(Math.min(Math.max(width, CHANNELS_WIDTH_MIN), maxByViewport))
+}
+
+export function readChannelsWidth(): number | null {
+  try {
+    const raw = window.localStorage.getItem(CHANNELS_WIDTH_KEY)
+    const parsed = raw === null ? NaN : Number(raw)
+    return Number.isFinite(parsed) && parsed >= CHANNELS_WIDTH_MIN && parsed <= CHANNELS_WIDTH_MAX
+      ? parsed
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function writeChannelsWidth(width: number | null): void {
+  try {
+    if (width === null) {
+      window.localStorage.removeItem(CHANNELS_WIDTH_KEY)
+      document.documentElement.style.removeProperty('--channels-w')
+    } else {
+      window.localStorage.setItem(CHANNELS_WIDTH_KEY, String(Math.round(width)))
+    }
+  } catch {
+    // yoksay
+  }
+}
+
 /** Harici ses dosyası gerektirmeden yumuşak Web Audio test/bildirim sesi çalar. */
 export function playSoftNotificationChime(): void {
   if (!readSoundEnabled() || typeof window === 'undefined') return
@@ -140,4 +178,10 @@ export function initPreferences(): void {
   root.dataset.reduceMotion = String(reduceMotion)
   root.dataset.fontScale = fontScale
   root.lang = language
+
+  const storedWidth = readChannelsWidth()
+  if (storedWidth !== null) {
+    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1440
+    root.style.setProperty('--channels-w', `${clampChannelsWidth(storedWidth, viewportWidth)}px`)
+  }
 }

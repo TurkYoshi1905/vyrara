@@ -30,6 +30,11 @@ import { loadEffectivePresence } from '@/lib/presence'
 import { primaryRoleByUser } from '@/lib/roles'
 import { createServer, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
+import {
+  clampChannelsWidth,
+  readChannelsWidth,
+  writeChannelsWidth,
+} from '@/lib/preferences'
 import type { FriendView } from '@/lib/social'
 import type { MemberStatus, Workspace, WorkspaceMember } from '@/types/workspace'
 import '@/styles/workspace.css'
@@ -81,6 +86,32 @@ export function AppShell() {
   const [profileMember, setProfileMember] = useState<WorkspaceMember | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [membersOpen, setMembersOpen] = useState(true)
+  const [channelsWidth, setChannelsWidth] = useState<number | null>(() => readChannelsWidth())
+
+  // Pencere kırılımı değişince kaydedilmiş genişliği CSS değişkenine yeniden kıskaca al.
+  useEffect(() => {
+    if (channelsWidth === null) return
+    const apply = () => {
+      document.documentElement.style.setProperty(
+        '--channels-w',
+        `${clampChannelsWidth(channelsWidth, window.innerWidth)}px`,
+      )
+    }
+    apply()
+    window.addEventListener('resize', apply)
+    return () => window.removeEventListener('resize', apply)
+  }, [channelsWidth])
+
+  function handleChannelsWidthCommit(width: number | null) {
+    writeChannelsWidth(width)
+    setChannelsWidth(width)
+    if (width !== null) {
+      document.documentElement.style.setProperty(
+        '--channels-w',
+        `${clampChannelsWidth(width, window.innerWidth)}px`,
+      )
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -337,13 +368,21 @@ export function AppShell() {
     [activeServer, workspace.roles, workspace.memberRoles],
   )
   // Sağ üye paneli ve sayaç yalnızca aktif sunucunun üyelerinden türetilir.
-  const activeMemberIds = activeServer ? (workspace.serverMemberIds[activeServer.id] ?? []) : []
-  const activeMembers = workspace.members.filter((member) => activeMemberIds.includes(member.id))
-  const serverChannels = workspace.channels.filter(
-    (channel) => channel.server_id === activeServer?.id,
+  const activeMemberIds = useMemo(
+    () => (activeServer ? (workspace.serverMemberIds[activeServer.id] ?? []) : []),
+    [activeServer, workspace.serverMemberIds],
   )
-  const serverCategories = workspace.categories.filter(
-    (category) => category.server_id === activeServer?.id,
+  const activeMembers = useMemo(
+    () => workspace.members.filter((member) => activeMemberIds.includes(member.id)),
+    [workspace.members, activeMemberIds],
+  )
+  const serverChannels = useMemo(
+    () => workspace.channels.filter((channel) => channel.server_id === activeServer?.id),
+    [workspace.channels, activeServer],
+  )
+  const serverCategories = useMemo(
+    () => workspace.categories.filter((category) => category.server_id === activeServer?.id),
+    [workspace.categories, activeServer],
   )
   const activeChannel =
     serverChannels.find((channel) => channel.id === activeChannelId) ??
@@ -554,6 +593,8 @@ export function AppShell() {
       onChangeStatus={(status) => void handleStatusChange(status)}
       onReorderChannels={(updates) => void handleReorderChannels(updates)}
       hideUserPanel={hideUserPanel}
+      channelsWidth={channelsWidth}
+      onChannelsWidthCommit={handleChannelsWidthCommit}
     />
   )
 

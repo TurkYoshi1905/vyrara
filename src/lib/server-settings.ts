@@ -212,13 +212,18 @@ export async function reorderChannels(
   updates: Array<{ id: string; position: number; category_id: string | null }>,
 ): Promise<void> {
   requireConfigured()
+  // v0.2.4: tek transaction'lık atomik RPC (reorder_channels). RPC henüz
+  // uygulanmadıysa (PGRST202) eski çoklu update yoluna düşülür.
+  const { error } = await supabase.rpc('reorder_channels', { p_updates: updates })
+  if (!error) return
+  if (error.code !== 'PGRST202' && !error.message.includes('reorder_channels')) throw error
   await Promise.all(
     updates.map(async (item) => {
-      const { error } = await supabase
+      const { error: updateError } = await supabase
         .from('channels')
         .update({ position: item.position, category_id: item.category_id })
         .eq('id', item.id)
-      if (error) throw error
+      if (updateError) throw updateError
     }),
   )
 }

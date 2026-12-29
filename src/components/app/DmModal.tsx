@@ -44,6 +44,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
   useEffect(() => {
     if (!open || !friend || !currentUserId) return
     let active = true
+    let unsubscribe: (() => void) | undefined
     setMessages([])
     setDmId(null)
     setNotice(null)
@@ -53,8 +54,9 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
         if (!active) return
         setDmId(id)
         const rows = await loadDmMessages(id)
-        if (active) setMessages(rows)
-        return subscribeDmMessages(id, {
+        if (!active) return
+        setMessages(rows)
+        unsubscribe = subscribeDmMessages(id, {
           onInsert: (message) => {
             if (!active) return
             setMessages((current) =>
@@ -79,6 +81,7 @@ export function DmModal({ open, onClose, friend, currentUserId }: DmModalProps) 
 
     return () => {
       active = false
+      unsubscribe?.()
     }
   }, [open, friend, currentUserId, t])
 
