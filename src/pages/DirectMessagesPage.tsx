@@ -384,6 +384,21 @@ export function DirectMessagesPage() {
     }
     let unsubscribe: (() => void) | undefined
     let unsubscribeReactions: (() => void) | undefined
+    // Tepki olayları realtime'da kaçırılırsa odağa gelince ve periyodik uzlaştırma.
+    const reconcileNow = () => {
+      if (!alive || knownMessageIds.length === 0) return
+      void loadDmReactions(knownMessageIds)
+        .then((raw) => {
+          if (alive) setDmReactions(buildReactionsByMessage(raw))
+        })
+        .catch(() => undefined)
+    }
+    const handleReconcileVisible = () => {
+      if (document.visibilityState === 'visible') reconcileNow()
+    }
+    document.addEventListener('visibilitychange', handleReconcileVisible)
+    window.addEventListener('focus', handleReconcileVisible)
+    const reconcileInterval = window.setInterval(handleReconcileVisible, 20_000)
     setDmId(null)
     setMessages([])
     setDmReactions({})
@@ -457,6 +472,9 @@ export function DirectMessagesPage() {
     return () => {
       alive = false
       if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
+      window.clearInterval(reconcileInterval)
+      document.removeEventListener('visibilitychange', handleReconcileVisible)
+      window.removeEventListener('focus', handleReconcileVisible)
       unsubscribe?.()
       unsubscribeReactions?.()
     }
@@ -1057,7 +1075,9 @@ export function DirectMessagesPage() {
                         setMobileView('chat')
                       }}
                     >
-                      <i className="fa-solid fa-users" aria-hidden="true" />
+                      <span className="dm-list__group-icon" aria-hidden="true">
+                        <i className="fa-solid fa-users" />
+                      </span>
                       <span className="dm-list__names">
                         <strong>{group.name}</strong>
                         <small>
@@ -1316,7 +1336,7 @@ export function DirectMessagesPage() {
         </header>
 
         <div className="chat-pane__body dm-chat__messages">
-          {!active ? (
+          {!active && !activeGroup ? (
             <div className="dm-chat__empty">
               <BrandMark size={56} />
               <h2>{t('dm.title')}</h2>
@@ -1342,10 +1362,10 @@ export function DirectMessagesPage() {
             <MessageListSkeleton />
           ) : (
             <>
-              {messages.length === 0 && !dmId && (
+              {messages.length === 0 && dmId && (
                 <div className="dm-chat__empty dm-chat__empty--small">
                   <i className="fa-regular fa-comments" aria-hidden="true" />
-                  <span>{t('dm.empty')}</span>
+                  <span>{activeGroup ? t('groupDm.noMessages') : t('dm.empty')}</span>
                 </div>
               )}
               {messages.map((message, index) => {

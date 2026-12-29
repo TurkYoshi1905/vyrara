@@ -128,6 +128,7 @@ export const az = {
   'groupDm.sectionTitle': 'Qrup söhbətləri',
   'groupDm.newGroup': 'Yeni qrup yarat',
   'groupDm.noGroups': 'Hələ qrup söhbətin yoxdur.',
+  'groupDm.noMessages': 'Bu qrupda hələ mesaj yoxdur. İlk mesajı sən yaz.',
   'groupDm.memberCount': '{n} üzv',
   'groupDm.openMembers': 'Üzvləri göstər',
   'groupDm.closePanel': 'Üzv panelini bağla',

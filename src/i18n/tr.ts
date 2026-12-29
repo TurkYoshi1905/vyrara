@@ -130,6 +130,7 @@ export const tr = {
   'groupDm.sectionTitle': 'Grup sohbetleri',
   'groupDm.newGroup': 'Yeni grup oluştur',
   'groupDm.noGroups': 'Henüz grup sohbetin yok.',
+  'groupDm.noMessages': 'Bu grupta henüz mesaj yok. İlk mesajı sen at.',
   'groupDm.memberCount': '{n} üye',
   'groupDm.openMembers': 'Üyeleri göster',
   'groupDm.closePanel': 'Üye panelini kapat',

@@ -128,6 +128,7 @@ export const ru = {
   'groupDm.sectionTitle': 'Групповые чаты',
   'groupDm.newGroup': 'Создать новую группу',
   'groupDm.noGroups': 'У вас ещё нет групповых чатов.',
+  'groupDm.noMessages': 'В этой группе пока нет сообщений. Напишите первое.',
   'groupDm.memberCount': '{n} участников',
   'groupDm.openMembers': 'Показать участников',
   'groupDm.closePanel': 'Закрыть панель участников',

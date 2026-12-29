@@ -201,6 +201,22 @@ export function ChatPanel({
           .catch(() => undefined)
       }, 250)
     }
+    // Tepki olayları realtime'da kaçırılırsa sekme odağa gelince ve periyodik
+    // olarak uzlaştırma yapılır; yenileme gerekmez.
+    const reconcileNow = () => {
+      if (!active || knownMessageIds.length === 0) return
+      void loadChannelReactions(knownMessageIds)
+        .then((raw) => {
+          if (active) setReactionsByMessage(buildReactionsByMessage(raw))
+        })
+        .catch(() => undefined)
+    }
+    const handleReconcileVisible = () => {
+      if (document.visibilityState === 'visible') reconcileNow()
+    }
+    document.addEventListener('visibilitychange', handleReconcileVisible)
+    window.addEventListener('focus', handleReconcileVisible)
+    const reconcileInterval = window.setInterval(handleReconcileVisible, 20_000)
     setLoadingMessages(true)
     void loadMessages(channelId)
       .then((rows) => {
@@ -263,6 +279,9 @@ export function ChatPanel({
     return () => {
       active = false
       if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
+      window.clearInterval(reconcileInterval)
+      document.removeEventListener('visibilitychange', handleReconcileVisible)
+      window.removeEventListener('focus', handleReconcileVisible)
       unsubscribe()
       unsubscribeReactions()
     }

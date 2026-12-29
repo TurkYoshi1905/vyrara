@@ -129,6 +129,7 @@ export const en = {
   'groupDm.sectionTitle': 'Group chats',
   'groupDm.newGroup': 'Create new group',
   'groupDm.noGroups': 'You have no group chats yet.',
+  'groupDm.noMessages': 'No messages in this group yet. Be the first to write.',
   'groupDm.memberCount': '{n} members',
   'groupDm.openMembers': 'Show members',
   'groupDm.closePanel': 'Close member panel',

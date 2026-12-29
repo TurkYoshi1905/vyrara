@@ -3808,8 +3808,7 @@
 }
 
 /* Sayaç rozeti: sayısal meta, display font, 1px çizgi — dolgu yok. */
-.dm-list__count,
-.dm-list__section-title > span {
+.dm-list__count {
   display: inline-grid;
   place-items: center;
   min-width: 20px;
@@ -5985,11 +5984,16 @@
   gap: 8px;
 }
 
-.dm-list__item .fa-users {
-  color: var(--accent, #b7f04a);
+.dm-list__group-icon {
+  display: grid;
+  place-items: center;
   width: 36px;
-  text-align: center;
-  flex: none;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent-acid-soft);
+  color: var(--accent-acid);
+  font-size: 14px;
 }
 
 .group-form__label {
@@ -6168,5 +6172,36 @@
 }
 
 .decrypt-placeholder .fa-lock {
-  color: var(--accent, #b7f04a);
+  color: var(--accent-acid);
+}
+
+/* ---------- v0.2.4 düzeltme: dar ekranda UserPanel kimlik satırı sıkışması ----------
+   İsimler min-width:0 ile elipslenir; ses kümesi sabit kalır, chevron'lar
+   çok dar ekranda gizlenir. Panelin kendisi de küçülebilir olmalı. */
+.user-panel {
+  min-width: 0;
+}
+
+.user-panel__identity {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .user-panel__voice .user-panel__voice-chevron {
+    display: none;
+  }
+
+  .user-panel__identity {
+    gap: 6px;
+    padding: 0;
+  }
+
+  .user-panel__avatar-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .user-panel__actions {
+    gap: 2px;
+  }
 }

@@ -369,9 +369,9 @@ function QueueSection({
                 >
                   <Avatar src={report.reported_avatar ?? null} name={report.reported_name ?? '?'} size={36} />
                   <span className="modpanel-row__main">
-                    <strong>{report.reported_name ?? 'â€”'}</strong>
+                    <strong>{report.reported_name ?? '—'}</strong>
                     <small>
-                      {report.category} Â· {report.subcategory} Â· {formatMessageDateTime(report.created_at)}
+                      {report.category} · {report.subcategory} · {formatMessageDateTime(report.created_at)}
                     </small>
                     <span className="modpanel-row__excerpt">{report.message_excerpt}</span>
                   </span>
@@ -444,7 +444,7 @@ function QueueSection({
                 onClick={() =>
                   onBan({
                     id: selected.reported_user_id,
-                    display_name: selected.reported_name ?? 'â€”',
+                    display_name: selected.reported_name ?? '—',
                     username: selected.reported_username ?? '',
                     avatar_url: selected.reported_avatar ?? null,
                   })
@@ -576,8 +576,8 @@ function MembersSection({
                   </strong>
                   <small>
                     @{member.username}
-                    {member.pending_reports > 0 ? ` Â· ${member.pending_reports}` : ''}
-                    {banned ? ` Â· ${member.ban_until ? `${t('mod.banUntil')}: ${formatMessageDateTime(member.ban_until)}` : t('mod.permanent')}` : ''}
+                    {member.pending_reports > 0 ? ` · ${member.pending_reports}` : ''}
+                    {banned ? ` · ${member.ban_until ? `${t('mod.banUntil')}: ${formatMessageDateTime(member.ban_until)}` : t('mod.permanent')}` : ''}
                   </small>
                 </span>
                 {banned && <span className="modpanel-badge modpanel-badge--banned">{t('mod.bannedBadge')}</span>}
@@ -805,11 +805,11 @@ function LogSection({
           <span className="modpanel-row__main">
             <strong>
               {actionLabel(row.action)}
-              {row.target_name ? ` Â· ${row.target_name}` : ''}
+              {row.target_name ? ` · ${row.target_name}` : ''}
             </strong>
             <small>
-              {row.actor_name ?? 'â€”'} Â· {formatMessageDateTime(row.created_at)}
-              {row.category ? ` Â· ${row.category}` : ''}
+              {row.actor_name ?? '—'} · {formatMessageDateTime(row.created_at)}
+              {row.category ? ` · ${row.category}` : ''}
             </small>
             {row.note && <span className="modpanel-row__excerpt">{row.note}</span>}
           </span>
