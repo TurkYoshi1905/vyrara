@@ -42,10 +42,12 @@ import {
   updateMessage,
 } from '@/lib/messages'
 import {
+  createReactionBus,
   loadChannelReactions,
   setChannelReaction,
   subscribeChannelReactions,
 } from '@/lib/reactions'
+import type { ReactionBus } from '@/lib/reactions'
 import { loadServerEmojis, subscribeServerEmojis } from '@/lib/custom-emojis'
 import type { PickerAnchorRect } from '@/components/app/EmojiPicker'
 import {
@@ -126,6 +128,7 @@ export function ChatPanel({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const longPressTimerRef = useRef<number | null>(null)
+  const reactionBusRef = useRef<ReactionBus | null>(null)
 
   const authors = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
   const currentAuthor = currentUserId ? authors.get(currentUserId) : null
@@ -260,12 +263,32 @@ export function ChatPanel({
       )
     })
 
+    // Broadcast sinyali: postgres_changes düşse bile tepki DB'den tazelenir.
+    const reactionBus = createReactionBus(`vyrara-reactions-broadcast:${channelId}`)
+    reactionBusRef.current = reactionBus
+    const unsubscribeBroadcast = reactionBus.onSignal((signal) => {
+      if (!active) return
+      void loadChannelReactions([signal.messageKeyId])
+        .then((raw) => {
+          if (!active) return
+          const built = buildReactionsByMessage(raw)
+          setReactionsByMessage((prev) => ({
+            ...prev,
+            [signal.messageKeyId]: built[signal.messageKeyId] ?? [],
+          }))
+        })
+        .catch(() => undefined)
+    })
+
     return () => {
       active = false
       document.removeEventListener('visibilitychange', handleReconcileVisible)
       window.removeEventListener('focus', handleReconcileVisible)
       unsubscribe()
       unsubscribeReactions()
+      unsubscribeBroadcast()
+      reactionBus.dispose()
+      if (reactionBusRef.current === reactionBus) reactionBusRef.current = null
     }
   }, [channelId, configured])
 
@@ -338,6 +361,11 @@ export function ChatPanel({
     )
     try {
       await setChannelReaction(messageId, currentUserId, selection, !mine)
+      void reactionBusRef.current?.signal({
+        messageKeyId: messageId,
+        user_id: currentUserId,
+        active: !mine,
+      })
     } catch (cause) {
       // Ters toggle ile geri al (arada gelen uzak tepkileri ezme).
       setReactionsByMessage((prev) =>

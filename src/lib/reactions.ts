@@ -268,3 +268,99 @@ export function subscribeDmReactions(onChange: (change: ReactionChange) => void)
     if (channel) void supabase.removeChannel(channel)
   }
 }
+
+// --- Broadcast sinyali -------------------------------------------------------
+// postgres_changes olaylarına ek olarak çalışan kanal: tepki değişikliği
+// DB'ye yazıldıktan sonra broadcast ile duyurulur, alıcı taraf yalnızca
+// ilgili mesajın tepkilerini yeniden okur. WAL/RLS primer'ına bağımlı
+// olmadığı için olay düşme sorununu baypas eder; DB gerçeği esas alınır.
+
+export interface ReactionSignal {
+  messageKeyId: string
+  user_id: string
+  active: boolean
+}
+
+export interface ReactionBus {
+  onSignal: (handler: (signal: ReactionSignal) => void) => () => void
+  signal: (signal: ReactionSignal) => Promise<void>
+  dispose: () => void
+}
+
+function parseReactionSignal(payload: unknown): ReactionSignal | null {
+  if (!payload || typeof payload !== 'object') return null
+  const candidate = payload as Partial<ReactionSignal>
+  if (typeof candidate.messageKeyId !== 'string' || !candidate.messageKeyId) return null
+  if (typeof candidate.user_id !== 'string' || !candidate.user_id) return null
+  if (typeof candidate.active !== 'boolean') return null
+  return {
+    messageKeyId: candidate.messageKeyId,
+    user_id: candidate.user_id,
+    active: candidate.active,
+  }
+}
+
+export function createReactionBus(topic: string): ReactionBus {
+  if (!isSupabaseConfigured) {
+    return {
+      onSignal: () => () => undefined,
+      signal: async () => undefined,
+      dispose: () => undefined,
+    }
+  }
+  const handlers = new Set<(signal: ReactionSignal) => void>()
+  const pending: ReactionSignal[] = []
+  let joined = false
+  let disposed = false
+
+  const channel = supabase
+    .channel(topic)
+    .on('broadcast', { event: 'reaction' }, ({ payload }: { payload: unknown }) => {
+      const signal = parseReactionSignal(payload)
+      if (signal) handlers.forEach((handler) => handler(signal))
+    })
+    .subscribe((status, error) => {
+      logReactionSubscription('Tepki yayını', topic, status, error)
+      if (status === 'SUBSCRIBED') {
+        joined = true
+        void flushPending()
+      }
+    })
+
+  async function send(signal: ReactionSignal): Promise<void> {
+    const result = await channel.send({ type: 'broadcast', event: 'reaction', payload: signal })
+    if (result !== 'ok') {
+      console.warn('[Vyrara] Tepki yayını gönderilemedi:', topic, result)
+    }
+  }
+
+  async function flushPending(): Promise<void> {
+    while (!disposed && pending.length > 0) {
+      const next = pending.shift()
+      if (next) await send(next)
+    }
+  }
+
+  return {
+    onSignal: (handler) => {
+      handlers.add(handler)
+      return () => {
+        handlers.delete(handler)
+      }
+    },
+    signal: async (value) => {
+      if (disposed) return
+      if (!joined) {
+        pending.push(value)
+        return
+      }
+      await send(value)
+    },
+    dispose: () => {
+      disposed = true
+      handlers.clear()
+      pending.length = 0
+      void supabase.removeChannel(channel)
+    },
+  }
+}

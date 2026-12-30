@@ -67,10 +67,12 @@ import {
   updateDmMessage,
 } from '@/lib/social'
 import {
+  createReactionBus,
   loadDmReactions,
   setDmReaction,
   subscribeDmReactions,
 } from '@/lib/reactions'
+import type { ReactionBus } from '@/lib/reactions'
 import { applyReactionToggle, buildReactionsByMessage } from '@/types/custom-emoji'
 import type { ReactionsByMessage } from '@/types/custom-emoji'
 import {
@@ -150,6 +152,7 @@ export function DirectMessagesPage() {
     anchor: PickerAnchorRect
   } | null>(null)
   const [dmReactionBusyKeys, setDmReactionBusyKeys] = useState<ReadonlySet<string>>(new Set())
+  const dmReactionBusRef = useRef<ReactionBus | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const composerInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -370,6 +373,8 @@ export function DirectMessagesPage() {
     let alive = true
     let knownMessageIds: string[] = []
     let unsubscribe: (() => void) | undefined
+    let reactionBus: ReactionBus | null = null
+    let unsubscribeBroadcast: (() => void) | undefined
     // Delta-only: tepki olayları yalnızca ilgili mesajı günceller (full-reload yok).
     // Kaçırılan olaylar için güvenlik ağı yalnızca görünürlük/odak uzlaşmasıdır.
     const reconcileNow = () => {
@@ -436,6 +441,32 @@ export function DirectMessagesPage() {
       : ensureDmChannel(user.id, active!.id)
     void openingChannel
       .then(async (id) => {
+        // Broadcast tepki sinyali: postgres_changes düşse bile ilgili mesajın
+        // tepkileri DB'den tazelenir (grup DM dahil, kanal kimliği aynıdır).
+        if (!reactionBus) {
+          reactionBus = createReactionBus(`vyrara-dm-reactions-broadcast:${id}`)
+          dmReactionBusRef.current = reactionBus
+          unsubscribeBroadcast = reactionBus.onSignal((signal) => {
+            if (!alive) return
+            void loadDmReactions([signal.messageKeyId])
+              .then((raw) => {
+                if (!alive) return
+                const built = buildReactionsByMessage(raw)
+                setDmReactions((prev) => ({
+                  ...prev,
+                  [signal.messageKeyId]: built[signal.messageKeyId] ?? [],
+                }))
+              })
+              .catch(() => undefined)
+          })
+          if (!alive) {
+            unsubscribeBroadcast()
+            unsubscribeBroadcast = undefined
+            reactionBus.dispose()
+            reactionBus = null
+            if (dmReactionBusRef.current) dmReactionBusRef.current = null
+          }
+        }
         // Mesaj aboneliği yüklemeden ÖNCE kurulur; load hata verirse bile yaşar,
         // knownMessageIds sonradan güncellenince odak/görünürlük uzlaşması çalışır.
         subscribeMessagesFor(id)
@@ -465,6 +496,11 @@ export function DirectMessagesPage() {
       window.removeEventListener('focus', handleReconcileVisible)
       unsubscribe?.()
       unsubscribeReactions()
+      unsubscribeBroadcast?.()
+      reactionBus?.dispose()
+      if (dmReactionBusRef.current && dmReactionBusRef.current === reactionBus) {
+        dmReactionBusRef.current = null
+      }
     }
   }, [active, activeGroup, user, t])
 
@@ -534,6 +570,11 @@ export function DirectMessagesPage() {
     setDmReactions((prev) => applyReactionToggle(prev, messageId, user.id, selection, !mine))
     try {
       await setDmReaction(messageId, user.id, emoji, !mine)
+      void dmReactionBusRef.current?.signal({
+        messageKeyId: messageId,
+        user_id: user.id,
+        active: !mine,
+      })
     } catch (cause) {
       setDmReactions((prev) => applyReactionToggle(prev, messageId, user.id, selection, mine))
       setNotice({ kind: 'error', text: errorMessage(cause, t('reactions.saveFailed')) })
