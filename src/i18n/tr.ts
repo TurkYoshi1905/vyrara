@@ -124,6 +124,8 @@ export const tr = {
   'friends.remove': 'Kaldır',
 
   'dm.title': 'Direkt mesajlar',
+  'dm.notFriends': 'Bu kullanıcı arkadaşın değil. Mesajlaşmak için önce arkadaş eklemelisin.',
+  'dm.invalidDmUser': 'Kendine DM açamazsın.',
   'ban.wizard.stepOf': 'Adım {n}/4',
   'ban.wizard.reasonSummary': 'Sebep ve özet',
   'common.confirm': 'Onayla',

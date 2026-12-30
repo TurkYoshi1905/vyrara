@@ -133,18 +133,23 @@ export async function registerCurrentDevice(session: Session | null): Promise<vo
     const clientDeviceId = getClientDeviceId()
     const authSessionId = sessionIdFromJwt(session.access_token)
 
-    const { error: insertError } = await supabase.from('user_devices').insert({
-      user_id: session.user.id,
-      client_device_id: clientDeviceId,
-      auth_session_id: authSessionId,
-      browser,
-      os,
-      device_kind: kind,
-      last_login_at: now,
-      last_seen_at: now,
-    })
+    // Var olmayan cihaz eklenir, var olan atlanır (409 gürültüsü yok);
+    // oturum/son görülme güncellemesi aşağıdaki update ile yapılır.
+    const { error: insertError } = await supabase.from('user_devices').upsert(
+      {
+        user_id: session.user.id,
+        client_device_id: clientDeviceId,
+        auth_session_id: authSessionId,
+        browser,
+        os,
+        device_kind: kind,
+        last_login_at: now,
+        last_seen_at: now,
+      },
+      { onConflict: 'user_id,client_device_id', ignoreDuplicates: true },
+    )
 
-    if (insertError && insertError.code !== '23505') {
+    if (insertError) {
       console.warn('[Vyrara] Cihaz kaydı başarısız:', insertError.message)
       return
     }

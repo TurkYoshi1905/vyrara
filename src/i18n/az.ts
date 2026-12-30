@@ -122,6 +122,8 @@ export const az = {
   'friends.remove': 'Sil',
 
   'dm.title': 'Birbaşa mesajlar',
+  'dm.notFriends': 'Bu istifadəçi dostun deyil. Mesajlaşmaq üçün əvvəlcə dost əlavə et.',
+  'dm.invalidDmUser': 'Özünlə DM aça bilməzsən.',
   'ban.wizard.stepOf': 'Addım {n}/4',
   'ban.wizard.reasonSummary': 'Səbəb və xülasə',
   'common.confirm': 'Təsdiqlə',

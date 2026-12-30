@@ -122,6 +122,8 @@ export const de = {
   'friends.remove': 'Entfernen',
 
   'dm.title': 'Direktnachrichten',
+  'dm.notFriends': 'Dieser Benutzer ist nicht dein Freund. Füge ihn erst als Freund hinzu.',
+  'dm.invalidDmUser': 'Du kannst keine DM mit dir selbst öffnen.',
   'ban.wizard.stepOf': 'Schritt {n} von 4',
   'ban.wizard.reasonSummary': 'Grund und Zusammenfassung',
   'common.confirm': 'Bestätigen',

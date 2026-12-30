@@ -122,6 +122,8 @@ export const ru = {
   'friends.remove': 'Удалить',
 
   'dm.title': 'Личные сообщения',
+  'dm.notFriends': 'Этот пользователь не ваш друг. Сначала добавьте его в друзья.',
+  'dm.invalidDmUser': 'Нельзя открыть переписку с самим собой.',
   'ban.wizard.stepOf': 'Шаг {n} из 4',
   'ban.wizard.reasonSummary': 'Причина и сводка',
   'common.confirm': 'Подтвердить',

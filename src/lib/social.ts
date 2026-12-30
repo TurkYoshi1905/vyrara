@@ -363,12 +363,11 @@ export async function respondFriendRequest(
     )
   if (friendError) throw friendError
 
-  const { error: dmError } = await supabase
-    .from('dm_channels')
-    .upsert(
-      { user_a: userA, user_b: userB },
-      { onConflict: 'user_a,user_b', ignoreDuplicates: true },
-    )
+  // Kanal oluşturma ensure_dm_channel RPC'sinden: arkadaşlık kontrolü
+  // sunucuda yapılır, yarışa karşı güvenlidir (bkz. ensureDmChannel).
+  const { error: dmError } = await supabase.rpc('ensure_dm_channel', {
+    p_other_id: otherId,
+  })
   if (dmError) throw dmError
 }
 
@@ -383,25 +382,27 @@ export async function removeFriend(fromId: string, otherId: string): Promise<voi
   if (error) throw error
 }
 
+/**
+ * Var olan DM kanalını döner ya da oluşturur. Arkadaşlık kontrolü ve kanal
+ * oluşturma sunucudaki ensure_dm_channel RPC'sinde yapılır; ham INSERT
+ * politikası (42501) hatasına kullanıcı artık maruz kalmaz. Arkadaş
+ * olmayan çift için anlaşılır bir hata fırlatılır.
+ */
 export async function ensureDmChannel(fromId: string, otherId: string): Promise<string> {
   requireConfigured()
-  const [userA, userB] = orderedPair(fromId, otherId)
-  const { data: existing, error: selectError } = await supabase
-    .from('dm_channels')
-    .select('id')
-    .eq('user_a', userA)
-    .eq('user_b', userB)
-    .maybeSingle()
-  if (selectError) throw selectError
-  if (existing) return existing.id
-
-  const { data: created, error: insertError } = await supabase
-    .from('dm_channels')
-    .insert({ user_a: userA, user_b: userB })
-    .select('id')
-    .single()
-  if (insertError) throw insertError
-  return created.id
+  void fromId
+  const { data, error } = await supabase.rpc('ensure_dm_channel', { p_other_id: otherId })
+  if (error) {
+    if (error.message.includes('not_friends')) {
+      throw new Error(translateCurrent('dm.notFriends'))
+    }
+    if (error.message.includes('invalid_other_user')) {
+      throw new Error(translateCurrent('dm.invalidDmUser'))
+    }
+    throw error
+  }
+  if (typeof data !== 'string' || !data) throw new Error(translateCurrent('dm.errorOpen'))
+  return data
 }
 
 /** DB satırının ham hâli: legacy satırda content, şifrelide enc_envelope dolu. */

@@ -123,6 +123,8 @@ export const en = {
   'friends.remove': 'Remove',
 
   'dm.title': 'Direct messages',
+  'dm.notFriends': 'This user is not your friend. Add them as a friend before messaging.',
+  'dm.invalidDmUser': 'You cannot open a DM with yourself.',
   'ban.wizard.stepOf': 'Step {n} of 4',
   'ban.wizard.reasonSummary': 'Reason and summary',
   'common.confirm': 'Confirm',
