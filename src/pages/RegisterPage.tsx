@@ -102,6 +102,7 @@ export function RegisterPage() {
                       required
                     />
                   </span>
+                  <span className="field__hint">{t('auth.displayNameHint')}</span>
                 </label>
 
                 <label className="field">

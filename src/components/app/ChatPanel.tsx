@@ -188,21 +188,8 @@ export function ChatPanel({
 
     let active = true
     let knownMessageIds: string[] = []
-    let reconcileTimer: number | null = null
-    const scheduleReconcile = () => {
-      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
-      reconcileTimer = window.setTimeout(() => {
-        reconcileTimer = null
-        if (!active || knownMessageIds.length === 0) return
-        void loadChannelReactions(knownMessageIds)
-          .then((raw) => {
-            if (active) setReactionsByMessage(buildReactionsByMessage(raw))
-          })
-          .catch(() => undefined)
-      }, 250)
-    }
-    // Tepki olayları realtime'da kaçırılırsa sekme odağa gelince ve periyodik
-    // olarak uzlaştırma yapılır; yenileme gerekmez.
+    // Delta-only: tepki olayları yalnızca ilgili mesajı günceller (full-reload yok).
+    // Kaçırılan olaylar için güvenlik ağı yalnızca görünürlük/odak uzlaşmasıdır.
     const reconcileNow = () => {
       if (!active || knownMessageIds.length === 0) return
       void loadChannelReactions(knownMessageIds)
@@ -216,7 +203,6 @@ export function ChatPanel({
     }
     document.addEventListener('visibilitychange', handleReconcileVisible)
     window.addEventListener('focus', handleReconcileVisible)
-    const reconcileInterval = window.setInterval(handleReconcileVisible, 20_000)
     setLoadingMessages(true)
     void loadMessages(channelId)
       .then((rows) => {
@@ -244,7 +230,6 @@ export function ChatPanel({
         setMessages((current) =>
           current.some((item) => item.id === message.id) ? current : [...current, message],
         )
-        scheduleReconcile()
       },
       onUpdate: (message) => {
         if (!active) return
@@ -273,13 +258,10 @@ export function ChatPanel({
           change.eventType === 'INSERT',
         ),
       )
-      scheduleReconcile()
     })
 
     return () => {
       active = false
-      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
-      window.clearInterval(reconcileInterval)
       document.removeEventListener('visibilitychange', handleReconcileVisible)
       window.removeEventListener('focus', handleReconcileVisible)
       unsubscribe()

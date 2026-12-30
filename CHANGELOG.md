@@ -1,5 +1,27 @@
 # Değişiklik Günlüğü
 
+## v0.2.5 - 30 Aralık 2026
+
+### Yenilikler
+
+- Ban penceresi adımlı akışa geçti: kategori seçimi, alt neden, süre ve sebep/onay özeti ayrı adımlarda sunulur. Her adımda geri dönülebilir, seçimler adım geçişlerinde korunur. (Bildirilen mesaj penceresi v0.2.4'teki adımlı yapısıyla aynı deseni kullanır.)
+- Mobilde Roller ekranı liste-detay düzenine geçti: rol listesi tam genişlikte açılır, role dokununca düzenleme sayfası görünür; yatay taşma ve sıkışık sağ kolon giderildi.
+
+### İyileştirmeler
+
+- Emoji tepkileri delta-only senkrona geçti: tepki olayları yalnızca ilgili değişikliği uygular, toplu yeniden sorgu yapılmaz. 20 saniyelik periyodik tazeleme kaldırıldı; sekme odağa geldiğinde otomatik uzlaşma korunur. Realtime abonelik durumları izlenir ve hata durumunda tek seferlik yeniden bağlanma uygulanır.
+- Alt kullanıcı panelinde profil ikonu ile isim/etiket arasındaki boşluk ve hizalama iyileştirildi (sunucu ve DM sayfalarında).
+
+### Düzeltmeler
+
+- Özel mesaj ekranında görülebilen "No API key found in request" hatası giderildi: oturum kapatma anında yapılan presence isteği, API anahtarı yoksa gönderilmez ve anahtar hem başlık hem parametre ile iletilir.
+- DM sayfasında tepki/mesaj aboneliklerinin mesaj yükleme hatasında sessizce kurulmayabildiği durum düzeltildi; kanallarda tepki üzerine yapılan toplu tazeleme kaldırıldı.
+- Mobil Roller ekranındaki yatay taşma düzeltildi.
+
+### Güvenlik ve Gizlilik
+
+- Görünen adlarda《》gibi özel karakterlerin desteklendiği netleştirildi ve kayıt ekranına bilgilendirici ipucu eklendi. Kullanıcı adları; davetler, profil bağlantıları ve mention çözümlemesiyle uyumlu kalması için küçük harf, sayı ve alt çizgi ile sınırlı tutulmaya devam eder.
+
 ## v0.2.4 - 29 Aralık 2026
 
 ### Yenilikler

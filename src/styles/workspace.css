@@ -6205,3 +6205,37 @@
     gap: 2px;
   }
 }
+
+/* v0.2.5 UserPanel ritmi */
+.user-panel__identity {
+  gap: 12px;
+}
+
+.user-panel__names {
+  line-height: 1.35;
+}
+
+.user-panel__names strong {
+  font-size: 13px;
+}
+
+.user-panel__names small {
+  font-size: 11px;
+}
+
+@media (min-width: 769px) {
+  .user-panel__identity {
+    gap: 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .user-panel__identity {
+    gap: 12px;
+  }
+
+  .user-panel__avatar-button {
+    width: 44px;
+    height: 44px;
+  }
+}

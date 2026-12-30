@@ -37,6 +37,29 @@ export function localizedUpdateNote(
 /** Yeni sürünün kaydı buraya eklenir; en yeni kayıt her zaman ilk sırada. */
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '0.2.5',
+    date: '2026-12-30',
+    phase: 'release',
+    title: 'Adımlı Ban Penceresi, Mobil Roller Düzeni, Anlık Tepki Senkronu',
+    notes: [
+      'Ban penceresi adımlı hale geldi: kategori, alt neden, süre ve sebep/onay adımları ayrı ekranlarda; her adımda geri dönülebilir, seçimler korunur.',
+      'Mobilde "Roller" ekranı yeniden düzenlendi: rol listesi tam genişlikte açılır, role dokununca düzenleme sayfası gelir; yatay taşma giderildi.',
+      'Emoji tepkileri artık olayla anında işleniyor; sekme odağa geldiğinde otomatik tazeleniyor. Bekleme süreleri ve gereksiz toplu sorgular kaldırıldı.',
+      'Özel mesaj ekranında görülebilen API anahtarı hatası giderildi.',
+      'Alt paneldeki profil ikonları ve isim hizası iyileştirildi; mobilde daha dengeli görünüyor.',
+      'Görünen adlarda 《》 gibi özel karakterler destekleniyor; kayıt ekranına bilgilendirme ipucu eklendi. Kullanıcı adı (etiket) güvenlik için küçük harf, sayı ve alt çizgi ile sınırlı kalmaya devam ediyor.',
+    ],
+    titleEn: 'Step-by-Step Ban Window, Redesigned Mobile Roles, Instant Reaction Sync',
+    notesEn: [
+      'The ban window is now step-by-step: category, sub-reason, duration and reason/confirmation on separate screens; you can go back at any step and selections are kept.',
+      'The mobile "Roles" screen was redesigned: the role list opens full-width and tapping a role opens its editor page; horizontal overflow is fixed.',
+      'Emoji reactions are now applied instantly as events arrive, and refresh automatically when the tab regains focus. Waiting periods and unnecessary bulk queries were removed.',
+      'The API key error that could appear on the direct message screen is fixed.',
+      'Avatar and name alignment in the bottom user panel is improved and looks more balanced on mobile.',
+      'Display names now explicitly support special characters such as 《》; a hint was added on the registration screen. Usernames (handles) remain limited to lowercase letters, numbers and underscores for safety.',
+    ],
+  },
+  {
     version: '0.2.4',
     date: '2026-12-29',
     phase: 'release',

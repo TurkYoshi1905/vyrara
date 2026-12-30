@@ -122,6 +122,8 @@ export const az = {
   'friends.remove': 'Sil',
 
   'dm.title': 'Birbaşa mesajlar',
+  'ban.wizard.stepOf': 'Addım {n}/4',
+  'ban.wizard.reasonSummary': 'Səbəb və xülasə',
   'common.confirm': 'Təsdiqlə',
   'dm.undecryptable': 'Şifrəli mesaj — bu cihazda açıla bilmir',
   'groupDm.eyebrow': 'QRUP SÖHBƏTİ',
@@ -1012,6 +1014,7 @@ export const az = {
   'auth.registerBrandLead': 'İcmaya qoşul, kanallarda yerini al və real vaxtlı söhbətə başla.',
   'auth.registerEyebrow': 'YENİ HESAB',
   'auth.displayNamePlaceholder': 'Hamının görəcəyi ad',
+  'auth.displayNameHint': '《Nümunə》 kimi xüsusi simvollar dəstəklənir.',
   'auth.usernameTitle': '3-20 simvol; kiçik hərf, rəqəm və alt xətt',
   'auth.usernameHint': '3-20 simvol · kiçik hərf, rəqəm, _',
   'auth.rulesRequiredError': 'Davam etmək üçün ən az 13 yaşında olduğunu və Platforma Qaydalarını qəbul etməlisən.',

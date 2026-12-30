@@ -156,6 +156,7 @@ export function ServerSettingsModal({
 
   // 2-pane Role Studio state
   const [selectedRoleId, setSelectedRoleId] = useState<string | 'new'>('new')
+  const [mobileRoleDetail, setMobileRoleDetail] = useState(false)
   const [roleSubTab, setRoleSubTab] = useState<RoleSubTab>('display')
   const [roleSearch, setRoleSearch] = useState('')
   const [permSearch, setPermSearch] = useState('')
@@ -177,6 +178,7 @@ export function ServerSettingsModal({
     if (!open || !serverId) return
     setTab(expressionOnly ? 'emojis' : 'general')
     setMobileDetail(false)
+    setMobileRoleDetail(false)
     setNotice(null)
   }, [open, serverId, expressionOnly])
 
@@ -207,9 +209,9 @@ export function ServerSettingsModal({
         setRoles(nextRoles)
         setMemberRoles(nextMemberRoles)
         if (nextRoles.length > 0) {
-          selectRole(nextRoles[0])
+          selectRole(nextRoles[0], false)
         } else {
-          startNewRole()
+          startNewRole(false)
         }
       })
       .catch((cause) => {
@@ -222,19 +224,21 @@ export function ServerSettingsModal({
     }
   }, [open, serverId])
 
-  function selectRole(role: CustomRole) {
+  function selectRole(role: CustomRole, openMobileDetail = true) {
     setSelectedRoleId(role.id)
     setRoleName(role.name)
     setRoleColor(role.color)
     setRolePerms(role.permissions)
+    setMobileRoleDetail(openMobileDetail)
   }
 
-  function startNewRole() {
+  function startNewRole(openMobileDetail = true) {
     setSelectedRoleId('new')
     setRoleSubTab('display')
     setRoleName('')
     setRoleColor(ROLE_COLORS[0])
     setRolePerms(['send_messages', 'attach_links'])
+    setMobileRoleDetail(openMobileDetail)
   }
 
   async function persistRoleOrder(nextRoles: CustomRole[]) {
@@ -1058,14 +1062,14 @@ export function ServerSettingsModal({
                   <button
                     className="btn btn--primary"
                     type="button"
-                    onClick={startNewRole}
+                    onClick={() => startNewRole()}
                     disabled={busy}
                   >
                     <i className="fa-solid fa-plus" aria-hidden="true" /> {t('serverCfg.newRole')}
                   </button>
                 </div>
 
-                <div className="role-studio">
+                <div className={`role-studio ${mobileRoleDetail ? 'is-mobile-detail' : ''}`}>
                   <aside className="role-studio__list" aria-label={t('serverCfg.rolesListAria')}>
                     <label className="role-studio__search">
                       <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
@@ -1081,7 +1085,7 @@ export function ServerSettingsModal({
                     <button
                       type="button"
                       className={`role-studio__item role-studio__item--new ${selectedRoleId === 'new' ? 'is-active' : ''}`}
-                      onClick={startNewRole}
+                      onClick={() => startNewRole()}
                     >
                       <i className="fa-solid fa-plus" aria-hidden="true" />
                       <span>{t('serverCfg.createRoleItem')}</span>
@@ -1170,6 +1174,13 @@ export function ServerSettingsModal({
 
                   <div className="role-studio__editor">
                     <div className="role-studio__editor-head">
+                      <button
+                        type="button"
+                        className="role-studio__back"
+                        onClick={() => setMobileRoleDetail(false)}
+                      >
+                        <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('common.back')}
+                      </button>
                       <span
                         className="custom-role-chip"
                         style={{ borderColor: roleColor, color: roleColor }}

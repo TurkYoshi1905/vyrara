@@ -124,6 +124,8 @@ export const tr = {
   'friends.remove': 'Kaldır',
 
   'dm.title': 'Direkt mesajlar',
+  'ban.wizard.stepOf': 'Adım {n}/4',
+  'ban.wizard.reasonSummary': 'Sebep ve özet',
   'common.confirm': 'Onayla',
   'dm.undecryptable': 'Şifreli mesaj — bu cihazda açılamıyor',
   'groupDm.eyebrow': 'GRUP SOHBETİ',
@@ -1017,6 +1019,7 @@ export const tr = {
   'auth.registerBrandLead': 'Topluluğa katıl, kanallarda yerini al ve gerçek zamanlı sohbete başla.',
   'auth.registerEyebrow': 'YENİ HESAP',
   'auth.displayNamePlaceholder': 'Herkesin göreceği ad',
+  'auth.displayNameHint': '《Örnek》 gibi özel karakterler desteklenir.',
   'auth.usernameTitle': '3-20 karakter; küçük harf, sayı ve alt çizgi',
   'auth.usernameHint': '3-20 karakter · küçük harf, sayı, _',
   'auth.rulesRequiredError': 'Devam etmek için en az 13 yaşında olduğunu ve Platform Kurallarını kabul etmelisin.',

@@ -9,6 +9,7 @@ const IDLE_TIMEOUT_MS = 3 * 60 * 1000
 const HIDDEN_DELAY_MS = 15 * 1000
 const HEARTBEAT_MS = 30 * 1000
 const SESSION_TTL_MS = 120 * 1000
+let anonKeyWarned = false
 
 /** Kullanıcının mevcut cihaz türünü (mobil / masaüstü) güvenilir biçimde tespit eder. */
 export function detectDeviceKind(): DeviceKind {
@@ -167,9 +168,16 @@ export function useAutoPresence(
       if (!token) return
       const supabaseUrl = SUPABASE_URL
       const anonKey = SUPABASE_ANON_KEY
+      if (!anonKey) {
+        if (!anonKeyWarned) {
+          anonKeyWarned = true
+          console.warn('[Vyrara] SUPABASE_ANON_KEY boş; presence pagehide isteği atlandı.')
+        }
+        return
+      }
       try {
         void fetch(
-          `${supabaseUrl}/rest/v1/presence_sessions?user_id=eq.${encodeURIComponent(userId!)}&session_id=eq.${encodeURIComponent(sessionId)}`,
+          `${supabaseUrl}/rest/v1/presence_sessions?apikey=${encodeURIComponent(anonKey)}&user_id=eq.${encodeURIComponent(userId!)}&session_id=eq.${encodeURIComponent(sessionId)}`,
           {
             method: 'DELETE',
             keepalive: true,

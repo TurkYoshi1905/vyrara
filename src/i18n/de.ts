@@ -122,6 +122,8 @@ export const de = {
   'friends.remove': 'Entfernen',
 
   'dm.title': 'Direktnachrichten',
+  'ban.wizard.stepOf': 'Schritt {n} von 4',
+  'ban.wizard.reasonSummary': 'Grund und Zusammenfassung',
   'common.confirm': 'Bestätigen',
   'dm.undecryptable': 'Verschlüsselte Nachricht — auf diesem Gerät nicht zu öffnen',
   'groupDm.eyebrow': 'GRUPPENCHAT',
@@ -1015,6 +1017,7 @@ export const de = {
   'auth.registerBrandLead': 'Werde Teil der Community, sichere dir deinen Platz in den Kanälen und beginne in Echtzeit zu chatten.',
   'auth.registerEyebrow': 'NEUES KONTO',
   'auth.displayNamePlaceholder': 'Name, den alle sehen',
+  'auth.displayNameHint': 'Sonderzeichen wie 《Beispiel》 werden unterstützt.',
   'auth.usernameTitle': '3-20 Zeichen; Kleinbuchstaben, Ziffern und Unterstriche',
   'auth.usernameHint': '3-20 Zeichen · Kleinbuchstaben, Ziffern, _',
   'auth.rulesRequiredError': 'Um fortzufahren, musst du mindestens 13 Jahre alt sein und die Plattformregeln akzeptieren.',

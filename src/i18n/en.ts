@@ -123,6 +123,8 @@ export const en = {
   'friends.remove': 'Remove',
 
   'dm.title': 'Direct messages',
+  'ban.wizard.stepOf': 'Step {n} of 4',
+  'ban.wizard.reasonSummary': 'Reason and summary',
   'common.confirm': 'Confirm',
   'dm.undecryptable': 'Encrypted message — cannot be opened on this device',
   'groupDm.eyebrow': 'GROUP CHAT',
@@ -1015,6 +1017,7 @@ export const en = {
   'auth.registerBrandLead': 'Join the community, take your place in the channels and start chatting in real time.',
   'auth.registerEyebrow': 'NEW ACCOUNT',
   'auth.displayNamePlaceholder': 'Name everyone will see',
+  'auth.displayNameHint': 'Special characters like 《Example》 are supported.',
   'auth.usernameTitle': '3-20 characters; lowercase letters, digits and underscores',
   'auth.usernameHint': '3-20 characters · lowercase, digits, _',
   'auth.rulesRequiredError': 'To continue, you must be at least 13 years old and accept the Platform Rules.',

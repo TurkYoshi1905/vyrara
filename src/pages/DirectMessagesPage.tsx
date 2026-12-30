@@ -369,22 +369,9 @@ export function DirectMessagesPage() {
     if ((!active && !activeGroup) || !user) return
     let alive = true
     let knownMessageIds: string[] = []
-    let reconcileTimer: number | null = null
-    const scheduleReconcile = () => {
-      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
-      reconcileTimer = window.setTimeout(() => {
-        reconcileTimer = null
-        if (!alive || knownMessageIds.length === 0) return
-        void loadDmReactions(knownMessageIds)
-          .then((raw) => {
-            if (alive) setDmReactions(buildReactionsByMessage(raw))
-          })
-          .catch(() => undefined)
-      }, 250)
-    }
     let unsubscribe: (() => void) | undefined
-    let unsubscribeReactions: (() => void) | undefined
-    // Tepki olayları realtime'da kaçırılırsa odağa gelince ve periyodik uzlaştırma.
+    // Delta-only: tepki olayları yalnızca ilgili mesajı günceller (full-reload yok).
+    // Kaçırılan olaylar için güvenlik ağı yalnızca görünürlük/odak uzlaşmasıdır.
     const reconcileNow = () => {
       if (!alive || knownMessageIds.length === 0) return
       void loadDmReactions(knownMessageIds)
@@ -398,7 +385,47 @@ export function DirectMessagesPage() {
     }
     document.addEventListener('visibilitychange', handleReconcileVisible)
     window.addEventListener('focus', handleReconcileVisible)
-    const reconcileInterval = window.setInterval(handleReconcileVisible, 20_000)
+    // Tepki aboneliği kanal kimliğine bağlı değildir; yükleme beklemez ve
+    // load başarısız olsa bile realtime yaşamaya devam eder.
+    const unsubscribeReactions = subscribeDmReactions((change) => {
+      if (!alive || !change.row) return
+      const row = change.row
+      setDmReactions((current) =>
+        applyReactionToggle(
+          current,
+          row.messageKeyId,
+          row.user_id,
+          { kind: 'unicode', emoji: row.emoji ?? '' },
+          change.eventType === 'INSERT',
+        ),
+      )
+    })
+    const subscribeMessagesFor = (id: string): void => {
+      if (!alive || unsubscribe) return
+      unsubscribe = subscribeDmMessages(id, {
+        onInsert: (message) => {
+          if (!alive) return
+          if (!knownMessageIds.includes(message.id))
+            knownMessageIds = [...knownMessageIds, message.id]
+          setMessages((current) =>
+            current.some((item) => item.id === message.id) ? current : [...current, message],
+          )
+        },
+        onUpdate: (message) => {
+          if (!alive) return
+          setMessages((current) =>
+            current.map((item) => (item.id === message.id ? message : item)),
+          )
+        },
+        onDelete: (messageId) => {
+          if (!alive) return
+          setMessages((current) => current.filter((item) => item.id !== messageId))
+        },
+      })
+    }
+    // Grup kanal kimliği senkron bilinir; 1-1 DM'de abonelik, kimlik
+    // çözülür çözülmez ancak loadDmMessages tamamlanmadan kurulur (aşağıda).
+    if (activeGroup) subscribeMessagesFor(activeGroup.id)
     setDmId(null)
     setMessages([])
     setDmReactions({})
@@ -409,6 +436,9 @@ export function DirectMessagesPage() {
       : ensureDmChannel(user.id, active!.id)
     void openingChannel
       .then(async (id) => {
+        // Mesaj aboneliği yüklemeden ÖNCE kurulur; load hata verirse bile yaşar,
+        // knownMessageIds sonradan güncellenince odak/görünürlük uzlaşması çalışır.
+        subscribeMessagesFor(id)
         const rows = await loadDmMessages(id)
         if (!alive) return
         knownMessageIds = rows.map((row) => row.id)
@@ -423,60 +453,18 @@ export function DirectMessagesPage() {
             })
             .catch(() => undefined)
         }
-        unsubscribeReactions = subscribeDmReactions((change) => {
-          if (!alive || !change.row) return
-          const row = change.row
-          setDmReactions((current) =>
-            applyReactionToggle(
-              current,
-              row.messageKeyId,
-              row.user_id,
-              { kind: 'unicode', emoji: row.emoji ?? '' },
-              change.eventType === 'INSERT',
-            ),
-          )
-          scheduleReconcile()
-        })
-        unsubscribe = subscribeDmMessages(id, {
-          onInsert: (message) => {
-            if (!alive) return
-            if (!knownMessageIds.includes(message.id))
-              knownMessageIds = [...knownMessageIds, message.id]
-            setMessages((current) =>
-              current.some((item) => item.id === message.id) ? current : [...current, message],
-            )
-            scheduleReconcile()
-          },
-          onUpdate: (message) => {
-            if (!alive) return
-            setMessages((current) =>
-              current.map((item) => (item.id === message.id ? message : item)),
-            )
-          },
-          onDelete: (messageId) => {
-            if (!alive) return
-            setMessages((current) => current.filter((item) => item.id !== messageId))
-          },
-        })
-        if (!alive) {
-          unsubscribe()
-          unsubscribe = undefined
-          unsubscribeReactions()
-          unsubscribeReactions = undefined
-        }
       })
       .catch((cause) => {
+        if (!alive) return
         setLoadingDm(false)
         setNotice({ kind: 'error', text: errorMessage(cause, t('dm.errorOpen')) })
       })
     return () => {
       alive = false
-      if (reconcileTimer !== null) window.clearTimeout(reconcileTimer)
-      window.clearInterval(reconcileInterval)
       document.removeEventListener('visibilitychange', handleReconcileVisible)
       window.removeEventListener('focus', handleReconcileVisible)
       unsubscribe?.()
-      unsubscribeReactions?.()
+      unsubscribeReactions()
     }
   }, [active, activeGroup, user, t])
 

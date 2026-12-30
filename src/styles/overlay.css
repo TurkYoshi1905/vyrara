@@ -4474,6 +4474,96 @@
   min-width: 0;
 }
 
+/* Mobil Rol Stüdyosu: tek sütun liste → detay akışı (yatay taşma düzeltmesi yukarıdaki
+   .role-studio kuralını geçersiz kılsın diye bu blok dosyada daha sonra yer alır). */
+.role-studio__back {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .role-studio__back {
+    display: none;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1180px) {
+  .role-studio {
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .role-studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .role-studio.is-mobile-detail .role-studio__list {
+    display: none;
+  }
+
+  .role-studio:not(.is-mobile-detail) .role-studio__editor {
+    display: none;
+  }
+
+  .role-studio__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Mobilde tek "Yeni rol" yolu: başlıktaki büyük birincil buton kalır,
+     listedeki yinelenen yeni-rol satırı gizlenir. */
+  .role-studio__item--new {
+    display: none;
+  }
+
+  .role-studio__row {
+    min-height: 48px;
+  }
+
+  .role-studio__select {
+    min-height: 44px;
+  }
+
+  .role-studio__editor-head {
+    flex-wrap: wrap;
+  }
+
+  .role-subtabs {
+    display: flex;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .role-subtab {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .role-color-swatches {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+
+@media (hover: none) {
+  /* HTML5 sürükle-bırak dokunmatikte çalışmaz; sıralama ↑↓ butonlarıyla yapılır. */
+  .role-studio__grip {
+    display: none;
+  }
+}
+
 /* Profil kartı: .settings-modal'dan miras kalan min-height kaldırılır,
    kart içeriği kadar büyür; aksiyonlar kartın en altında durur. */
 .user-profile-modal.settings-modal {

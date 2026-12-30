@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Overlay } from '@/components/ui/Overlay'
 import { Avatar } from '@/components/ui/Avatar'
 import { useI18n } from '@/hooks/useI18n'
@@ -31,6 +31,8 @@ const DURATIONS: Array<{ days: number | null; labelKey: 'mod.day1' | 'mod.days7'
   { days: null, labelKey: 'mod.permanentBan' },
 ]
 
+type WizardStep = 0 | 1 | 2 | 3
+
 export function BanModal({ target, onClose, onApplied }: BanModalProps) {
   const { t } = useI18n()
   const [category, setCategory] = useState<ReportCategorySlug | null>(null)
@@ -40,6 +42,16 @@ export function BanModal({ target, onClose, onApplied }: BanModalProps) {
   const [durationChosen, setDurationChosen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [step, setStep] = useState<WizardStep>(0)
+  const stepHeadingRef = useRef<HTMLSpanElement>(null)
+  const prevStepRef = useRef<WizardStep>(0)
+
+  // Adım değişince odağı adım başlığına taşı (ilk açılışta Overlay'in odağı korunur).
+  useEffect(() => {
+    if (prevStepRef.current === step) return
+    prevStepRef.current = step
+    stepHeadingRef.current?.focus({ preventScroll: true })
+  }, [step])
 
   if (!target) return null
 
@@ -50,6 +62,7 @@ export function BanModal({ target, onClose, onApplied }: BanModalProps) {
     : days === null
       ? t('mod.permanent')
       : formatMessageDateTime(new Date(Date.now() + days * 86_400_000).toISOString())
+  const stepLabel = t('ban.wizard.stepOf').replace('{n}', String(step + 1))
 
   async function handleApply() {
     if (!canSubmit || !category || !subcategory) return
@@ -86,38 +99,54 @@ export function BanModal({ target, onClose, onApplied }: BanModalProps) {
       </header>
 
       <div className="modal-body ban-modal__body">
-        <div className="ban-target">
-          <Avatar src={target.avatar_url} name={target.display_name} size={44} />
-          <span>
-            <strong>{target.display_name}</strong>
-            <small>@{target.username}</small>
-          </span>
+        <div className="report-progress" aria-label={stepLabel}>
+          <span>{stepLabel}</span>
+          <div className="report-progress__bar" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={4}>
+            <span style={{ width: `${((step + 1) / 4) * 100}%` }} />
+          </div>
         </div>
 
-        <span className="report-modal__label">{t('mod.category')}</span>
-        <div className="report-categories" role="radiogroup" aria-label={t('mod.category')}>
-          {REPORT_CATEGORIES.map((item) => (
-            <button
-              key={item.slug}
-              type="button"
-              role="radio"
-              aria-checked={category === item.slug}
-              className={`report-category ${category === item.slug ? 'is-active' : ''}`}
-              onClick={() => {
-                setCategory(item.slug)
-                setSubcategory(null)
-              }}
-            >
-              <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
-              <span>{t(item.labelKey)}</span>
-            </button>
-          ))}
-        </div>
+        {step === 0 && (
+          <div className="report-step" key="step-0">
+            <div className="ban-target">
+              <Avatar src={target.avatar_url} name={target.display_name} size={44} />
+              <span>
+                <strong>{target.display_name}</strong>
+                <small>@{target.username}</small>
+              </span>
+            </div>
 
-        {activeCategory && (
-          <>
-            <span className="report-modal__label">{t('mod.subcategory')}</span>
-            <div className="report-subs" role="radiogroup" aria-label={t('mod.subcategory')}>
+            <span className="report-modal__label" tabIndex={-1} ref={stepHeadingRef}>
+              {t('mod.category')}
+            </span>
+            <div className="report-categories" role="radiogroup" aria-label={t('mod.category')}>
+              {REPORT_CATEGORIES.map((item) => (
+                <button
+                  key={item.slug}
+                  type="button"
+                  role="radio"
+                  aria-checked={category === item.slug}
+                  className={`report-category ${category === item.slug ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setCategory(item.slug)
+                    setSubcategory(null)
+                    setStep(1)
+                  }}
+                >
+                  <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
+                  <span>{t(item.labelKey)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {step === 1 && activeCategory && (
+          <div className="report-step" key="step-1">
+            <span className="report-modal__label" tabIndex={-1} ref={stepHeadingRef}>
+              {t('mod.subcategory')}
+            </span>
+            <div className="report-subs report-subs--column" role="radiogroup" aria-label={t('mod.subcategory')}>
               {activeCategory.subs.map((sub) => (
                 <button
                   key={sub.slug}
@@ -125,94 +154,131 @@ export function BanModal({ target, onClose, onApplied }: BanModalProps) {
                   role="radio"
                   aria-checked={subcategory === sub.slug}
                   className={`report-sub ${subcategory === sub.slug ? 'is-active' : ''}`}
-                  onClick={() => setSubcategory(sub.slug)}
+                  onClick={() => {
+                    setSubcategory(sub.slug)
+                    setStep(2)
+                  }}
                 >
                   {t(sub.labelKey)}
                 </button>
               ))}
             </div>
-          </>
+          </div>
         )}
 
-        <span className="report-modal__label">{t('mod.banDuration')}</span>
-        <div className="ban-durations" role="radiogroup" aria-label={t('mod.banDuration')}>
-          {DURATIONS.map((option) => (
-            <button
-              key={option.labelKey}
-              type="button"
-              role="radio"
-              aria-checked={durationChosen && days === option.days}
-              className={`report-sub ${durationChosen && days === option.days ? 'is-active' : ''}`}
-              onClick={() => {
-                setDays(option.days)
-                setDurationChosen(true)
-              }}
-            >
-              {t(option.labelKey)}
-            </button>
-          ))}
-        </div>
-
-        <label className="field report-modal__reason">
-          <span className="field__label">
-            {t('mod.banReason')} <small>{reason.length}/500</small>
-          </span>
-          <textarea
-            value={reason}
-            maxLength={500}
-            rows={3}
-            placeholder={t('mod.banReasonPh')}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </label>
-
-        <div className="report-summary" aria-label={t('mod.banSummary')}>
-          <div className="report-summary__row">
-            <span>{t('mod.banSummary')}</span>
-            <strong>
-              {target.display_name} · @{target.username}
-            </strong>
+        {step === 2 && (
+          <div className="report-step" key="step-2">
+            <span className="report-modal__label" tabIndex={-1} ref={stepHeadingRef}>
+              {t('mod.banDuration')}
+            </span>
+            <div className="ban-durations" role="radiogroup" aria-label={t('mod.banDuration')}>
+              {DURATIONS.map((option) => (
+                <button
+                  key={option.labelKey}
+                  type="button"
+                  role="radio"
+                  aria-checked={durationChosen && days === option.days}
+                  className={`report-sub ${durationChosen && days === option.days ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setDays(option.days)
+                    setDurationChosen(true)
+                    setStep(3)
+                  }}
+                >
+                  {t(option.labelKey)}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="report-summary__row">
-            <span>{t('mod.category')}</span>
-            <strong>
-              {activeCategory
-                ? `${t(activeCategory.labelKey)}${subcategory && reportSubcategoryLabelKey(activeCategory.slug, subcategory) ? ` / ${t(reportSubcategoryLabelKey(activeCategory.slug, subcategory)!)}` : ''}`
-                : '—'}
-            </strong>
-          </div>
-          <div className="report-summary__row">
-            <span>{t('mod.banUntil')}</span>
-            <strong>{untilLabel}</strong>
-          </div>
-        </div>
+        )}
 
-        {error && (
-          <div className="settings-notice settings-notice--error" role="alert">
-            <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /> {error}
+        {step === 3 && (
+          <div className="report-step" key="step-3">
+            <span className="report-modal__label" tabIndex={-1} ref={stepHeadingRef}>
+              {t('ban.wizard.reasonSummary')}
+            </span>
+
+            <label className="field report-modal__reason">
+              <span className="field__label">
+                {t('mod.banReason')} <small>{reason.length}/500</small>
+              </span>
+              <textarea
+                value={reason}
+                maxLength={500}
+                rows={3}
+                placeholder={t('mod.banReasonPh')}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </label>
+
+            <div className="report-summary" aria-label={t('mod.banSummary')}>
+              <div className="report-summary__row">
+                <span>{t('mod.banSummary')}</span>
+                <strong>
+                  {target.display_name} · @{target.username}
+                </strong>
+              </div>
+              <div className="report-summary__row">
+                <span>{t('mod.category')}</span>
+                <strong>
+                  {activeCategory
+                    ? `${t(activeCategory.labelKey)}${subcategory && reportSubcategoryLabelKey(activeCategory.slug, subcategory) ? ` / ${t(reportSubcategoryLabelKey(activeCategory.slug, subcategory)!)}` : ''}`
+                    : '—'}
+                </strong>
+              </div>
+              <div className="report-summary__row">
+                <span>{t('mod.banUntil')}</span>
+                <strong>{untilLabel}</strong>
+              </div>
+            </div>
+
+            {error && (
+              <div className="settings-notice settings-notice--error" role="alert">
+                <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /> {error}
+              </div>
+            )}
           </div>
         )}
 
         <div className="modal-actions report-modal__actions">
-          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            className="btn btn--danger"
-            onClick={() => void handleApply()}
-            disabled={!canSubmit}
-          >
-            {busy ? (
-              <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> {t('auth.sending')}
-              </>
-            ) : (
-              <>
-                <i className="fa-solid fa-gavel" aria-hidden="true" /> {t('mod.applyBan')}
-              </>
-            )}
-          </button>
+          {step === 0 && (
+            <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
+              {t('common.cancel')}
+            </button>
+          )}
+          {step > 0 && (
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => setStep((step - 1) as WizardStep)}
+              disabled={busy}
+            >
+              <i className="fa-solid fa-arrow-left" aria-hidden="true" /> {t('common.back')}
+            </button>
+          )}
+          {step === 3 && (
+            <>
+              <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn btn--danger"
+                onClick={() => void handleApply()}
+                disabled={!canSubmit}
+              >
+                {busy ? (
+                  <>
+                    <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" /> {t('auth.sending')}
+                  </>
+                ) : (
+                  <>
+                    <i className="fa-solid fa-gavel" aria-hidden="true" /> {t('mod.applyBan')}
+                  </>
+                )}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </Overlay>

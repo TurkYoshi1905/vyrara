@@ -122,6 +122,8 @@ export const ru = {
   'friends.remove': 'Удалить',
 
   'dm.title': 'Личные сообщения',
+  'ban.wizard.stepOf': 'Шаг {n} из 4',
+  'ban.wizard.reasonSummary': 'Причина и сводка',
   'common.confirm': 'Подтвердить',
   'dm.undecryptable': 'Зашифрованное сообщение — на этом устройстве не открывается',
   'groupDm.eyebrow': 'ГРУППОВОЙ ЧАТ',
@@ -1014,6 +1016,7 @@ export const ru = {
   'auth.registerBrandLead': 'Присоединяйтесь к сообществу, займите место в каналах и начните общаться в реальном времени.',
   'auth.registerEyebrow': 'НОВЫЙ АККАУНТ',
   'auth.displayNamePlaceholder': 'Имя, которое видят все',
+  'auth.displayNameHint': 'Поддерживаются специальные символы, например 《Пример》.',
   'auth.usernameTitle': '3-20 символов; строчные буквы, цифры и подчёркивания',
   'auth.usernameHint': '3-20 символов · строчные буквы, цифры, _',
   'auth.rulesRequiredError': 'Чтобы продолжить, вам должно быть не менее 13 лет и нужно принять Правила платформы.',

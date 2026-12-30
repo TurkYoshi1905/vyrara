@@ -110,100 +110,161 @@ export interface ReactionChange {
 let channelReactionSubSeq = 0
 let dmReactionSubSeq = 0
 
+/** Abonelik durumunu tek yerden önekli loglar; SUBSCRIBED de görünür olur (sessiz hata gizlenmez). */
+function logReactionSubscription(
+  label: string,
+  channelName: string,
+  status: string,
+  error?: Error,
+): void {
+  if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+    console.warn(`[Vyrara] ${label} aboneliği:`, channelName, status, error?.message ?? '')
+  }
+}
+
+const REACTION_RESUBSCRIBE_DELAY_MS = 2000
+
 export function subscribeChannelReactions(
   onChange: (change: ReactionChange) => void,
 ): () => void {
   if (!isSupabaseConfigured) return () => undefined
-  const channel = supabase
-    .channel(`vyrara-reactions-${++channelReactionSubSeq}`)
-    .on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'reactions' },
-      (payload) => {
-        const row = payload.new as ChannelReactionRow
-        if (row?.message_id)
-          onChange({
-            eventType: 'INSERT',
-            row: {
-              messageKeyId: row.message_id,
-              user_id: row.user_id,
-              emoji: row.emoji ?? null,
-              custom_emoji_id: row.custom_emoji_id ?? null,
-            },
-          })
-      },
-    )
-    .on(
-      'postgres_changes',
-      { event: 'DELETE', schema: 'public', table: 'reactions' },
-      (payload) => {
-        const row = payload.old as Partial<ChannelReactionRow>
-        if (row?.message_id && row?.user_id)
-          onChange({
-            eventType: 'DELETE',
-            row: {
-              messageKeyId: row.message_id,
-              user_id: row.user_id,
-              emoji: row.emoji ?? null,
-              custom_emoji_id: row.custom_emoji_id ?? null,
-            },
-          })
-      },
-    )
-    .subscribe((status, error) => {
-      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        console.warn('[Vyrara] Kanal tepkileri aboneliği:', status, error?.message ?? '')
-      }
-    })
+  let disposed = false
+  let retried = false
+  let retryTimer: ReturnType<typeof setTimeout> | null = null
+  let channel: ReturnType<typeof supabase.channel> | null = null
+
+  const connect = (): void => {
+    const channelName = `vyrara-reactions-${++channelReactionSubSeq}`
+    const current = supabase
+      .channel(channelName)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'reactions' },
+        (payload) => {
+          const row = payload.new as ChannelReactionRow
+          if (row?.message_id)
+            onChange({
+              eventType: 'INSERT',
+              row: {
+                messageKeyId: row.message_id,
+                user_id: row.user_id,
+                emoji: row.emoji ?? null,
+                custom_emoji_id: row.custom_emoji_id ?? null,
+              },
+            })
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'reactions' },
+        (payload) => {
+          const row = payload.old as Partial<ChannelReactionRow>
+          if (row?.message_id && row?.user_id)
+            onChange({
+              eventType: 'DELETE',
+              row: {
+                messageKeyId: row.message_id,
+                user_id: row.user_id,
+                emoji: row.emoji ?? null,
+                custom_emoji_id: row.custom_emoji_id ?? null,
+              },
+            })
+        },
+      )
+      .subscribe((status, error) => {
+        logReactionSubscription('Kanal tepkileri', channelName, status, error)
+        // Tek seferlik yeniden abonelik (2 sn sonra, cleanup guard'lı); döngü kurulmaz.
+        if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') && !disposed && !retried) {
+          retried = true
+          retryTimer = setTimeout(() => {
+            retryTimer = null
+            if (disposed) return
+            void supabase.removeChannel(current)
+            connect()
+          }, REACTION_RESUBSCRIBE_DELAY_MS)
+        }
+      })
+    channel = current
+  }
+
+  connect()
   return () => {
-    void supabase.removeChannel(channel)
+    disposed = true
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+    }
+    if (channel) void supabase.removeChannel(channel)
   }
 }
 
 export function subscribeDmReactions(onChange: (change: ReactionChange) => void): () => void {
   if (!isSupabaseConfigured) return () => undefined
-  const channel = supabase
-    .channel(`vyrara-dm-reactions-${++dmReactionSubSeq}`)
-    .on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'dm_reactions' },
-      (payload) => {
-        const row = payload.new as DmReactionRow
-        if (row?.dm_message_id)
-          onChange({
-            eventType: 'INSERT',
-            row: {
-              messageKeyId: row.dm_message_id,
-              user_id: row.user_id,
-              emoji: row.emoji,
-              custom_emoji_id: null,
-            },
-          })
-      },
-    )
-    .on(
-      'postgres_changes',
-      { event: 'DELETE', schema: 'public', table: 'dm_reactions' },
-      (payload) => {
-        const row = payload.old as Partial<DmReactionRow>
-        if (row?.dm_message_id && row?.user_id && row?.emoji)
-          onChange({
-            eventType: 'DELETE',
-            row: {
-              messageKeyId: row.dm_message_id,
-              user_id: row.user_id,
-              emoji: row.emoji,
-              custom_emoji_id: null,
-            },
-          })
-      },
-    )
-    .subscribe((status, error) => {
-      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        console.warn('[Vyrara] DM tepkileri aboneliği:', status, error?.message ?? '')
-      }
-    })
+  let disposed = false
+  let retried = false
+  let retryTimer: ReturnType<typeof setTimeout> | null = null
+  let channel: ReturnType<typeof supabase.channel> | null = null
+
+  const connect = (): void => {
+    const channelName = `vyrara-dm-reactions-${++dmReactionSubSeq}`
+    const current = supabase
+      .channel(channelName)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'dm_reactions' },
+        (payload) => {
+          const row = payload.new as DmReactionRow
+          if (row?.dm_message_id)
+            onChange({
+              eventType: 'INSERT',
+              row: {
+                messageKeyId: row.dm_message_id,
+                user_id: row.user_id,
+                emoji: row.emoji,
+                custom_emoji_id: null,
+              },
+            })
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'dm_reactions' },
+        (payload) => {
+          const row = payload.old as Partial<DmReactionRow>
+          if (row?.dm_message_id && row?.user_id && row?.emoji)
+            onChange({
+              eventType: 'DELETE',
+              row: {
+                messageKeyId: row.dm_message_id,
+                user_id: row.user_id,
+                emoji: row.emoji,
+                custom_emoji_id: null,
+              },
+            })
+        },
+      )
+      .subscribe((status, error) => {
+        logReactionSubscription('DM tepkileri', channelName, status, error)
+        if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') && !disposed && !retried) {
+          retried = true
+          retryTimer = setTimeout(() => {
+            retryTimer = null
+            if (disposed) return
+            void supabase.removeChannel(current)
+            connect()
+          }, REACTION_RESUBSCRIBE_DELAY_MS)
+        }
+      })
+    channel = current
+  }
+
+  connect()
   return () => {
-    void supabase.removeChannel(channel)
+    disposed = true
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+    }
+    if (channel) void supabase.removeChannel(channel)
   }
 }
