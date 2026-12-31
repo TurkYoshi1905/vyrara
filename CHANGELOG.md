@@ -17,7 +17,8 @@
 - Kar katmanı tıklama engeli giderildi: kar açıkken sayfadaki tüm buton ve bağlantılar sorunsuz çalışıyor.
 - Kulaklık ve mikrofon testi yenilendi: tiz test tonu kaldırıldı; test artık kendi sesini kısa gecikmeli loopback ile duyurur, kanal test sırasında otomatik susturulur ve test bitince eski ses durumu geri yüklenir.
 - Tema önizleme şeritleri gerçek renkleriyle görünür hâle getirildi; izin ekranındaki satırlar dar ekranda da ferah okunur.
-- Android APK indirme: ana sayfaya ve Ayarlar → Hakkında bölümüne GitHub release üzerinden doğrudan indirme bağlantısı eklendi (sistem gereksinimi Android 7.0+, yaklaşık 40 MB).
+- Android APK indirme: ana sayfaya ve Ayarlar → Android sekmesine GitHub release üzerinden doğrudan indirme bağlantısı eklendi (sistem gereksinimi Android 7.0+, önerilen RAM 2 GB ve üzeri, yaklaşık 40 MB).
+- Android mimarisi anlatımı: karşılama sayfasında ve Android sekmesinde Tauri + Rust'ın neden kullanıldığı detaylandırıldı (sistem WebView ile küçük boyut ve düşük bellek, Rust çekirdeğiyle hız ve güvenlik, tek siteyle otomatik güncelleme).
 
 ### Güvenlik ve Gizlilik
 

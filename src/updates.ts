@@ -51,7 +51,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Ana sayfa alt bilgisi düzeltildi: oturumun açıksa “Giriş Yap/Kayıt Ol” yerine “Uygulamayı Aç” görünür ve Gizlilik Politikası bağlantısı (/privacy-policy) eklendi.',
       'Kar yağışı düzeltmesi: kar katmanı artık tıklamaları engellemiyor; sayfadaki tüm buton ve bağlantılar kar açıkken de sorunsuz çalışıyor.',
       'Kulaklık ve mikrofon testi yenilendi: tiz test tonu kaldırıldı. Artık “Test et” dediğinde kendi sesini duyuyorsun; kanal test sırasında otomatik susturulur, test bitince eski ses durumun geri yüklenir.',
-      'Ayarlar iyileştirmesi: tema önizlemeleri artık gerçek renkleriyle görünür, izin ekranındaki satırlar daha ferah. Android uygulamasını ana sayfadan ve Ayarlar → Hakkında bölümünden tek dokunuşla indirebilirsin.',
+      'Ayarlar iyileştirmesi: tema önizlemeleri artık gerçek renkleriyle görünür, izin ekranındaki satırlar daha ferah. Android uygulamasını ana sayfadan ve Ayarlar → Android sekmesinden tek dokunuşla indirebilirsin.',
+      'Android tanıtımı genişletildi: karşılama sayfasında ve Ayarlar → Android sekmesinde RAM önerisi (2 GB ve üzeri) ile Tauri + Rust mimarisinin neden kullanıldığı detaylı anlatılıyor. Tauri, Chromium paketlemek yerine sistem WebView’ını kullanır; Rust çekirdeği hız ve güvenlik sağlar.',
     ],
     titleEn: 'Six Gradient Themes, Snowfall, Permission Management, Background Notifications and Android App',
     notesEn: [
@@ -64,7 +65,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'The home page footer is fixed: when signed in, “Open App” replaces “Log in / Sign up”, and a Privacy Policy link (/privacy-policy) was added.',
       'Snowfall fix: the snow layer no longer blocks clicks; every button and link works smoothly while snow is on.',
       'Headphone and microphone test renewed: the shrill test tone is gone. Tap “Test” to hear your own voice; the channel auto-mutes during the test and your previous sound state is restored when it ends.',
-      'Settings polish: theme previews now show their real colours and permission rows are roomier. Download the Android app in one tap from the home page or Settings → About.',
+      'Settings polish: theme previews now show their real colours and permission rows are roomier. Download the Android app in one tap from the home page or Settings → Android.',
+      'Android presentation expanded: the landing page and Settings → Android tab now detail the RAM recommendation (2 GB or more) and why Tauri + Rust powers the app. Tauri does not bundle Chromium — the system WebView renders — and the Rust core keeps things fast and safe.',
     ],
     titleAz: 'Altı qradient tema, qar yağışı, icazə idarəetməsi, arxa plan bildirişləri və Android tətbiqi',
     notesAz: [
@@ -77,7 +79,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Ana səhifə altbilgisi düzəldildi: oturum açıqdırsa “Daxil ol / Qeydiyyat” yerinə “Tətbiqi aç” görünür və Məxfilik Siyasəti (/privacy-policy) keçidi əlavə olundu.',
       'Qar düzəlişi: qar qatı artıq klikləri əngəlləmir; qar açıq ikən də bütün düymələr və keçidlər problemsiz işləyir.',
       'Qulaqlıq və mikrofon testi yeniləndi: yüksək test tonu ləğv olundu. Artıq “Test et” dedikdə öz səsini eşidirsən; kanal test zamanı avtomatik susur, test bitəndə əvvəlki səs vəziyyətin bərpa olunur.',
-      'Parametrlər təkmilləşməsi: tema önizləmələri artıq real rəngləri ilə görünür, icazə sətirləri daha genişdir. Android tətbiqini ana səhifədən və Parametrlər → Haqqında bölməsindən bir toxunuşla yükləyə bilərsən.',
+      'Parametrlər təkmilləşməsi: tema önizləmələri artıq real rəngləri ilə görünür, icazə sətirləri daha genişdir. Android tətbiqini ana səhifədən və Parametrlər → Android bölməsindən bir toxunuşla yükləyə bilərsən.',
+      'Android təqdimatı genişləndi: qarşılama səhifəsində və Parametrlər → Android bölməsində RAM tövsiyəsi (2 GB və yuxarı) və Tauri + Rust memarlığının niyə istifadə olunduğu ətraflı izah olunur. Tauri Chromium paketləmək əvəzinə sistem WebView-ını istifadə edir; Rust çəkməsi sürət və təhlükəsizlik təmin edir.',
     ],
     titleDe: 'Sechs Farbverläufe, Schneefall, Berechtigungsverwaltung, Hintergrundbenachrichtigungen und Android-App',
     notesDe: [
@@ -90,7 +93,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Die Fußzeile der Startseite wurde korrigiert: Eingeloggt erscheint „App öffnen“ statt „Anmelden / Registrieren“, und ein Link zur Datenschutzerklärung (/privacy-policy) kam hinzu.',
       'Korrektur zum Schneefall: Die Schneeschicht blockiert keine Klicks mehr; alle Schaltflächen und Links funktionieren auch bei eingeschaltetem Schnee reibungslos.',
       'Kopfhörer- und Mikrofontest erneuert: Der schrille Testton wurde entfernt. Tippe auf „Test“, um deine eigene Stimme zu hören; der Kanal wird während des Tests automatisch stumm geschaltet und der frühere Tonzustand wird danach wiederhergestellt.',
-      'Feinschliff an den Einstellungen: Design-Vorschauen zeigen jetzt die echten Farben und Berechtigungszeilen wirken luftiger. Die Android-App lässt sich per Tippen auf der Startseite oder unter Einstellungen → Info herunterladen.',
+      'Feinschliff an den Einstellungen: Design-Vorschauen zeigen jetzt die echten Farben und Berechtigungszeilen wirken luftiger. Die Android-App lässt sich per Tippen auf der Startseite oder unter Einstellungen → Android herunterladen.',
+      'Android-Auftritt erweitert: Startseite und Einstellungen → Android-Tab erklären jetzt ausführlich die RAM-Empfehlung (2 GB oder mehr) und warum Tauri + Rust die App antreibt. Tauri packt kein Chromium ein, sondern nutzt die System-WebView; der Rust-Kern sorgt für Tempo und Sicherheit.',
     ],
     titleRu: 'Шесть градиентных тем, снегопад, управление разрешениями, фоновые уведомления и приложение Android',
     notesRu: [
@@ -103,7 +107,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Исправлен подвал главной страницы: при входе вместо «Войти / Регистрация» показывается «Открыть приложение», добавлен раздел «Политика конфиденциальности» (/privacy-policy).',
       'Исправлен снегопад: снежный слой больше не блокирует нажатия; все кнопки и ссылки работают без проблем даже при включённом снеге.',
       'Тест наушников и микрофона обновлён: пронзительный тестовый тон убран. Теперь по нажатию «Тест» слышен собственный голос; канал автоматически отключается на время теста, а прежнее состояние звука возвращается после его завершения.',
-      'Улучшения настроек: превью тем теперь показывают настоящие цвета, строки разрешений стали просторнее. Приложение Android можно скачать одним нажатием с главной страницы и из Настройки → О программе.',
+      'Улучшения настроек: превью тем теперь показывают настоящие цвета, строки разрешений стали просторнее. Приложение Android можно скачать одним нажатием с главной страницы и из Настройки → Android.',
+      'Презентация Android расширена: на главной странице и во вкладке Настройки → Android теперь подробно указаны рекомендация по RAM (2 ГБ и выше) и причины выбора Tauri + Rust. Tauri не упаковывает Chromium, а использует системный WebView; ядро на Rust обеспечивает скорость и безопасность.',
     ],
   },
   {

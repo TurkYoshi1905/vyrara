@@ -9,6 +9,12 @@ const FEATURES: Array<{ icon: string; titleKey: TranslationKey; descKey: Transla
   { icon: 'fa-palette', titleKey: 'android.featThemeTitle', descKey: 'android.featThemeDesc' },
 ]
 
+const TECH: Array<{ icon: string; titleKey: TranslationKey; descKey: TranslationKey }> = [
+  { icon: 'fa-feather', titleKey: 'android.techLightTitle', descKey: 'android.techLightDesc' },
+  { icon: 'fa-shield-halved', titleKey: 'android.techRustTitle', descKey: 'android.techRustDesc' },
+  { icon: 'fa-layer-group', titleKey: 'android.techSingleTitle', descKey: 'android.techSingleDesc' },
+]
+
 interface AndroidDownloadProps {
   /** Ayarlar içindeyse özellik listesi gizlenir, blok kompakt kalır. */
   compact?: boolean
@@ -44,6 +50,24 @@ export function AndroidDownload({ compact = false }: AndroidDownloadProps) {
         </ul>
       )}
 
+      {!compact && (
+        <div className="android-download__tech">
+          <h3 className="android-download__tech-title">{t('android.techTitle')}</h3>
+          <p className="android-download__lead">{t('android.techLead')}</p>
+          <ul className="android-download__features">
+            {TECH.map((item) => (
+              <li key={item.titleKey} className="android-download__feature">
+                <span className="android-download__feature-icon" aria-hidden="true">
+                  <i className={`fa-solid ${item.icon}`} />
+                </span>
+                <strong>{t(item.titleKey)}</strong>
+                <p>{t(item.descKey)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <dl className="android-download__reqs">
         <div className="android-download__req">
           <dt>{t('android.reqSystem')}</dt>
@@ -52,6 +76,10 @@ export function AndroidDownload({ compact = false }: AndroidDownloadProps) {
         <div className="android-download__req">
           <dt>{t('android.reqSize')}</dt>
           <dd>{t('android.reqSizeValue')}</dd>
+        </div>
+        <div className="android-download__req">
+          <dt>{t('android.reqRam')}</dt>
+          <dd>{t('android.reqRamValue')}</dd>
         </div>
         <div className="android-download__req">
           <dt>{t('android.reqPackage')}</dt>

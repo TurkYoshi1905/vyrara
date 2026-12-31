@@ -91,9 +91,20 @@
   line-height: 1.55;
 }
 
+.android-download__tech {
+  display: grid;
+  gap: 10px;
+}
+
+.android-download__tech-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
 .android-download__reqs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
   margin: 0;
 }
