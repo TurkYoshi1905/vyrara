@@ -12,7 +12,9 @@ import {
   requestDesktopNotificationPermission,
   showDesktopNotification,
   subscribeToNotifications,
+  subscribeToPush,
 } from '@/lib/notifications'
+import { readSoundEnabled, playSoftNotificationChime } from '@/lib/preferences'
 import type { NotificationItem } from '@/lib/notifications'
 
 interface NotificationBellProps {
@@ -65,6 +67,9 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
     void loadNotifications(user.id).then((rows) => {
       if (active) setItems(rows)
     })
+    if (getDesktopNotificationPermission() === 'granted') {
+      void subscribeToPush(user.id)
+    }
 
     const unsubscribe = subscribeToNotifications(user.id, (incoming) => {
       if (!active) return
@@ -77,7 +82,13 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
         incoming.kind === 'dm_mention'
           ? `${incoming.actor_name} (DM)`
           : `${incoming.actor_name} · #${incoming.channel_name ?? t('bell.channelFallback')}`
-      showDesktopNotification(title, incoming.excerpt, () => openNotificationTarget(incoming))
+      showDesktopNotification(
+        title,
+        incoming.excerpt,
+        () => openNotificationTarget(incoming),
+        `vyrara-${incoming.id}`,
+      )
+      if (readSoundEnabled()) playSoftNotificationChime()
     })
 
     return () => {
@@ -97,6 +108,9 @@ export function NotificationBell({ onNavigateServerChannel }: NotificationBellPr
   async function handleEnableDesktop() {
     const result = await requestDesktopNotificationPermission()
     setPermission(result)
+    if (result === 'granted' && user?.id) {
+      void subscribeToPush(user.id)
+    }
   }
 
   return (

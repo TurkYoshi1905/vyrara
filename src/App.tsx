@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Route, Routes, useNavigate } from 'react-router-dom'
 import { RouteSeo } from '@/components/RouteSeo'
+import { Snowfall } from '@/components/Snowfall'
 import { AUTH_ROUTES } from '@/lib/auth-flow'
 import { initPreferences } from '@/lib/preferences'
 import { GuestOnly, RequireVerified } from '@/routes/guards'
@@ -30,9 +31,29 @@ const ModPanelPage = lazy(() =>
 initPreferences()
 
 export function App() {
+  const navigate = useNavigate()
+
+  // Odaktaki SW push'u sessizce düşürmez: derin bağlantıya yönlendirir.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const handler = (event: MessageEvent<{ type?: string; url?: string }>) => {
+      if (event.data?.type !== 'vyrara:navigate' || !event.data.url) return
+      try {
+        const target = new URL(event.data.url, window.location.origin)
+        if (target.origin !== window.location.origin) return
+        void navigate(`${target.pathname}${target.search}${target.hash}`)
+      } catch {
+        // Geçersiz URL yoksayılır.
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', handler)
+    return () => navigator.serviceWorker.removeEventListener('message', handler)
+  }, [navigate])
+
   return (
     <>
       <RouteSeo />
+      <Snowfall />
       <Routes>
       <Route path="/" element={<LandingPage />} />
 
@@ -64,6 +85,7 @@ export function App() {
       <Route path={AUTH_ROUTES.banned} element={<BannedAccountPage />} />
       <Route path="/invite/:code" element={<InvitePage />} />
       <Route path="/rules" element={<RulesPage />} />
+      <Route path="/privacy-policy" element={<PrivacyPage />} />
       <Route path="/gizlilik" element={<PrivacyPage />} />
       <Route path="/changelog" element={<ChangelogPage />} />
 

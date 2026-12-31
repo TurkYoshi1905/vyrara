@@ -12,7 +12,7 @@ import { AttachButton } from '@/components/app/AttachButton'
 import { GifPicker } from '@/components/app/GifPicker'
 import { MentionPicker } from '@/components/app/MentionPicker'
 import { NotificationBell } from '@/components/app/NotificationBell'
-import { NotificationPromptModal } from '@/components/app/NotificationPromptModal'
+import { PermissionOnboardingModal } from '@/components/app/PermissionOnboardingModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { UpdateNotesModal } from '@/components/app/UpdateNotesModal'
@@ -1952,7 +1952,7 @@ export function DirectMessagesPage() {
         }}
       />
       <RulesConsentModal />
-      <NotificationPromptModal />
+      <PermissionOnboardingModal />
       <UpdateNotesModal />
       <FileLimitModal info={fileLimitInfo} onClose={() => setFileLimitInfo(null)} />
     </div>

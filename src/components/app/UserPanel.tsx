@@ -5,6 +5,13 @@ import { AudioDeviceControls } from '@/components/settings/AudioDeviceControls'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import { STATUS_OPTIONS } from '@/lib/status'
+import {
+  getVoiceState,
+  isMicEffectivelyMuted,
+  subscribeVoiceState,
+  toggleDeafened,
+  toggleMicMuted,
+} from '@/lib/voice-state'
 import type { MemberStatus } from '@/types/workspace'
 
 interface UserPanelProps {
@@ -46,31 +53,19 @@ export function UserPanel({
       document.removeEventListener('keydown', handleEscape)
     }
   }, [deviceMenu])
-  const [micMuted, setMicMuted] = useState(() => localStorage.getItem('vyrara:mic-muted') === '1')
-  const [deafened, setDeafened] = useState(() => localStorage.getItem('vyrara:deafened') === '1')
+  const [voiceState, setVoiceState] = useState(() => getVoiceState())
+  useEffect(() => subscribeVoiceState(setVoiceState), [])
+  const { deafened } = voiceState
 
   const currentStatus = profile?.status ?? 'online'
-  const effectiveMicMuted = micMuted || deafened
+  const effectiveMicMuted = isMicEffectivelyMuted(voiceState)
 
   function toggleMic() {
-    if (deafened) {
-      setDeafened(false)
-      setMicMuted(false)
-      localStorage.setItem('vyrara:deafened', '0')
-      localStorage.setItem('vyrara:mic-muted', '0')
-      return
-    }
-    const next = !micMuted
-    setMicMuted(next)
-    localStorage.setItem('vyrara:mic-muted', next ? '1' : '0')
+    toggleMicMuted()
   }
 
   function toggleDeafen() {
-    const next = !deafened
-    setDeafened(next)
-    setMicMuted(next)
-    localStorage.setItem('vyrara:deafened', next ? '1' : '0')
-    localStorage.setItem('vyrara:mic-muted', next ? '1' : '0')
+    toggleDeafened()
   }
 
   return (

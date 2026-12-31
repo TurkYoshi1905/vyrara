@@ -8,6 +8,7 @@ const FONT_SCALE_KEY = 'vyrara.fontScale'
 const SOUND_KEY = 'vyrara.soundEnabled'
 const TIME_FORMAT_KEY = 'vyrara.timeFormat'
 const CHANNELS_WIDTH_KEY = 'vyrara.channelsWidth'
+const SNOW_KEY = 'vyrara.snow'
 export const CHANNELS_WIDTH_MIN = 220
 export const CHANNELS_WIDTH_MAX = 420
 export const CHANNELS_WIDTH_DEFAULT = 248
@@ -16,6 +17,86 @@ export const DEFAULT_LANGUAGE: Language = 'tr'
 
 export type FontScale = 'sm' | 'md' | 'lg'
 export type TimeFormat = '24h' | '12h'
+export type ThemeId = 'dark' | 'light' | 'crimson' | 'amber' | 'emerald' | 'azure' | 'rose' | 'violet'
+export const THEME_IDS: readonly ThemeId[] = [
+  'dark',
+  'light',
+  'crimson',
+  'amber',
+  'emerald',
+  'azure',
+  'rose',
+  'violet',
+]
+
+const THEME_COLORS: Record<ThemeId, string> = {
+  dark: '#0b0e12',
+  light: '#f5f7fa',
+  crimson: '#0a0608',
+  amber: '#0c0906',
+  emerald: '#060b09',
+  azure: '#070a10',
+  rose: '#0b0609',
+  violet: '#08070d',
+}
+
+function isThemeId(value: string | null): value is ThemeId {
+  return value !== null && (THEME_IDS as readonly string[]).includes(value)
+}
+
+function updateThemeColorMeta(theme: ThemeId): void {
+  if (typeof document === 'undefined') return
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', THEME_COLORS[theme])
+}
+
+export function readTheme(): ThemeId {
+  try {
+    const stored = window.localStorage.getItem(THEME_KEY)
+    return isThemeId(stored) ? stored : 'dark'
+  } catch {
+    return 'dark'
+  }
+}
+
+export function applyTheme(theme: ThemeId): void {
+  try {
+    window.localStorage.setItem(THEME_KEY, theme)
+  } catch {
+    // yoksay
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = theme
+    updateThemeColorMeta(theme)
+  }
+}
+
+export function readSnowEnabled(): boolean {
+  try {
+    const stored = window.localStorage.getItem(SNOW_KEY)
+    if (stored === '1') return true
+    if (stored === '0') return false
+    const month = new Date().getMonth()
+    if (month !== 11 && month !== 0) return false
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return false
+    }
+    return window.localStorage.getItem(REDUCE_MOTION_KEY) !== 'true'
+  } catch {
+    return false
+  }
+}
+
+export function writeSnowEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(SNOW_KEY, enabled ? '1' : '0')
+  } catch {
+    // yoksay
+  }
+}
 
 /**
  * Dil tek kaynaktan okunur: bootstrap ve useI18n aynı anahtarı, aynı doğrulamayı kullanır.
@@ -155,7 +236,7 @@ export function playSoftNotificationChime(): void {
 export function initPreferences(): void {
   if (typeof document === 'undefined') return
 
-  let theme = 'dark'
+  let theme: ThemeId = 'dark'
   let density = 'comfortable'
   let reduceMotion = false
   let fontScale: FontScale = 'md'
@@ -163,7 +244,7 @@ export function initPreferences(): void {
 
   try {
     const storage = window.localStorage
-    theme = storage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'
+    theme = readTheme()
     density = storage.getItem(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable'
     reduceMotion = storage.getItem(REDUCE_MOTION_KEY) === 'true'
     fontScale = readFontScale()
@@ -174,6 +255,7 @@ export function initPreferences(): void {
 
   const root = document.documentElement
   root.dataset.theme = theme
+  updateThemeColorMeta(theme)
   root.dataset.density = density
   root.dataset.reduceMotion = String(reduceMotion)
   root.dataset.fontScale = fontScale

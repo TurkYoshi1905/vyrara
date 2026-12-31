@@ -11,6 +11,7 @@ const SECTIONS: Array<{ id: string; title: string }> = [
   { id: 'saklama-silme', title: 'Saklama ve silme' },
   { id: 'amaclar', title: 'Verilerin kullanım amaçları' },
   { id: 'haklariniz', title: 'Hakların' },
+  { id: 'iletisim', title: 'İletişim' },
   { id: 'cocuklar', title: 'Çocuklar ve yaş şartı' },
   { id: 'guncellemeler', title: 'Bu metnin güncellenmesi' },
 ]
@@ -42,7 +43,7 @@ export function PrivacyPage() {
 
         <p className="rules-lead">
           Bu sayfa, Vyrara’yı kullanırken hangi bilgilerin işlendiğini, bunların nerede
-          tutulduğunu ve haklarını sade bir dille açıklar. Son güncelleme: 29 Aralık 2026.
+          tutulduğunu ve haklarını sade bir dille açıklar. Son güncelleme: 31 Aralık 2026.
         </p>
 
         <nav className="rules-toc" aria-label="İçindekiler">
@@ -87,6 +88,16 @@ export function PrivacyPage() {
                 mobil veya tablet), son giriş ve son görülme zamanı. Bu kayıtlar
                 Ayarlar’daki “Bağlı cihazlar” bölümünden görüntülenebilir ve cihazlar
                 buradan iptal edilebilir.
+              </li>
+              <li>
+                <strong>Bildirim aboneliklerin:</strong> Bildirim izni verirsen, cihazının bildirim
+                uç noktası ve ilgili anahtarlar yalnızca sana bildirim iletmek için tutulur.
+                İzni Ayarlar → İzinler bölümünden kapattığında aboneliğin kaldırılır.
+              </li>
+              <li>
+                <strong>Mikrofon ve ses:</strong> Mikrofon yalnızca ses testini başlattığında veya
+                ses kanalına katıldığında kullanılır; sesin kaydedilmez ve sunucuya üçüncü kişilerce
+                dinlenmek üzere gönderilmez.
               </li>
               <li>
                 <strong>Moderasyon kayıtları:</strong> Bildirdiğin mesajlar ve bildirimi
@@ -219,9 +230,28 @@ export function PrivacyPage() {
               <li>Bağlı cihazlarını ve oturumlarını “Bağlı cihazlar” bölümünden görüntüleyip iptal edebilirsin.</li>
             </ul>
             <p>
-              Bu metinde belirtilenler dışında kalan taleplerin için başvurabileceğin ayrı
-              bir iletişim adresi tanımlanmamıştır; uygulama içindeki Ayarlar bölümündeki
-              bilgiler esas alınır.
+              Bu metinde belirtilenler dışında kalan taleplerin için aşağıdaki iletişim
+              bölümünden bize yazabilirsin.
+            </p>
+          </div>
+        </section>
+
+        <section id="iletisim" className="rules-group" aria-labelledby="iletisim-title">
+          <h2 id="iletisim-title" className="rules-group__title">İletişim</h2>
+          <div className="rules-card">
+            <ul>
+              <li>
+                <strong>Ad Soyad:</strong> Furkan As
+              </li>
+              <li>
+                <strong>E-posta:</strong>{' '}
+                <a href="mailto:vyrara.app@gmail.com">vyrara.app@gmail.com</a>
+              </li>
+            </ul>
+            <p>
+              Gizlilikle ilgili soru ve taleplerini bu adresten iletebilirsin. Uygulamaya izin
+              verdiğin bildirim ve mikrofon erişimlerini Ayarlar → İzinler bölümünden her zaman
+              yönetebilirsin.
             </p>
           </div>
         </section>
@@ -251,7 +281,7 @@ export function PrivacyPage() {
 
         <footer className="rules-footer">
           <span>
-            Vyrara Gizlilik Politikası · {VERSION_LABEL} · Son güncelleme: 29 Aralık 2026
+            Vyrara Gizlilik Politikası · {VERSION_LABEL} · Son güncelleme: 31 Aralık 2026
           </span>
           <div className="rules-footer__links">
             <Link to="/rules">Platform Kuralları</Link>

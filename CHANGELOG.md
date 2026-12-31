@@ -1,5 +1,26 @@
 # Değişiklik Günlüğü
 
+## v0.2.6 - 31 Aralık 2026
+
+### Yenilikler
+
+- **Altı gradyan tema:** Ayarlar → Görünüm'e siyah zeminden kırmızı, sarı, yeşil, mavi, pembe ve mora akan altı tema eklendi. Koyu ve açık tema korunur (toplam 8 seçenek). Gradyan yalnızca zemin katmanındadır; kartlar, kenarlıklar ve vurgular tema rengiyle tonlanmıştır, neon/glow kullanılmamıştır.
+- **Yılbaşı karı:** Canvas tabanlı hafif kar yağışı katmanı (Aralık–Ocak'ta varsayılan açık, Ayarlar → Görünüm'den kapatılır). `prefers-reduced-motion` ve uygulama içi hareket azaltma etkinken hiç başlamaz.
+- **İzin bilgilendirme ekranı:** Kulaklık/ses çıkışı, mikrofon, bildirim ve dosyalar için sade ön bilgilendirme; "Bir daha gösterme" onay kutusu kalıcı kapatır. Tüm izinler Ayarlar → İzinler bölümünden her zaman açılıp yönetilebilir.
+- **Mikrofon testi (loopback):** Test başlarken mikrofon otomatik susturulur; kendi sesin kısa gecikmeyle duyulur (kulaklık önerilir). Test bitince eski ses durumu geri yüklenir.
+- **Arka plan bildirimleri (Web Push):** @etiket bildirimleri artık tarayıcı sekmesi kapalıyken de iletilir (service worker + Supabase Edge Function + `push_subscriptions` tablosu, RLS ile sahibine özel). Odaklanan sekmede çift bildirim basılmaz.
+- **Android uygulaması:** Tauri v2 ile `com.vyraraofficial.vyrara` paketli APK; ikon yalnızca mobilde Rust turuncusu (`#F74C00`) zeminde siyah V amblemiyle.
+
+### İyileştirmeler
+
+- Ana sayfa footer'ı oturuma göre koşullu: giriş yapmış kullanıcıda Giriş/Kayıt yerine "Uygulamayı Aç" görünür; oturum çözülürken flash oluşmaz.
+
+### Güvenlik ve Gizlilik
+
+- `/privacy-policy` rotası yayınlandı (eski `/gizlilik` adresi uyumluluk için korunur); iletişim: Furkan As — vyrara.app@gmail.com.
+- Push abonelikleri yalnızca izin verilirse cihaz başına saklanır; kapanışta abonelik silinir. VAPID private anahtarı ve webhook gizli anahtarı yalnızca sunucu tarafında (Edge secret) durur.
+- Tauri WebView içinde e-posta doğrulama/sıfırlama dönüş adresi üretim web adresine yönlendirilir.
+
 ## v0.2.5 - 30 Aralık 2026
 
 ### Yenilikler

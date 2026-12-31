@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "default",
+  "description": "Vyrara varsayılan yetenekleri",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "notification:allow-notify",
+    "notification:allow-request-permission"
+  ]
+}

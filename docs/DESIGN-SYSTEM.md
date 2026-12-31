@@ -56,6 +56,10 @@ Koyu tema varsayılandır; açık tema aynı token **isimlerini** ikinci bir kö
 
 `color-scheme: light` yalnızca bu blokta açılır. Mor, çok renkli gradyan ve neon glow iki temada da yasaktır; "beyaz tema = farklı tasarım" değil, **aynı tasarımın başka zemini**dir.
 
+### v0.2.6 güncellemesi — gradyan temalar ve kar
+
+Yukarıdaki yasak v0.2.6 ile **kapsamı daraltılarak** güncellendi: altı koyu gradyan tema (`crimson`, `amber`, `emerald`, `azure`, `rose`, `violet`) eklendi. Kural artık şudur: gradyan **yalnızca** `--bg-gradient` zemin katmanında olur (`body` arka planı, iki uç da koyu); bileşenlerde gradyan, neon glow ve renkli parıltı hâlâ yasaktır. Her tema `--accent/--accent-hover/--accent-soft/--accent-ink` kanonik token'larını tanımlar; `--accent-electric*` bu token'lara alias'tır. Açık ve koyu tema aynen korunur (toplam 8 tema). `background-attachment: fixed` mobil repaint riski nedeniyle kullanılmaz. Kar yağışı (`Snowfall.tsx`) ayrı bir tercihtir (`vyrara.snow`), temanın parçası değildir; `prefers-reduced-motion` ve uygulama içi hareket azaltma durumunda çizilmez.
+
 ### Mor neden yok?
 
 1. **Marka ayrışması:** Mor, sohbet/üretkenlik uygulamalarının varsayılan "AI gradyan" rengi

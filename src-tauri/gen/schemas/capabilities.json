@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Vyrara varsayılan yetenekleri","local":true,"windows":["main"],"permissions":["core:default","notification:allow-notify","notification:allow-request-permission"]}}

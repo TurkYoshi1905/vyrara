@@ -1,4 +1,5 @@
 import { translateCurrent } from '@/lib/preferences'
+import { isTauri } from '@/lib/platform'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 
 export interface NotificationItem {
@@ -207,14 +208,34 @@ export function showDesktopNotification(
   title: string,
   body: string,
   onClick?: () => void,
+  tag?: string,
 ): void {
+  // Tauri (Android/masaüstü): yerel bildirim plugin üzerinden.
+  if (isTauri()) {
+    if (document.visibilityState === 'visible' && document.hasFocus()) return
+    void (async () => {
+      try {
+        const plugin = await import('@tauri-apps/plugin-notification')
+        const perm = await plugin.requestPermission()
+        if (perm === 'granted') {
+          plugin.sendNotification({ title, body })
+        }
+      } catch {
+        // Plugin yoksa uygulama içi toast yeter.
+      }
+    })()
+    return
+  }
   if (!isDesktopNotificationSupported()) return
   if (window.Notification.permission !== 'granted') return
+  // Uygulama odaklıyken OS bildirimi basılmaz; uygulama içi toast/zil yeter (çift uyarı yok).
+  if (document.visibilityState === 'visible' && document.hasFocus()) return
   try {
     const notification = new window.Notification(title, {
       body,
-      icon: '/favicon.svg',
-      badge: '/favicon.svg',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag,
     })
     if (onClick) {
       notification.onclick = () => {
@@ -225,5 +246,91 @@ export function showDesktopNotification(
     }
   } catch {
     // Bazı tarayıcı ortamlarında Notification constructor kısıtlanabilir.
+  }
+}
+
+/* ---------- Web Push (arka plan bildirimi) ---------- */
+
+function urlBase64ToUint8Array(base64: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64.length % 4)) % 4)
+  const normalized = (base64 + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = window.atob(normalized)
+  const out = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
+  return out
+}
+
+export function isPushSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window
+  )
+}
+
+/**
+ * Bildirim izni verilmişse push aboneliği oluşturur ve sunucuya kaydeder.
+ * Yalnızca kullanıcı tıklamasıyla (gesture) çağrılmalı. Dönüş: abonelik kuruldu mu?
+ */
+export async function subscribeToPush(userId: string): Promise<boolean> {
+  if (!isPushSupported() || !isSupabaseConfigured) return false
+  // Public anahtar sır değildir; env yoksa üretim anahtarı varsayılanı kullanılır
+  // (private anahtar yalnızca Edge secret'larında yaşar).
+  const FALLBACK_VAPID_PUBLIC_KEY =
+    'BNYhVj3UOyXFXnCDiU4MtJORClEA8DmnQp_-clpzMIf5xds5LxixFVjeUA5L3tPn9nKCpU5Yt7tgRM2Waby4yJM'
+  const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY || FALLBACK_VAPID_PUBLIC_KEY
+  if (window.Notification.permission !== 'granted') return false
+  try {
+    const registration = await navigator.serviceWorker.ready
+    const existing = await registration.pushManager.getSubscription()
+    const subscription =
+      existing ??
+      (await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey) as BufferSource,
+      }))
+    const json = subscription.toJSON()
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return false
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      {
+        user_id: userId,
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth_secret: json.keys.auth,
+        user_agent: navigator.userAgent.slice(0, 300),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'endpoint' },
+    )
+    if (error) {
+      console.error('[Vyrara] Push aboneliği kaydedilemedi:', error.message)
+      return false
+    }
+    return true
+  } catch (cause) {
+    console.warn('[Vyrara] Push aboneliği kurulamadı:', cause)
+    return false
+  }
+}
+
+export async function unsubscribeFromPush(userId: string): Promise<void> {
+  if (!isPushSupported()) return
+  try {
+    const registration = await navigator.serviceWorker.ready
+    const subscription = await registration.pushManager.getSubscription()
+    if (subscription) {
+      const endpoint = subscription.endpoint
+      await subscription.unsubscribe()
+      if (isSupabaseConfigured) {
+        await supabase
+          .from('push_subscriptions')
+          .delete()
+          .eq('endpoint', endpoint)
+          .eq('user_id', userId)
+      }
+    }
+  } catch {
+    // Abonelik yoksa kapatma sessizce geçer.
   }
 }

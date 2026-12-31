@@ -17,8 +17,16 @@ const VERIFY_STORAGE_KEY = 'vyrara:email-verified-at'
  * E-posta doğrulama ve şifre sıfırlama linklerinin dönüş adresi.
  * Yalnızca tarayıcıda, submit anında çağrılır; modül seviyesinde `window` yoktur.
  */
+const WEB_ORIGIN = 'https://vyrara.vercel.app'
+
 export function emailRedirectUrl(path: string): string {
-  return window.location.origin + path
+  const origin = window.location.origin
+  // Tauri WebView origin'i (tauri://localhost, http://tauri.localhost) e-posta
+  // linklerinde çalışmaz; dönüş adresi her zaman üretim web adresidir.
+  if (origin.startsWith('tauri:') || origin.includes('tauri.localhost')) {
+    return WEB_ORIGIN + path
+  }
+  return origin + path
 }
 
 export function isUnconfirmedEmailError(cause: unknown): boolean {

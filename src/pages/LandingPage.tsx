@@ -37,10 +37,11 @@ const FAQS: Array<{ icon: string; qKey: TranslationKey; aKey: TranslationKey }> 
 ]
 
 export function LandingPage() {
-  const { session, isVerified } = useAuth()
+  const { session, isVerified, loading } = useAuth()
   const { t } = useI18n()
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
   const loggedIn = Boolean(session && isVerified)
+  const showAuthLinks = !loading && !loggedIn
 
   return (
     <div className="landing">
@@ -59,7 +60,7 @@ export function LandingPage() {
           </nav>
 
           <div className="landing-nav__cta">
-            {loggedIn ? (
+            {loading ? null : loggedIn ? (
               <Link className="btn btn--primary" to="/app">
                 {t('landing.openApp')} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
               </Link>
@@ -88,7 +89,7 @@ export function LandingPage() {
               <p>{t('landing.heroLead')}</p>
 
               <div className="landing-hero__actions">
-                {loggedIn ? (
+                {loading ? null : loggedIn ? (
                   <Link className="btn btn--primary" to="/app">
                     <i className="fa-solid fa-comments" aria-hidden="true" /> {t('landing.goVyrara')}
                   </Link>
@@ -137,7 +138,7 @@ export function LandingPage() {
                   <span className="landing-preview__av">Y</span>
                   <div>
                     <div className="landing-preview__msg-head">
-                      <strong style={{ color: '#C6FF33' }}>Yoshi</strong>
+                      <strong style={{ color: 'var(--accent)' }}>Yoshi</strong>
                       <span className="landing-preview__role">{t('serverCfg.permAdministrator')}</span>
                       <small>21:42:10</small>
                     </div>
@@ -304,10 +305,16 @@ export function LandingPage() {
             </span>
           </div>
           <div className="landing-footer__links">
+            <Link to="/privacy-policy">{t('common.privacy')}</Link>
             <Link to="/changelog">{t('common.changelog')}</Link>
             <Link to="/rules">{t('common.platformRules')}</Link>
-            <Link to="/login">{t('common.login')}</Link>
-            <Link to="/register">{t('common.register')}</Link>
+            {showAuthLinks && (
+              <>
+                <Link to="/login">{t('common.login')}</Link>
+                <Link to="/register">{t('common.register')}</Link>
+              </>
+            )}
+            {loggedIn && <Link to="/app">{t('landing.openApp')}</Link>}
           </div>
         </div>
       </footer>

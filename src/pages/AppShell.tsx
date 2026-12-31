@@ -11,7 +11,7 @@ import { DmModal } from '@/components/app/DmModal'
 import { FriendsModal } from '@/components/app/FriendsModal'
 import { MemberList } from '@/components/app/MemberList'
 import { MobileNav } from '@/components/app/MobileNav'
-import { NotificationPromptModal } from '@/components/app/NotificationPromptModal'
+import { PermissionOnboardingModal } from '@/components/app/PermissionOnboardingModal'
 import { ProfileModal } from '@/components/app/ProfileModal'
 import { RulesConsentModal } from '@/components/app/RulesConsentModal'
 import { ServerRail } from '@/components/app/ServerRail'
@@ -825,7 +825,7 @@ export function AppShell() {
         currentUserId={user?.id ?? null}
       />
       <RulesConsentModal />
-      <NotificationPromptModal />
+      <PermissionOnboardingModal />
     </div>
   )
 }

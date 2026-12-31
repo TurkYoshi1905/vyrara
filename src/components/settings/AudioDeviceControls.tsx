@@ -9,6 +9,8 @@ import {
   supportsOutputSelection,
 } from '@/lib/audio'
 import type { AudioDeviceOption, AudioPreferences } from '@/lib/audio'
+import { beginTestMute, endTestMute } from '@/lib/voice-state'
+import { requestPermissionsExplanation, shouldShowPermissionsOnboarding } from '@/lib/permissions'
 
 interface AudioDeviceControlsProps {
   userId: string | null
@@ -43,6 +45,15 @@ export function AudioDeviceControls({
   const streamRef = useRef<MediaStream | null>(null)
   const contextRef = useRef<AudioContext | null>(null)
   const rafRef = useRef<number | null>(null)
+  const delayRef = useRef<DelayNode | null>(null)
+  const loopGainRef = useRef<GainNode | null>(null)
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null)
+  const cleanupDoneRef = useRef(false)
+  const [loopbackOn, setLoopbackOn] = useState(true)
+  const loopbackRef = useRef(true)
+  loopbackRef.current = loopbackOn
+  const micTestOnRef = useRef(false)
+  micTestOnRef.current = micTestOn
   const prefsRef = useRef<AudioPreferences | null>(null)
   prefsRef.current = prefs
 
@@ -109,22 +120,51 @@ export function AudioDeviceControls({
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.addEventListener) return
     const handleChange = () => {
       void listAudioDevices().then(setDevices).catch(() => undefined)
+      // Test sürerken cihaz değişirse eski stream geçersiz; temiz kapat,
+      // kullanıcı testi yeni cihazla yeniden başlatır.
+      if (micTestOnRef.current) stopMicTest()
     }
     navigator.mediaDevices.addEventListener('devicechange', handleChange)
     return () => navigator.mediaDevices.removeEventListener('devicechange', handleChange)
+    // stopMicTest refs üzerinden çalışır; ilk kurulum yeterli.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
+    }
   }, [])
 
   function stopMicTest() {
+    if (cleanupDoneRef.current && !micTestOn) return
+    cleanupDoneRef.current = true
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
     rafRef.current = null
+    try {
+      sourceRef.current?.disconnect()
+    } catch {
+      // düğüm zaten kopmuş olabilir
+    }
+    sourceRef.current = null
+    try {
+      delayRef.current?.disconnect()
+      loopGainRef.current?.disconnect()
+    } catch {
+      // yoksay
+    }
+    delayRef.current = null
+    loopGainRef.current = null
     for (const track of streamRef.current?.getTracks() ?? []) track.stop()
     streamRef.current = null
     void contextRef.current?.close().catch(() => undefined)
     contextRef.current = null
+    endTestMute()
     setMicTestOn(false)
     setMicLevel(0)
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => stopMicTest, [])
 
   async function handleEnableLabels() {
@@ -145,21 +185,72 @@ export function AudioDeviceControls({
       stopMicTest()
       return
     }
+    if (shouldShowPermissionsOnboarding()) {
+      requestPermissionsExplanation()
+      return
+    }
     const current = prefsRef.current
     setError(null)
+    cleanupDoneRef.current = false
+    beginTestMute()
+    let stream: MediaStream
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: current?.mic_device_id ? { deviceId: { exact: current.mic_device_id } } : true,
-      })
+      const constraints: MediaTrackConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: false,
+      }
+      if (current?.mic_device_id) constraints.deviceId = { exact: current.mic_device_id }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: constraints })
+      } catch (cause) {
+        if (cause instanceof DOMException && cause.name === 'OverconstrainedError' && current?.mic_device_id) {
+          setError(t('audio.micNotFound'))
+          // exact zorunluluğunu kaldırıp varsayılan cihazla dene
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
+          })
+        } else {
+          throw cause
+        }
+      }
+    } catch (cause) {
+      endTestMute()
+      if (cause instanceof DOMException && cause.name === 'NotAllowedError') {
+        setError(t('audio.micBlocked'))
+      } else if (cause instanceof DOMException && cause.name === 'NotFoundError') {
+        setError(t('audio.micNotFound'))
+      } else {
+        setError(t('audio.permissionDenied'))
+      }
+      return
+    }
+    try {
       streamRef.current = stream
       const context = new AudioContext()
       contextRef.current = context
       const source = context.createMediaStreamSource(stream)
+      sourceRef.current = source
       const gain = context.createGain()
       gain.gain.value = (current?.mic_volume ?? 80) / 100
       const analyser = context.createAnalyser()
       analyser.fftSize = 256
       source.connect(gain).connect(analyser)
+      // Gecikmeli loopback: kendi sesini kısa gecikmeyle duyma (uyarı: kulaklıkla).
+      if (loopbackRef.current) {
+        const delay = context.createDelay(0.2)
+        delay.delayTime.value = 0.05
+        delayRef.current = delay
+        const loopGain = context.createGain()
+        loopGain.gain.value = Math.min(0.6, ((current?.mic_volume ?? 80) / 100) * 0.75)
+        loopGainRef.current = loopGain
+        const outputDeviceId = prefsRef.current?.output_device_id
+        const withSink = context as unknown as { setSinkId?: (id: string) => Promise<void> }
+        if (outputDeviceId && typeof withSink.setSinkId === 'function') {
+          await withSink.setSinkId(outputDeviceId).catch(() => undefined)
+        }
+        source.connect(delay).connect(loopGain).connect(context.destination)
+      }
       const data = new Uint8Array(analyser.fftSize)
       const tick = () => {
         analyser.getByteTimeDomainData(data)
@@ -175,6 +266,7 @@ export function AudioDeviceControls({
       setMicTestOn(true)
       tick()
     } catch {
+      stopMicTest()
       setError(t('audio.permissionDenied'))
     }
   }
@@ -279,6 +371,18 @@ export function AudioDeviceControls({
             onChange={(event) => updatePrefs({ mic_volume: Number(event.target.value) })}
             aria-label={t('audio.micVolume')}
           />
+        </label>
+
+        <label className="audio-controls__loopback">
+          <input
+            type="checkbox"
+            checked={loopbackOn}
+            disabled={micTestOn}
+            onChange={(event) => setLoopbackOn(event.target.checked)}
+          />
+          <span>
+            {t('audio.loopback')} <small>· {t('audio.loopbackHint')}</small>
+          </span>
         </label>
 
         {micTestOn && (

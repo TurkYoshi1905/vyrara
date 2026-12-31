@@ -12,7 +12,7 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg-base);
+  background: var(--bg-gradient, var(--bg-base));
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 14px;

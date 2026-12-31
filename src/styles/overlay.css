@@ -2329,6 +2329,96 @@
   box-shadow: inset 2px 0 0 var(--accent-electric);
 }
 
+/* v0.2.6: gradyan tema önizleme şeridi + kar anahtarı */
+.settings-theme-card__bar {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+.settings-theme-card__bar.is-dark { background: #0b0e12; }
+.settings-theme-card__bar.is-light { background: #f5f7fa; }
+.settings-theme-card__bar.is-crimson { background: linear-gradient(180deg, #070507, #1d0a0e); }
+.settings-theme-card__bar.is-amber { background: linear-gradient(180deg, #0a0805, #1c1408); }
+.settings-theme-card__bar.is-emerald { background: linear-gradient(180deg, #050907, #0a1b12); }
+.settings-theme-card__bar.is-azure { background: linear-gradient(180deg, #05070b, #0b1526); }
+.settings-theme-card__bar.is-rose { background: linear-gradient(180deg, #090508, #1d0a12); }
+.settings-theme-card__bar.is-violet { background: linear-gradient(180deg, #06050a, #140f24); }
+
+.settings-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  background: var(--bg-input);
+  cursor: pointer;
+}
+.settings-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 160ms var(--ease), background 160ms var(--ease);
+}
+.settings-switch.is-on { background: var(--accent-electric); border-color: var(--accent-electric); }
+.settings-switch.is-on .settings-switch__knob { transform: translateX(20px); background: #fff; }
+
+/* v0.2.6: izinler */
+.permissions-panel { display: grid; gap: 8px; }
+.permissions-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+.permissions-row__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--accent-electric);
+}
+.permissions-row__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.permissions-row__title { font-weight: 600; color: var(--text-primary); font-size: 13px; }
+.permissions-row__desc { color: var(--text-secondary); font-size: 12px; }
+.permissions-row__hint { color: var(--danger); font-size: 12px; }
+.permissions-row__side { display: grid; gap: 6px; justify-items: end; flex: 0 0 auto; }
+.permissions-row__btn { min-height: 36px; padding: 0 12px; font-size: 12px; }
+.permissions-status { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.permissions-status.is-granted { color: var(--success-ink, var(--success)); }
+.permissions-status.is-denied { color: var(--danger-ink, var(--danger)); }
+.permissions-again { justify-self: start; }
+.permissions-onboarding { display: grid; gap: 16px; }
+.permissions-onboarding__head { display: flex; gap: 12px; align-items: flex-start; }
+.permissions-onboarding__head h2 { font-size: 17px; margin: 0 0 4px; }
+.permissions-onboarding__head p { color: var(--text-secondary); font-size: 13px; margin: 0; }
+.permissions-onboarding__icon {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); color: var(--accent-electric);
+}
+.permissions-onboarding__check {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  color: var(--text-secondary); font-size: 13px; cursor: pointer;
+}
+.permissions-onboarding__check input { width: 18px; height: 18px; accent-color: var(--accent-electric); }
+.audio-controls__loopback { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
+.audio-controls__loopback input { width: 18px; height: 18px; accent-color: var(--accent-electric); }
+.audio-controls__loopback small { color: var(--text-muted); }
+
 /* ---------- Dosya yükleme ---------- */
 
 .upload-drop {

@@ -13,15 +13,21 @@ import { useAuth } from '@/context/auth-context'
 import { detectDeviceKind } from '@/hooks/useAutoPresence'
 import { useI18n } from '@/hooks/useI18n'
 import {
+  THEME_IDS,
   applyFontScale,
+  applyTheme,
   playSoftNotificationChime,
   readFontScale,
+  readSnowEnabled,
   readSoundEnabled,
+  readTheme,
   readTimeFormat,
+  writeSnowEnabled,
   writeSoundEnabled,
   writeTimeFormat,
 } from '@/lib/preferences'
-import type { FontScale, TimeFormat } from '@/lib/preferences'
+import type { FontScale, ThemeId, TimeFormat } from '@/lib/preferences'
+import { PermissionsPanel } from '@/components/settings/PermissionsPanel'
 import type { TranslationKey } from '@/i18n'
 import {
   addAndSwitchAccount,
@@ -50,6 +56,7 @@ type TabKey =
   | 'appearance'
   | 'language'
   | 'security'
+  | 'permissions'
   | 'about'
   | 'myReports'
   | 'moderation'
@@ -60,7 +67,8 @@ const TABS: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
   { key: 'voice', labelKey: 'settings.voice', icon: 'fa-microphone-lines' },
   { key: 'appearance', labelKey: 'settings.appearance', icon: 'fa-palette' },
   { key: 'language', labelKey: 'settings.language', icon: 'fa-language' },
-  { key: 'security', labelKey: 'settings.security', icon: 'fa-shield-halved' },
+  { key: 'security', labelKey: 'settings.security', icon: 'fa-lock' },
+  { key: 'permissions', labelKey: 'permissions.tab', icon: 'fa-shield-halved' },
   { key: 'about', labelKey: 'settings.about', icon: 'fa-circle-info' },
 ]
 
@@ -97,9 +105,18 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [reduceMotion, setReduceMotion] = useState(
     () => localStorage.getItem('vyrara.reduceMotion') === 'true',
   )
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    localStorage.getItem('vyrara.theme') === 'light' ? 'light' : 'dark',
-  )
+  const [theme, setTheme] = useState<ThemeId>(() => readTheme())
+  const [snowOn, setSnowOn] = useState<boolean>(() => readSnowEnabled())
+  const THEME_LABELS: Record<ThemeId, TranslationKey> = {
+    dark: 'settings.darkTheme',
+    light: 'settings.lightTheme',
+    crimson: 'settings.themeCrimson',
+    amber: 'settings.themeAmber',
+    emerald: 'settings.themeEmerald',
+    azure: 'settings.themeAzure',
+    rose: 'settings.themeRose',
+    violet: 'settings.themeViolet',
+  }
   const [fontScale, setFontScale] = useState<FontScale>(() => readFontScale())
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => readSoundEnabled())
   const [timeFormat, setTimeFormat] = useState<TimeFormat>(() => readTimeFormat())
@@ -125,7 +142,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     setSavedAccounts(loadSavedAccounts())
     setDensity(localStorage.getItem('vyrara.density') === 'compact' ? 'compact' : 'comfortable')
     setReduceMotion(localStorage.getItem('vyrara.reduceMotion') === 'true')
-    setTheme(localStorage.getItem('vyrara.theme') === 'light' ? 'light' : 'dark')
+    setTheme(readTheme())
+    setSnowOn(readSnowEnabled())
   }, [open])
 
   const profileId = profile?.id
@@ -144,16 +162,22 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   useEffect(() => {
     document.documentElement.dataset.density = density
     document.documentElement.dataset.reduceMotion = String(reduceMotion)
-    document.documentElement.dataset.theme = theme
+    applyTheme(theme)
   }, [density, reduceMotion, theme])
 
   // Yalnızca modal gerçekten açıldığında yaz; kapalıyken varsayılanları bastırma.
+  // (Tema artık applyTheme üzerinden yazılır.)
   useEffect(() => {
     if (!open) return
     localStorage.setItem('vyrara.density', density)
     localStorage.setItem('vyrara.reduceMotion', String(reduceMotion))
-    localStorage.setItem('vyrara.theme', theme)
-  }, [open, density, reduceMotion, theme])
+  }, [open, density, reduceMotion])
+
+  function handleSnowToggle(next: boolean) {
+    setSnowOn(next)
+    writeSnowEnabled(next)
+    window.dispatchEvent(new Event('vyrara:snow-changed'))
+  }
 
   async function handleSaveProfile() {
     const clean = displayName.trim()
@@ -692,6 +716,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </section>
           )}
 
+          {tab === 'permissions' && (
+            <section className="settings-section">
+              <h3>{t('permissions.title')}</h3>
+              <p className="settings-lead">{t('permissions.lead')}</p>
+              <PermissionsPanel userId={user?.id ?? null} />
+            </section>
+          )}
+
           {tab === 'appearance' && (
             <section className="settings-section">
               <h3>{t('settingsModal.appearanceTitle')}</h3>
@@ -700,23 +732,35 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               <div className="field">
                 <span className="field__label">{t('settings.theme')}</span>
                 <div className="settings-theme-grid">
-                  <button
-                    className={`settings-theme-card ${theme === 'dark' ? 'is-active' : ''}`}
-                    type="button"
-                    onClick={() => setTheme('dark')}
-                  >
-                    <i className="fa-solid fa-moon" aria-hidden="true" />
-                    <span>{t('settings.darkTheme')}</span>
-                  </button>
-                  <button
-                    className={`settings-theme-card ${theme === 'light' ? 'is-active' : ''}`}
-                    type="button"
-                    onClick={() => setTheme('light')}
-                  >
-                    <i className="fa-solid fa-sun" aria-hidden="true" />
-                    <span>{t('settings.lightTheme')}</span>
-                  </button>
+                  {THEME_IDS.map((id) => (
+                    <button
+                      key={id}
+                      className={`settings-theme-card ${theme === id ? 'is-active' : ''}`}
+                      type="button"
+                      aria-pressed={theme === id}
+                      onClick={() => setTheme(id)}
+                    >
+                      <span className={`settings-theme-card__bar is-${id}`} aria-hidden="true" />
+                      <span>{t(THEME_LABELS[id])}</span>
+                    </button>
+                  ))}
                 </div>
+              </div>
+
+              <div className="settings-choice">
+                <span>
+                  <strong>{t('settings.snow')}</strong>
+                  <small>{t('settings.snowHint')}</small>
+                </span>
+                <button
+                  type="button"
+                  className={`settings-switch ${snowOn ? 'is-on' : ''}`}
+                  aria-pressed={snowOn}
+                  aria-label={t('settings.snow')}
+                  onClick={() => handleSnowToggle(!snowOn)}
+                >
+                  <span className="settings-switch__knob" />
+                </button>
               </div>
 
               <div className="settings-choice">
