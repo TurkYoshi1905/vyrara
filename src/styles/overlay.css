@@ -80,8 +80,9 @@
 /* Soldan açılan uygulama çekmecesi. */
 .overlay--side .overlay__panel {
   width: min(340px, 88vw);
-  height: 100dvh;
-  max-height: 100dvh;
+  /* Fixed overlay (inset: 0) zaten gerçek ekran; dvh WebView'de yanlış ölçülüp altı boş bırakıyordu. */
+  height: 100%;
+  max-height: 100%;
   border-top: 0;
   border-bottom: 0;
   border-left: 0;
