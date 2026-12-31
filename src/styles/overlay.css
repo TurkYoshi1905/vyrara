@@ -2245,12 +2245,12 @@
   min-width: 0;
   min-height: 72px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg-input);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
   transition:
@@ -2333,18 +2333,18 @@
 .settings-theme-card__bar {
   display: block;
   width: 100%;
-  height: 14px;
+  height: 20px;
   border: 1px solid var(--border-strong);
   border-radius: 2px;
 }
 .settings-theme-card__bar.is-dark { background: #0b0e12; }
 .settings-theme-card__bar.is-light { background: #f5f7fa; }
-.settings-theme-card__bar.is-crimson { background: linear-gradient(180deg, #070507, #1d0a0e); }
-.settings-theme-card__bar.is-amber { background: linear-gradient(180deg, #0a0805, #1c1408); }
-.settings-theme-card__bar.is-emerald { background: linear-gradient(180deg, #050907, #0a1b12); }
-.settings-theme-card__bar.is-azure { background: linear-gradient(180deg, #05070b, #0b1526); }
-.settings-theme-card__bar.is-rose { background: linear-gradient(180deg, #090508, #1d0a12); }
-.settings-theme-card__bar.is-violet { background: linear-gradient(180deg, #06050a, #140f24); }
+.settings-theme-card__bar.is-crimson { background: linear-gradient(90deg, #0a0506 0%, #5c0e18 55%, #8f1622 100%); }
+.settings-theme-card__bar.is-amber { background: linear-gradient(90deg, #0a0805 0%, #6b3a08 55%, #b45309 100%); }
+.settings-theme-card__bar.is-emerald { background: linear-gradient(90deg, #050907 0%, #064e3b 55%, #047857 100%); }
+.settings-theme-card__bar.is-azure { background: linear-gradient(90deg, #05070b 0%, #1e3a8a 55%, #2563eb 100%); }
+.settings-theme-card__bar.is-rose { background: linear-gradient(90deg, #090508 0%, #831843 55%, #be185d 100%); }
+.settings-theme-card__bar.is-violet { background: linear-gradient(90deg, #06050a 0%, #4c1d95 55%, #6d28d9 100%); }
 
 .settings-switch {
   position: relative;
@@ -2375,9 +2375,10 @@
 .permissions-panel { display: grid; gap: 8px; }
 .permissions-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px;
+  padding: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-input);
@@ -2392,12 +2393,30 @@
   border-radius: var(--radius-sm);
   color: var(--accent-electric);
 }
-.permissions-row__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.permissions-row__title { font-weight: 600; color: var(--text-primary); font-size: 13px; }
-.permissions-row__desc { color: var(--text-secondary); font-size: 12px; }
-.permissions-row__hint { color: var(--danger); font-size: 12px; }
+.permissions-row__body { display: grid; gap: 3px; flex: 1 1 180px; min-width: 0; }
+.permissions-row__title { font-weight: 600; color: var(--text-primary); font-size: 13px; line-height: 1.4; }
+.permissions-row__desc { color: var(--text-secondary); font-size: 12.5px; line-height: 1.55; }
+.permissions-row__hint { color: var(--danger); font-size: 12px; line-height: 1.5; }
 .permissions-row__side { display: grid; gap: 6px; justify-items: end; flex: 0 0 auto; }
-.permissions-row__btn { min-height: 36px; padding: 0 12px; font-size: 12px; }
+.permissions-row__btn {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+@media (max-width: 560px) {
+  .permissions-row__side {
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 48px;
+  }
+}
 .permissions-status { font-size: 11px; font-weight: 600; color: var(--text-muted); }
 .permissions-status.is-granted { color: var(--success-ink, var(--success)); }
 .permissions-status.is-denied { color: var(--danger-ink, var(--danger)); }
@@ -2415,9 +2434,7 @@
   color: var(--text-secondary); font-size: 13px; cursor: pointer;
 }
 .permissions-onboarding__check input { width: 18px; height: 18px; accent-color: var(--accent-electric); }
-.audio-controls__loopback { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
-.audio-controls__loopback input { width: 18px; height: 18px; accent-color: var(--accent-electric); }
-.audio-controls__loopback small { color: var(--text-muted); }
+
 
 /* ---------- Dosya yükleme ---------- */
 
@@ -5072,9 +5089,14 @@
 }
 
 .audio-controls__test-btn {
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: 12px;
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 

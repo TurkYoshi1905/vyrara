@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { useI18n } from '@/hooks/useI18n'
-import { playTestTone } from '@/lib/audio'
+import { startMicLoopbackTest } from '@/lib/audio'
+import type { MicLoopbackHandle } from '@/lib/audio'
 import {
   getPermissionStatus,
   requestMicrophoneAccess,
@@ -35,6 +36,8 @@ export function PermissionsPanel({ userId, compact = false }: PermissionsPanelPr
   })
   const [busy, setBusy] = useState<PermissionKind | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const loopbackHandleRef = useRef<MicLoopbackHandle | null>(null)
+  const [headphonesOn, setHeadphonesOn] = useState(false)
 
   const refresh = useCallback(async () => {
     const [headphones, microphone, notifications, files] = await Promise.all([
@@ -65,10 +68,24 @@ export function PermissionsPanel({ userId, compact = false }: PermissionsPanelPr
     }
   }
 
+  useEffect(() => {
+    return () => {
+      loopbackHandleRef.current?.stop()
+      loopbackHandleRef.current = null
+    }
+  }, [])
+
   async function handleHeadphones() {
+    if (loopbackHandleRef.current) {
+      loopbackHandleRef.current.stop()
+      loopbackHandleRef.current = null
+      setHeadphonesOn(false)
+      return
+    }
     setBusy('headphones')
     try {
-      await playTestTone(null, 80)
+      loopbackHandleRef.current = await startMicLoopbackTest(null)
+      setHeadphonesOn(true)
       setStatuses((c) => ({ ...c, headphones: 'granted' }))
     } catch {
       setStatuses((c) => ({ ...c, headphones: 'unknown' }))
@@ -139,9 +156,10 @@ export function PermissionsPanel({ userId, compact = false }: PermissionsPanelPr
                   type="button"
                   className="btn btn--ghost permissions-row__btn"
                   disabled={isBusy}
+                  aria-pressed={headphonesOn}
                   onClick={() => void handleHeadphones()}
                 >
-                  {t('permissions.test')}
+                  {headphonesOn ? t('audio.stopTest') : t('permissions.test')}
                 </button>
               )}
               {row.kind === 'files' && status !== 'granted' && (

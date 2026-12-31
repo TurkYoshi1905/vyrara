@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { beginTestMute, endTestMute } from '@/lib/voice-state'
 
 const INSTALL_KEY = 'vyrara.install-id.v1'
 
@@ -114,63 +115,63 @@ export function supportsOutputSelection(): boolean {
   )
 }
 
-type SinkAudio = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }
 
-/** Kısa test tonunu seçili çıkış aygıtına (desteklenirse) ve seviyede çalar. */
-export async function playTestTone(outputDeviceId: string | null, volume: number): Promise<void> {
-  const sampleRate = 44100
-  const durationSec = 0.6
-  const offline = new OfflineAudioContext(1, sampleRate * durationSec, sampleRate)
-  const oscillator = offline.createOscillator()
-  const gain = offline.createGain()
-  const peak = Math.max(0.02, Math.min(1, volume / 100)) * 0.5
-  oscillator.frequency.value = 660
-  gain.gain.setValueAtTime(0, 0)
-  gain.gain.linearRampToValueAtTime(peak, 0.05)
-  gain.gain.setValueAtTime(peak, durationSec - 0.08)
-  gain.gain.linearRampToValueAtTime(0, durationSec)
-  oscillator.connect(gain).connect(offline.destination)
-  oscillator.start()
-  const rendered = await offline.startRendering()
+export interface MicLoopbackHandle {
+  stop(): void
+}
 
-  const channelData = rendered.getChannelData(0)
-  const buffer = new ArrayBuffer(44 + channelData.length * 2)
-  const view = new DataView(buffer)
-  const writeString = (offset: number, text: string) => {
-    for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i))
-  }
-  writeString(0, 'RIFF')
-  view.setUint32(4, 36 + channelData.length * 2, true)
-  writeString(8, 'WAVE')
-  writeString(12, 'fmt ')
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, sampleRate, true)
-  view.setUint32(28, sampleRate * 2, true)
-  view.setUint16(32, 2, true)
-  view.setUint16(34, 16, true)
-  writeString(36, 'data')
-  view.setUint32(40, channelData.length * 2, true)
-  let offset = 44
-  for (let i = 0; i < channelData.length; i++, offset += 2) {
-    const sample = Math.max(-1, Math.min(1, channelData[i]))
-    view.setInt16(offset, sample * 0x7fff, true)
-  }
-
-  const blob = new Blob([buffer], { type: 'audio/wav' })
-  const url = URL.createObjectURL(blob)
-  const audio = new Audio(url) as SinkAudio
+/**
+ * Mikrofon loopback testi: kendi sesini kısa gecikmeyle duyma (kulaklıkla).
+ * Başlarken canlı ses kanalını otomatik susturur; stop() eski durumu geri yükler.
+ */
+export async function startMicLoopbackTest(
+  outputDeviceId: string | null,
+): Promise<MicLoopbackHandle> {
+  beginTestMute()
+  let stream: MediaStream
   try {
-    if (outputDeviceId && audio.setSinkId) {
-      await audio.setSinkId(outputDeviceId)
-    }
-    await audio.play()
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve()
-      window.setTimeout(resolve, (durationSec + 0.5) * 1000)
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
     })
-  } finally {
-    URL.revokeObjectURL(url)
+  } catch (cause) {
+    endTestMute()
+    throw cause
+  }
+  const context = new AudioContext()
+  try {
+    const source = context.createMediaStreamSource(stream)
+    const delay = context.createDelay(0.2)
+    delay.delayTime.value = 0.05
+    const gain = context.createGain()
+    gain.gain.value = 0.5
+    if (outputDeviceId) {
+      const withSink = context as unknown as { setSinkId?: (id: string) => Promise<void> }
+      if (typeof withSink.setSinkId === 'function') {
+        await withSink.setSinkId(outputDeviceId).catch(() => undefined)
+      }
+    }
+    source.connect(delay).connect(gain).connect(context.destination)
+    let stopped = false
+    return {
+      stop() {
+        if (stopped) return
+        stopped = true
+        try {
+          source.disconnect()
+          delay.disconnect()
+          gain.disconnect()
+        } catch {
+          // düğüm zaten kopmuş olabilir
+        }
+        for (const track of stream.getTracks()) track.stop()
+        void context.close().catch(() => undefined)
+        endTestMute()
+      },
+    }
+  } catch (cause) {
+    for (const track of stream.getTracks()) track.stop()
+    void context.close().catch(() => undefined)
+    endTestMute()
+    throw cause
   }
 }

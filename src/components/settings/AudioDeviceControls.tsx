@@ -3,7 +3,6 @@ import { useI18n } from '@/hooks/useI18n'
 import {
   listAudioDevices,
   loadAudioPreferences,
-  playTestTone,
   requestDeviceLabels,
   saveAudioPreferences,
   supportsOutputSelection,
@@ -39,7 +38,6 @@ export function AudioDeviceControls({
   const [labelBusy, setLabelBusy] = useState(false)
   const [micTestOn, setMicTestOn] = useState(false)
   const [micLevel, setMicLevel] = useState(0)
-  const [toneBusy, setToneBusy] = useState(false)
 
   const saveTimerRef = useRef<number | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -49,9 +47,6 @@ export function AudioDeviceControls({
   const loopGainRef = useRef<GainNode | null>(null)
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null)
   const cleanupDoneRef = useRef(false)
-  const [loopbackOn, setLoopbackOn] = useState(true)
-  const loopbackRef = useRef(true)
-  loopbackRef.current = loopbackOn
   const micTestOnRef = useRef(false)
   micTestOnRef.current = micTestOn
   const prefsRef = useRef<AudioPreferences | null>(null)
@@ -236,21 +231,19 @@ export function AudioDeviceControls({
       const analyser = context.createAnalyser()
       analyser.fftSize = 256
       source.connect(gain).connect(analyser)
-      // Gecikmeli loopback: kendi sesini kısa gecikmeyle duyma (uyarı: kulaklıkla).
-      if (loopbackRef.current) {
-        const delay = context.createDelay(0.2)
-        delay.delayTime.value = 0.05
-        delayRef.current = delay
-        const loopGain = context.createGain()
-        loopGain.gain.value = Math.min(0.6, ((current?.mic_volume ?? 80) / 100) * 0.75)
-        loopGainRef.current = loopGain
-        const outputDeviceId = prefsRef.current?.output_device_id
-        const withSink = context as unknown as { setSinkId?: (id: string) => Promise<void> }
-        if (outputDeviceId && typeof withSink.setSinkId === 'function') {
-          await withSink.setSinkId(outputDeviceId).catch(() => undefined)
-        }
-        source.connect(delay).connect(loopGain).connect(context.destination)
+      // Gecikmeli loopback her testte otomatik: kendi sesini kısa gecikmeyle duyma.
+      const delay = context.createDelay(0.2)
+      delay.delayTime.value = 0.05
+      delayRef.current = delay
+      const loopGain = context.createGain()
+      loopGain.gain.value = Math.min(0.6, ((current?.mic_volume ?? 80) / 100) * 0.75)
+      loopGainRef.current = loopGain
+      const outputDeviceId = prefsRef.current?.output_device_id
+      const withSink = context as unknown as { setSinkId?: (id: string) => Promise<void> }
+      if (outputDeviceId && typeof withSink.setSinkId === 'function') {
+        await withSink.setSinkId(outputDeviceId).catch(() => undefined)
       }
+      source.connect(delay).connect(loopGain).connect(context.destination)
       const data = new Uint8Array(analyser.fftSize)
       const tick = () => {
         analyser.getByteTimeDomainData(data)
@@ -268,19 +261,6 @@ export function AudioDeviceControls({
     } catch {
       stopMicTest()
       setError(t('audio.permissionDenied'))
-    }
-  }
-
-  async function handleTestTone() {
-    if (toneBusy || !prefs) return
-    setToneBusy(true)
-    setError(null)
-    try {
-      await playTestTone(prefs.output_device_id, prefs.output_volume)
-    } catch {
-      setError(t('audio.testFailed'))
-    } finally {
-      setToneBusy(false)
     }
   }
 
@@ -373,18 +353,6 @@ export function AudioDeviceControls({
           />
         </label>
 
-        <label className="audio-controls__loopback">
-          <input
-            type="checkbox"
-            checked={loopbackOn}
-            disabled={micTestOn}
-            onChange={(event) => setLoopbackOn(event.target.checked)}
-          />
-          <span>
-            {t('audio.loopback')} <small>· {t('audio.loopbackHint')}</small>
-          </span>
-        </label>
-
         {micTestOn && (
           <div className="audio-controls__meter" aria-hidden="true">
             <span style={{ width: `${micLevel}%` }} />
@@ -402,17 +370,10 @@ export function AudioDeviceControls({
           <button
             type="button"
             className="btn btn--ghost audio-controls__test-btn"
-            disabled={toneBusy}
-            onClick={() => void handleTestTone()}
+            onClick={() => void toggleMicTest()}
+            aria-pressed={micTestOn}
           >
-            {toneBusy ? (
-              <>
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />{' '}
-                {t('audio.testing')}
-              </>
-            ) : (
-              t('audio.testOutput')
-            )}
+            {micTestOn ? t('audio.stopTest') : t('audio.testOutput')}
           </button>
         </div>
 
