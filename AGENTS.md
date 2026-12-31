@@ -4,7 +4,7 @@ Bu dosya kökteki **kanonik** belgedir; yeni oturumlar buradan başlar. `docs/AG
 
 ## Proje özeti
 
-Vyrara: React 19 + TypeScript (strict) + Vite 8 + React Router 7 web uygulaması; veri Supabase (Auth/Postgres/RLS/Realtime/Storage) üzerinden gelir; dağıtım Vercel (`vercel.json` SPA rewrite). Mobil sürüm Tauri v2 (`src-tauri/`) ile Android APK üretir; aynı `dist/` çıktısı WebView içinde çalışır. Lisans AGPL-3.0.
+Vyrara: React 19 + TypeScript (strict) + Vite 8 + React Router 7 web uygulaması; veri Supabase (Auth/Postgres/RLS/Realtime/Storage) üzerinden gelir; dağıtım Vercel (`vercel.json` SPA rewrite). Mobil sürüm Tauri v2 (`src-tauri/`) ile Android APK üretir; WebView gömülü `dist/` yerine üretim sitesini (`https://vyrara.vercel.app`, `tauri.conf.json` pencere `url`) açar — site güncellemeleri APK'ya otomatik yansır, APK yalnız kabuktur. Lisans AGPL-3.0.
 
 ## Komutlar
 

@@ -49,6 +49,9 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Bildirimler artık uygulama kapalıyken de gelir: bir kanalda @etiketlendiğinde telefonuna ve bilgisayarına arka plan bildirimi düşer. İznini Ayarlar → İzinler bölümünden yönetebilirsin.',
       'Android uygulaması yayınlandı: APK dosyasını indirip kurman yeterli. Uygulama ikonu artık Rust turuncusu zemin üzerinde siyah V amblemiyle geliyor.',
       'Ana sayfa alt bilgisi düzeltildi: oturumun açıksa “Giriş Yap/Kayıt Ol” yerine “Uygulamayı Aç” görünür ve Gizlilik Politikası bağlantısı (/privacy-policy) eklendi.',
+      'Kar yağışı düzeltmesi: kar katmanı artık tıklamaları engellemiyor; sayfadaki tüm buton ve bağlantılar kar açıkken de sorunsuz çalışıyor.',
+      'Kulaklık ve mikrofon testi yenilendi: tiz test tonu kaldırıldı. Artık “Test et” dediğinde kendi sesini duyuyorsun; kanal test sırasında otomatik susturulur, test bitince eski ses durumun geri yüklenir.',
+      'Ayarlar iyileştirmesi: tema önizlemeleri artık gerçek renkleriyle görünür, izin ekranındaki satırlar daha ferah. Android uygulamasını ana sayfadan ve Ayarlar → Hakkında bölümünden tek dokunuşla indirebilirsin.',
     ],
     titleEn: 'Six Gradient Themes, Snowfall, Permission Management, Background Notifications and Android App',
     notesEn: [
@@ -59,6 +62,9 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Notifications now arrive even when the app is closed: an @mention in a channel reaches your phone and computer as a background notification. Manage it in Settings → Permissions.',
       'The Android app is out: download and install the APK. The app icon now uses the black V emblem on a Rust orange background.',
       'The home page footer is fixed: when signed in, “Open App” replaces “Log in / Sign up”, and a Privacy Policy link (/privacy-policy) was added.',
+      'Snowfall fix: the snow layer no longer blocks clicks; every button and link works smoothly while snow is on.',
+      'Headphone and microphone test renewed: the shrill test tone is gone. Tap “Test” to hear your own voice; the channel auto-mutes during the test and your previous sound state is restored when it ends.',
+      'Settings polish: theme previews now show their real colours and permission rows are roomier. Download the Android app in one tap from the home page or Settings → About.',
     ],
     titleAz: 'Altı qradient tema, qar yağışı, icazə idarəetməsi, arxa plan bildirişləri və Android tətbiqi',
     notesAz: [
@@ -69,6 +75,9 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Bildirişlər artıq tətbiq bağlı ikən də gəlir: kanalda @işarələndiyində telefonuna və kompüterinə arxa plan bildirişi düşür. İcazəni Parametrlər → İcazələr bölməsində idarə edə bilərsən.',
       'Android tətbiqi yayımlandı: APK faylını yükləyib quraşdırmağın kifayətdir. Tətbiq ikonu artıq Rust narıncı fonunda qara V ilə gəlir.',
       'Ana səhifə altbilgisi düzəldildi: oturum açıqdırsa “Daxil ol / Qeydiyyat” yerinə “Tətbiqi aç” görünür və Məxfilik Siyasəti (/privacy-policy) keçidi əlavə olundu.',
+      'Qar düzəlişi: qar qatı artıq klikləri əngəlləmir; qar açıq ikən də bütün düymələr və keçidlər problemsiz işləyir.',
+      'Qulaqlıq və mikrofon testi yeniləndi: yüksək test tonu ləğv olundu. Artıq “Test et” dedikdə öz səsini eşidirsən; kanal test zamanı avtomatik susur, test bitəndə əvvəlki səs vəziyyətin bərpa olunur.',
+      'Parametrlər təkmilləşməsi: tema önizləmələri artıq real rəngləri ilə görünür, icazə sətirləri daha genişdir. Android tətbiqini ana səhifədən və Parametrlər → Haqqında bölməsindən bir toxunuşla yükləyə bilərsən.',
     ],
     titleDe: 'Sechs Farbverläufe, Schneefall, Berechtigungsverwaltung, Hintergrundbenachrichtigungen und Android-App',
     notesDe: [
@@ -79,6 +88,9 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Benachrichtigungen kommen jetzt auch bei geschlossener App: Eine @Erwähnung in einem Kanal erreicht Handy und Computer als Hintergrundbenachrichtigung. Verwaltung unter Einstellungen → Berechtigungen.',
       'Die Android-App ist da: APK herunterladen und installieren. Das App-Symbol zeigt jetzt das schwarze V auf Rust-Orange.',
       'Die Fußzeile der Startseite wurde korrigiert: Eingeloggt erscheint „App öffnen“ statt „Anmelden / Registrieren“, und ein Link zur Datenschutzerklärung (/privacy-policy) kam hinzu.',
+      'Korrektur zum Schneefall: Die Schneeschicht blockiert keine Klicks mehr; alle Schaltflächen und Links funktionieren auch bei eingeschaltetem Schnee reibungslos.',
+      'Kopfhörer- und Mikrofontest erneuert: Der schrille Testton wurde entfernt. Tippe auf „Test“, um deine eigene Stimme zu hören; der Kanal wird während des Tests automatisch stumm geschaltet und der frühere Tonzustand wird danach wiederhergestellt.',
+      'Feinschliff an den Einstellungen: Design-Vorschauen zeigen jetzt die echten Farben und Berechtigungszeilen wirken luftiger. Die Android-App lässt sich per Tippen auf der Startseite oder unter Einstellungen → Info herunterladen.',
     ],
     titleRu: 'Шесть градиентных тем, снегопад, управление разрешениями, фоновые уведомления и приложение Android',
     notesRu: [
@@ -89,6 +101,9 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Уведомления теперь приходят даже при закрытом приложении: @упоминание в канале приходит на телефон и компьютер как фоновое уведомление. Управление — в Настройки → Разрешения.',
       'Вышло приложение для Android: достаточно скачать и установить APK. Иконка приложения — чёрная V на ржаво-оранжевом фоне.',
       'Исправлен подвал главной страницы: при входе вместо «Войти / Регистрация» показывается «Открыть приложение», добавлен раздел «Политика конфиденциальности» (/privacy-policy).',
+      'Исправлен снегопад: снежный слой больше не блокирует нажатия; все кнопки и ссылки работают без проблем даже при включённом снеге.',
+      'Тест наушников и микрофона обновлён: пронзительный тестовый тон убран. Теперь по нажатию «Тест» слышен собственный голос; канал автоматически отключается на время теста, а прежнее состояние звука возвращается после его завершения.',
+      'Улучшения настроек: превью тем теперь показывают настоящие цвета, строки разрешений стали просторнее. Приложение Android можно скачать одним нажатием с главной страницы и из Настройки → О программе.',
     ],
   },
   {

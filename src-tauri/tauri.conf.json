@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "Vyrara",
+        "url": "https://vyrara.vercel.app/",
         "width": 1280,
         "height": 800,
         "minWidth": 360,
