@@ -16,6 +16,12 @@ interface Particle {
   swayFreq: number
   phase: number
   alpha: number
+  /** 0 uzak, 1 orta, 2 yakın katman. */
+  depth: 0 | 1 | 2
+  /** 0 daire, 1 altı kollu yıldız, 2 baklava (elmas). */
+  kind: 0 | 1 | 2
+  rotation: number
+  rotationSpeed: number
 }
 
 function randomBetween(min: number, max: number): number {
@@ -35,16 +41,70 @@ function isSnowAllowed(): boolean {
 }
 
 function createParticle(width: number, height: number, initial: boolean): Particle {
+  const depthRoll = Math.random()
+  const depth: Particle['depth'] = depthRoll < 0.5 ? 0 : depthRoll < 0.82 ? 1 : 2
+  const kindRoll = Math.random()
+  const kind: Particle['kind'] =
+    depth === 0 ? (kindRoll < 0.85 ? 0 : 1) : kindRoll < 0.5 ? 0 : kindRoll < 0.8 ? 1 : 2
+  const radius =
+    depth === 0 ? randomBetween(0.7, 1.4) : depth === 1 ? randomBetween(1.4, 2.4) : randomBetween(2.4, 4)
   return {
     x: randomBetween(0, width),
     y: initial ? randomBetween(0, height) : randomBetween(-20, -2),
-    radius: randomBetween(0.8, 2.2),
-    speedY: randomBetween(12, 38),
-    swayAmp: randomBetween(8, 24),
+    radius,
+    speedY:
+      depth === 0 ? randomBetween(14, 30) : depth === 1 ? randomBetween(26, 48) : randomBetween(44, 78),
+    swayAmp: randomBetween(8, 24) * (1 + depth * 0.35),
     swayFreq: randomBetween(0.4, 1.1),
     phase: randomBetween(0, Math.PI * 2),
-    alpha: randomBetween(0.25, 0.7),
+    alpha:
+      depth === 0
+        ? randomBetween(0.18, 0.4)
+        : depth === 1
+          ? randomBetween(0.35, 0.6)
+          : randomBetween(0.55, 0.85),
+    depth,
+    kind,
+    rotation: randomBetween(0, Math.PI * 2),
+    rotationSpeed: randomBetween(-0.6, 0.6) * (depth + 1),
   }
+}
+
+function drawFlake(
+  ctx: CanvasRenderingContext2D,
+  particle: Particle,
+  alpha: number,
+): void {
+  const { radius, kind } = particle
+  if (kind === 0) {
+    ctx.beginPath()
+    ctx.arc(0, 0, radius, 0, Math.PI * 2)
+    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
+    ctx.fill()
+    return
+  }
+  ctx.rotate(particle.rotation)
+  if (kind === 1) {
+    const arm = radius * 2.1
+    ctx.beginPath()
+    for (let i = 0; i < 6; i += 1) {
+      const angle = (Math.PI / 3) * i
+      ctx.moveTo(Math.cos(angle) * -arm, Math.sin(angle) * -arm)
+      ctx.lineTo(Math.cos(angle) * arm, Math.sin(angle) * arm)
+    }
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`
+    ctx.lineWidth = Math.max(1, radius * 0.45)
+    ctx.stroke()
+    return
+  }
+  ctx.beginPath()
+  ctx.moveTo(0, -radius * 1.5)
+  ctx.lineTo(radius * 0.9, 0)
+  ctx.lineTo(0, radius * 1.5)
+  ctx.lineTo(-radius * 0.9, 0)
+  ctx.closePath()
+  ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
+  ctx.fill()
 }
 
 /** Kar yağışı katmanı: tercih kapalıyken ya da hareket azaltılmışsa hiç çizmez. */
@@ -93,17 +153,20 @@ export function Snowfall(): React.JSX.Element | null {
       const height = window.innerHeight
 
       ctx.clearRect(0, 0, width, height)
+      ctx.lineCap = 'round'
       for (const particle of particles) {
         particle.y += particle.speedY * dtSec
-        if (particle.y - particle.radius > height) {
+        particle.rotation += particle.rotationSpeed * dtSec
+        if (particle.y - particle.radius * 2 > height) {
           Object.assign(particle, createParticle(width, height, false))
         }
         const drawX =
           particle.x + Math.sin(now * 0.001 * particle.swayFreq + particle.phase) * particle.swayAmp
-        ctx.beginPath()
-        ctx.arc(drawX, particle.y, particle.radius, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(255, 255, 255, ${particle.alpha})`
-        ctx.fill()
+        const twinkle = 0.78 + 0.22 * Math.sin(now * 0.002 + particle.phase)
+        ctx.save()
+        ctx.translate(drawX, particle.y)
+        drawFlake(ctx, particle, particle.alpha * twinkle)
+        ctx.restore()
       }
       rafId = window.requestAnimationFrame(tick)
     }

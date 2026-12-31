@@ -6239,3 +6239,38 @@
     height: 44px;
   }
 }
+
+/* ---------- v0.2.6: mobil safe-area + UserPanel sıkışma düzeltmesi ----------
+   WebView kenardan kenara (edge-to-edge) çalıştığında durum çubuğu başlığın
+   üstüne biniyordu; sohbet/DM başlığı ve çekmece safe-area ile itiliyor.
+   UserPanel kimlik satırı dar çekmecede ikonların üst üste binmesini
+   engellemek için sarılabilir ve isim alanı alt sınırlı esnek olur. */
+@media (max-width: 768px) {
+  .chat-pane__head,
+  .dm-chat .chat-pane__head {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+    padding-bottom: 6px;
+  }
+
+  .overlay--side .overlay__panel {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .user-panel__identity {
+    flex-wrap: wrap;
+  }
+
+  .user-panel__names {
+    flex: 1 1 72px;
+  }
+
+  .user-panel__voice {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 400px) {
+  .user-panel__names small {
+    display: none;
+  }
+}

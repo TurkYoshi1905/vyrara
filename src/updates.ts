@@ -53,6 +53,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Kulaklık ve mikrofon testi yenilendi: tiz test tonu kaldırıldı. Artık “Test et” dediğinde kendi sesini duyuyorsun; kanal test sırasında otomatik susturulur, test bitince eski ses durumun geri yüklenir.',
       'Ayarlar iyileştirmesi: tema önizlemeleri artık gerçek renkleriyle görünür, izin ekranındaki satırlar daha ferah. Android uygulamasını ana sayfadan ve Ayarlar → Android sekmesinden tek dokunuşla indirebilirsin.',
       'Android tanıtımı genişletildi: karşılama sayfasında ve Ayarlar → Android sekmesinde RAM önerisi (2 GB ve üzeri) ile Tauri + Rust mimarisinin neden kullanıldığı detaylı anlatılıyor. Tauri, Chromium paketlemek yerine sistem WebView’ını kullanır; Rust çekirdeği hız ve güvenlik sağlar.',
+      'Mobil düzeltme: sohbet ve DM başlıkları artık durum çubuğunun altına girmiyor; kanallar çekmecesindeki kullanıcı paneli ikonları dar ekranda üst üste binmiyor.',
+      'Kar taneleri yenilendi: uzak, orta ve yakın katmanlarda farklı hız ve boyutta; daire, yıldız ve baklava modelleri dönerek ve hafifçe parlayarak düşüyor.',
     ],
     titleEn: 'Six Gradient Themes, Snowfall, Permission Management, Background Notifications and Android App',
     notesEn: [
@@ -67,6 +69,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Headphone and microphone test renewed: the shrill test tone is gone. Tap “Test” to hear your own voice; the channel auto-mutes during the test and your previous sound state is restored when it ends.',
       'Settings polish: theme previews now show their real colours and permission rows are roomier. Download the Android app in one tap from the home page or Settings → Android.',
       'Android presentation expanded: the landing page and Settings → Android tab now detail the RAM recommendation (2 GB or more) and why Tauri + Rust powers the app. Tauri does not bundle Chromium — the system WebView renders — and the Rust core keeps things fast and safe.',
+      'Mobile fixes: chat and DM headers no longer slide under the status bar (safe-area), and the user panel icons in the channels drawer no longer overlap on narrow screens.',
+      'Snowflakes renewed: far, mid and near layers at different speeds and sizes; circle, star and diamond flakes fall with rotation and a gentle twinkle.',
     ],
     titleAz: 'Altı qradient tema, qar yağışı, icazə idarəetməsi, arxa plan bildirişləri və Android tətbiqi',
     notesAz: [
@@ -81,6 +85,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Qulaqlıq və mikrofon testi yeniləndi: yüksək test tonu ləğv olundu. Artıq “Test et” dedikdə öz səsini eşidirsən; kanal test zamanı avtomatik susur, test bitəndə əvvəlki səs vəziyyətin bərpa olunur.',
       'Parametrlər təkmilləşməsi: tema önizləmələri artıq real rəngləri ilə görünür, icazə sətirləri daha genişdir. Android tətbiqini ana səhifədən və Parametrlər → Android bölməsindən bir toxunuşla yükləyə bilərsən.',
       'Android təqdimatı genişləndi: qarşılama səhifəsində və Parametrlər → Android bölməsində RAM tövsiyəsi (2 GB və yuxarı) və Tauri + Rust memarlığının niyə istifadə olunduğu ətraflı izah olunur. Tauri Chromium paketləmək əvəzinə sistem WebView-ını istifadə edir; Rust çəkməsi sürət və təhlükəsizlik təmin edir.',
+      'Mobil düzəlişlər: söhbət və DM başlıqları artıq status çubuğunun altına girmir; kanallar çəkməsindəki istifadəçi paneli ikonaları dar ekranda üst-üstə düşmür.',
+      'Qar dənəcikləri yeniləndi: uzaq, orta və yaxın qatlarda müxtəlif sürət və ölçüdə; dairə, ulduz və romb modelləri fırlanaraq və yüngülcə parlayaraq düşür.',
     ],
     titleDe: 'Sechs Farbverläufe, Schneefall, Berechtigungsverwaltung, Hintergrundbenachrichtigungen und Android-App',
     notesDe: [
@@ -95,6 +101,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Kopfhörer- und Mikrofontest erneuert: Der schrille Testton wurde entfernt. Tippe auf „Test“, um deine eigene Stimme zu hören; der Kanal wird während des Tests automatisch stumm geschaltet und der frühere Tonzustand wird danach wiederhergestellt.',
       'Feinschliff an den Einstellungen: Design-Vorschauen zeigen jetzt die echten Farben und Berechtigungszeilen wirken luftiger. Die Android-App lässt sich per Tippen auf der Startseite oder unter Einstellungen → Android herunterladen.',
       'Android-Auftritt erweitert: Startseite und Einstellungen → Android-Tab erklären jetzt ausführlich die RAM-Empfehlung (2 GB oder mehr) und warum Tauri + Rust die App antreibt. Tauri packt kein Chromium ein, sondern nutzt die System-WebView; der Rust-Kern sorgt für Tempo und Sicherheit.',
+      'Mobile Korrekturen: Chat- und DM-Köpfe rutschen nicht mehr unter die Statusleiste (Safe-Area), und die Symbole des Nutzerpanels in der Kanal-Schublade überlappen auf schmalen Bildschirmen nicht mehr.',
+      'Schneeflocken erneuert: ferne, mittlere und nahe Schichten mit unterschiedlichem Tempo und Größe; Kreis-, Stern- und Rautenmodelle fallen mit Drehung und leichtem Funkeln.',
     ],
     titleRu: 'Шесть градиентных тем, снегопад, управление разрешениями, фоновые уведомления и приложение Android',
     notesRu: [
@@ -109,6 +117,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Тест наушников и микрофона обновлён: пронзительный тестовый тон убран. Теперь по нажатию «Тест» слышен собственный голос; канал автоматически отключается на время теста, а прежнее состояние звука возвращается после его завершения.',
       'Улучшения настроек: превью тем теперь показывают настоящие цвета, строки разрешений стали просторнее. Приложение Android можно скачать одним нажатием с главной страницы и из Настройки → Android.',
       'Презентация Android расширена: на главной странице и во вкладке Настройки → Android теперь подробно указаны рекомендация по RAM (2 ГБ и выше) и причины выбора Tauri + Rust. Tauri не упаковывает Chromium, а использует системный WebView; ядро на Rust обеспечивает скорость и безопасность.',
+      'Мобильные исправления: заголовки чата и личных сообщений больше не уходят под строку состояния (safe-area), а значки панели пользователя в шторке каналов не перекрываются на узких экранах.',
+      'Снежинки обновлены: дальний, средний и ближний слои с разной скоростью и размером; круглые, звёздные и ромбовидные модели падают с вращением и лёгким мерцанием.',
     ],
   },
   {

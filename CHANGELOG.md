@@ -19,6 +19,8 @@
 - Tema önizleme şeritleri gerçek renkleriyle görünür hâle getirildi; izin ekranındaki satırlar dar ekranda da ferah okunur.
 - Android APK indirme: ana sayfaya ve Ayarlar → Android sekmesine GitHub release üzerinden doğrudan indirme bağlantısı eklendi (sistem gereksinimi Android 7.0+, önerilen RAM 2 GB ve üzeri, yaklaşık 40 MB).
 - Android mimarisi anlatımı: karşılama sayfasında ve Android sekmesinde Tauri + Rust'ın neden kullanıldığı detaylandırıldı (sistem WebView ile küçük boyut ve düşük bellek, Rust çekirdeğiyle hız ve güvenlik, tek siteyle otomatik güncelleme).
+- Mobil görünüm düzeltmeleri: sohbet ve DM başlıkları ile kanal çekmecesi safe-area uyumlu (durum çubuğu altına girmez); çekmece içindeki kullanıcı paneli kimlik satırı dar ekranda ikonların üst üste binmeyeceği şekilde sarıldı.
+- Kar taneleri yenilendi: uzak/orta/yakın üç derinlik katmanı; daire, altı kollu yıldız ve baklava modelleri dönüş ve parlamayla düşer, performans bütçesi korundu (en fazla 90 parça).
 
 ### Güvenlik ve Gizlilik
 
