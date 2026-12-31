@@ -6,6 +6,7 @@ import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Twemoji } from '@/components/ui/Twemoji'
 import { DeleteAccountModal } from '@/components/app/DeleteAccountModal'
+import { AndroidDownload } from '@/components/AndroidDownload'
 import { AudioDeviceControls } from '@/components/settings/AudioDeviceControls'
 import { ConnectedDevices } from '@/components/settings/ConnectedDevices'
 import { ProfileModal } from '@/components/app/ProfileModal'
@@ -1086,6 +1087,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                   </Link>
                 </div>
               </div>
+
+              <AndroidDownload compact />
 
               <div className="settings-changelog">
                 <div className="settings-changelog__top">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AndroidDownload } from '@/components/AndroidDownload'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
@@ -55,6 +56,7 @@ export function LandingPage() {
           <nav className="landing-nav__links" aria-label={t('landing.navAria')}>
             <a href="#ozellikler">{t('landing.navFeatures')}</a>
             <a href="#kimler-icin">{t('landing.navWho')}</a>
+            <a href="#android">{t('android.nav')}</a>
             <a href="#sss">{t('landing.navFaq')}</a>
             <Link to="/rules">{t('common.platformRules')}</Link>
           </nav>
@@ -278,6 +280,12 @@ export function LandingPage() {
                 )
               })}
             </div>
+          </div>
+        </section>
+
+        <section id="android" className="landing-section">
+          <div className="landing-container">
+            <AndroidDownload />
           </div>
         </section>
 
