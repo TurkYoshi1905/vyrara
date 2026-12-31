@@ -59,6 +59,7 @@ type TabKey =
   | 'security'
   | 'permissions'
   | 'about'
+  | 'android'
   | 'myReports'
   | 'moderation'
 
@@ -71,6 +72,7 @@ const TABS: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
   { key: 'security', labelKey: 'settings.security', icon: 'fa-lock' },
   { key: 'permissions', labelKey: 'permissions.tab', icon: 'fa-shield-halved' },
   { key: 'about', labelKey: 'settings.about', icon: 'fa-circle-info' },
+  { key: 'android', labelKey: 'android.nav', icon: 'fa-mobile-screen' },
 ]
 
 interface SettingsModalProps {
@@ -1088,8 +1090,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 </div>
               </div>
 
-              <AndroidDownload compact />
-
               <div className="settings-changelog">
                 <div className="settings-changelog__top">
                   <h4>{t('settingsModal.releaseNotes')}</h4>
@@ -1148,6 +1148,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </div>
 
               <p className="settings-footnote">Vyrara · {VERSION_LABEL}</p>
+            </section>
+          )}
+
+          {tab === 'android' && (
+            <section className="settings-section">
+              <AndroidDownload />
             </section>
           )}
         </div>
