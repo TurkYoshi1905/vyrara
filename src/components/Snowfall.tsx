@@ -157,8 +157,7 @@ export function Snowfall(): React.JSX.Element | null {
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none"
-      style={{ position: 'fixed', inset: 0, zIndex: 1 }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1, pointerEvents: 'none' }}
       aria-hidden="true"
     />
   )
