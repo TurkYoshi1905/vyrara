@@ -1,12 +1,53 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AndroidDownload } from '@/components/AndroidDownload'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
 import type { TranslationKey } from '@/i18n'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { VERSION_LABEL } from '@/version'
 import '@/styles/landing.css'
+
+const MEMBER_COUNT_KEY = 'vyrara.memberCount.v1'
+const MEMBER_COUNT_TTL_MS = 5 * 60 * 1000
+
+function useMemberCount(): number | null {
+  const [count, setCount] = useState<number | null>(null)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(MEMBER_COUNT_KEY)
+      if (raw) {
+        const cached = JSON.parse(raw) as { count?: number; ts?: number }
+        if (typeof cached.count === 'number' && cached.ts && Date.now() - cached.ts < MEMBER_COUNT_TTL_MS) {
+          setCount(cached.count)
+          return
+        }
+      }
+    } catch {
+      // Önbellek okunamazsa canlı sorguya düşülür.
+    }
+    if (!isSupabaseConfigured) return
+    let active = true
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('public_member_count')
+        if (!active || error || typeof data !== 'number') return
+        setCount(data)
+        try {
+          sessionStorage.setItem(MEMBER_COUNT_KEY, JSON.stringify({ count: data, ts: Date.now() }))
+        } catch {
+          // Özel modda önbellek yazılamaz; sorun değil.
+        }
+      } catch {
+        // Sayaç alınamazsa satır gizlenir; kırık sayı gösterilmez.
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
+  return count
+}
 
 const AUDIENCES: Array<{ icon: string; titleKey: TranslationKey; descKey: TranslationKey }> = [
   { icon: 'fa-gamepad', titleKey: 'landing.aud1Title', descKey: 'landing.aud1Desc' },
@@ -39,7 +80,8 @@ const FAQS: Array<{ icon: string; qKey: TranslationKey; aKey: TranslationKey }> 
 
 export function LandingPage() {
   const { session, isVerified, loading } = useAuth()
-  const { t } = useI18n()
+  const { t, language } = useI18n()
+  const memberCount = useMemberCount()
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
   const loggedIn = Boolean(session && isVerified)
   const showAuthLinks = !loading && !loggedIn
@@ -56,7 +98,7 @@ export function LandingPage() {
           <nav className="landing-nav__links" aria-label={t('landing.navAria')}>
             <a href="#ozellikler">{t('landing.navFeatures')}</a>
             <a href="#kimler-icin">{t('landing.navWho')}</a>
-            <a href="#android">{t('android.nav')}</a>
+            <Link to="/download">{t('download.nav')}</Link>
             <a href="#sss">{t('landing.navFaq')}</a>
             <Link to="/rules">{t('common.platformRules')}</Link>
           </nav>
@@ -110,6 +152,12 @@ export function LandingPage() {
               </div>
 
               <div className="landing-hero__meta">
+                {memberCount !== null && (
+                  <span>
+                    <i className="fa-solid fa-user-group" aria-hidden="true" />{' '}
+                    {t('landing.memberCount').replace('{count}', memberCount.toLocaleString(language))}
+                  </span>
+                )}
                 <span>
                   <i className="fa-solid fa-check" aria-hidden="true" /> {t('landing.metaBrowser')}
                 </span>
@@ -283,9 +331,18 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="android" className="landing-section">
+        <section id="download" className="landing-section">
           <div className="landing-container">
-            <AndroidDownload />
+            <div className="landing-cta-band__box">
+              <div>
+                <h2>{t('download.title')}</h2>
+                <p>{t('download.lead')}</p>
+              </div>
+              <Link className="btn btn--primary" to="/download">
+                <i className="fa-solid fa-download" aria-hidden="true" /> {t('download.nav')}{' '}
+                <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </section>
 

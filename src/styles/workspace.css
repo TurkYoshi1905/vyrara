@@ -6318,3 +6318,360 @@
     display: none;
   }
 }
+
+/* --- v0.2.7: coarse pointer blur kapatma + medya kartları + mobil drawer --- */
+
+@media (pointer: coarse) {
+  .lightbox-backdrop,
+  .msg-sheet-backdrop,
+  .toast,
+  .gif-star-btn {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.lightbox-topbar {
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+
+.msg-sheet-backdrop {
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Ses kartı */
+.audio-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.audio-card__play {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.audio-card__main {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.audio-card__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.audio-card__meta strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audio-card__meta small,
+.audio-card__time {
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.audio-card__seek {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.audio-card__volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+}
+
+.audio-card__volume input {
+  width: 64px;
+  accent-color: var(--accent);
+}
+
+.audio-card__dl {
+  flex: 0 0 auto;
+}
+
+/* Kod dosyası kartı + modalı */
+.code-file-card {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.code-file-card__preview {
+  max-height: 150px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary, var(--bg-elevated));
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.code-file-card__unavailable {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.code-file-card__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.code-file-modal__panel {
+  width: min(880px, 92vw);
+}
+
+.code-file-modal {
+  display: grid;
+  gap: 12px;
+  max-height: 86dvh;
+}
+
+.code-file-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.code-file-modal__head h3 {
+  max-width: 52vw;
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-file-modal__head small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.code-file-modal__tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.code-file-modal__code {
+  max-height: 62dvh;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.code-file-modal__note,
+.code-file-modal__loading {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* İndirme onay modalı */
+.download-confirm__panel {
+  width: min(420px, 92vw);
+}
+
+.download-confirm {
+  display: grid;
+  gap: 12px;
+}
+
+.download-confirm__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.download-confirm__head h3 {
+  margin: 0;
+}
+
+.download-confirm__file {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.download-confirm__meta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.download-confirm__meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.download-confirm__meta dt {
+  color: var(--text-secondary);
+}
+
+.download-confirm__meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.download-confirm__note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.download-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Discord aktarım önizlemesi */
+.discord-import {
+  display: grid;
+  gap: 12px;
+}
+
+.discord-import__json {
+  width: 100%;
+  resize: vertical;
+}
+
+.discord-import__list {
+  display: grid;
+  gap: 12px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.discord-import__group {
+  display: grid;
+  gap: 6px;
+}
+
+.discord-import__name {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+
+.discord-import__name:hover,
+.discord-import__name:focus {
+  background: var(--bg-elevated);
+}
+
+.discord-import__cat-label {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.discord-import__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  /* Drawer içindeki UserPanel: cihaz menüsü okları geri gelir, satır taşmaz. */
+  .overlay--side .user-panel__voice-chevron {
+    display: inline-flex;
+  }
+
+  .overlay--side .user-panel {
+    min-width: 0;
+  }
+
+  .status-menu {
+    max-height: min(55dvh, 320px);
+    overflow-y: auto;
+  }
+
+  .audio-card {
+    flex-wrap: wrap;
+  }
+
+  .audio-card__volume input {
+    width: 52px;
+  }
+
+  .code-file-modal__head h3 {
+    max-width: 38vw;
+  }
+}
+
+/* İzin paneli taşma koruması */
+.permissions-panel {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.permissions-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .permissions-row__side {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .modal-body .permissions-row__btn {
+    min-height: 40px;
+  }
+}
+

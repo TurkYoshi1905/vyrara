@@ -116,13 +116,24 @@ export async function createChannel(
   if (!/^[a-z0-9_-]{2,40}$/.test(name)) {
     throw new Error('Kanal adı 2-40 karakter; küçük harf, sayı, - ve _ kullanabilirsin.')
   }
+  let channelQuery = supabase
+    .from('channels')
+    .select('position')
+    .eq('server_id', serverId)
+    .order('position', { ascending: false })
+    .limit(1)
+  channelQuery = categoryId
+    ? channelQuery.eq('category_id', categoryId)
+    : channelQuery.is('category_id', null)
+  const { data: lastChannel } = await channelQuery.maybeSingle()
+  const nextPosition = (lastChannel?.position ?? -1) + 1
   const { error } = await supabase.from('channels').insert({
     server_id: serverId,
     category_id: categoryId,
     name,
     topic: draft.topic?.trim() || null,
     kind: draft.kind,
-    position: 99,
+    position: nextPosition,
   })
   if (error) throw error
 }
@@ -144,10 +155,17 @@ export async function createCategory(serverId: string, name: string): Promise<vo
   if (clean.length < 2 || clean.length > 40) {
     throw new Error('Kategori adı 2-40 karakter olmalı.')
   }
+  const { data: lastCategory } = await supabase
+    .from('channel_categories')
+    .select('position')
+    .eq('server_id', serverId)
+    .order('position', { ascending: false })
+    .limit(1)
+    .maybeSingle()
   const { error } = await supabase.from('channel_categories').insert({
     server_id: serverId,
     name: clean,
-    position: 99,
+    position: (lastCategory?.position ?? -1) + 1,
   })
   if (error) throw error
 }

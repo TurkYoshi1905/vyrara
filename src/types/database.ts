@@ -1,5 +1,13 @@
 import type { UserStatus } from '@/types/profile'
 
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
 /**
  * Supabase şemasının istemci tarafındaki karşılığı.
  * Kullanım: `createClient<Database>(url, anonKey)` — supabase/schema.sql ile senkron tutulur.
@@ -611,6 +619,19 @@ export interface Database {
           online_count: number
           is_member: boolean
         }>
+      }
+      public_member_count: {
+        Args: Record<string, never>
+        Returns: number
+      }
+      import_server_template: {
+        Args: {
+          p_name: string
+          p_description?: string
+          p_categories?: Json
+          p_channels?: Json
+        }
+        Returns: Json
       }
     }
     Enums: {

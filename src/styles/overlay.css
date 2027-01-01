@@ -5374,3 +5374,22 @@
   width: 100%;
   margin-top: 6px;
 }
+
+/* --- v0.2.7: coarse pointer'da blur kaldÄ±r, drawer geniÅŸliÄŸi/inset tek kural --- */
+
+@media (pointer: coarse) {
+  .overlay,
+  .crop-backdrop,
+  .user-profile__close {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .overlay--side .overlay__panel {
+    width: min(360px, 92vw);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+

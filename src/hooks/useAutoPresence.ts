@@ -73,10 +73,16 @@ export function useAutoPresence(
     manualRef.current = currentStatus ?? null
   }, [currentStatus])
 
+  const statusAppliedRef = useRef(onStatusApplied)
+  useEffect(() => {
+    statusAppliedRef.current = onStatusApplied
+  }, [onStatusApplied])
+
   useEffect(() => {
     if (!userId) return
 
     let active = true
+    let inFlight = false
     let idleTimer: number | null = null
     let hiddenTimer: number | null = null
     let heartbeatTimer: number | null = null
@@ -90,22 +96,27 @@ export function useAutoPresence(
     })
 
     async function heartbeat(): Promise<void> {
-      if (!active || navigator.onLine === false) return
-      const now = Date.now()
-      const { error } = await supabase.from('presence_sessions').upsert(
-        {
-          user_id: userId,
-          session_id: sessionId,
-          activity: activityRef.current,
-          last_device: detectDeviceKind(),
-          last_seen_at: new Date(now).toISOString(),
-          expires_at: new Date(now + SESSION_TTL_MS).toISOString(),
-        },
-        { onConflict: 'user_id,session_id' },
-      )
-      if (error) {
-        // Ağ hatası: bir sonraki heartbeat deneyecek; süre dolarsa karşı taraf çevrimdışı görür.
-        console.error('[Vyrara] Presence heartbeat başarısız:', error.message)
+      if (!active || inFlight || navigator.onLine === false) return
+      inFlight = true
+      try {
+        const now = Date.now()
+        const { error } = await supabase.from('presence_sessions').upsert(
+          {
+            user_id: userId,
+            session_id: sessionId,
+            activity: activityRef.current,
+            last_device: detectDeviceKind(),
+            last_seen_at: new Date(now).toISOString(),
+            expires_at: new Date(now + SESSION_TTL_MS).toISOString(),
+          },
+          { onConflict: 'user_id,session_id' },
+        )
+        if (error) {
+          // Ağ hatası: bir sonraki heartbeat deneyecek; süre dolarsa karşı taraf çevrimdışı görür.
+          console.error('[Vyrara] Presence heartbeat başarısız:', error.message)
+        }
+      } finally {
+        inFlight = false
       }
     }
 
@@ -117,7 +128,7 @@ export function useAutoPresence(
           : activityRef.current === 'idle'
             ? 'idle'
             : 'online'
-      onStatusApplied?.(display, detectDeviceKind())
+      statusAppliedRef.current?.(display, detectDeviceKind())
     }
 
     function setActivity(next: 'online' | 'idle', flush = false) {
@@ -159,9 +170,7 @@ export function useAutoPresence(
       void heartbeat()
     }
 
-    const handleResize = () => {
-      void heartbeat()
-    }
+    // Resize'da heartbeat yok: sürükleme onlarca DB yazması üretir; 30sn tick cihazı kapsar.
 
     const handlePageHide = () => {
       const token = accessTokenRef.current
@@ -196,6 +205,7 @@ export function useAutoPresence(
     void heartbeat()
     resetIdleTimer()
     heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
       void heartbeat()
     }, HEARTBEAT_MS)
 
@@ -203,7 +213,6 @@ export function useAutoPresence(
     window.addEventListener('keydown', markActive, { passive: true })
     window.addEventListener('focus', markActive)
     window.addEventListener('online', handleOnline)
-    window.addEventListener('resize', handleResize, { passive: true })
     document.addEventListener('visibilitychange', handleVisibility)
     window.addEventListener('pagehide', handlePageHide)
 
@@ -216,7 +225,6 @@ export function useAutoPresence(
       window.removeEventListener('keydown', markActive)
       window.removeEventListener('focus', markActive)
       window.removeEventListener('online', handleOnline)
-      window.removeEventListener('resize', handleResize)
       document.removeEventListener('visibilitychange', handleVisibility)
       window.removeEventListener('pagehide', handlePageHide)
       authSub.subscription.unsubscribe()
@@ -226,5 +234,5 @@ export function useAutoPresence(
         .eq('user_id', userId)
         .eq('session_id', sessionId)
     }
-  }, [userId, onStatusApplied])
+  }, [userId])
 }

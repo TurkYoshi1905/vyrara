@@ -204,6 +204,43 @@ export async function requestDesktopNotificationPermission(): Promise<
   return await window.Notification.requestPermission()
 }
 
+/** Tauri'de plugin durumunu, web'de Notification API'sini sorgular. */
+export async function getNotificationPermissionAsync(): Promise<
+  NotificationPermission | 'unsupported' | 'unknown'
+> {
+  if (isTauri()) {
+    try {
+      const plugin = await import('@tauri-apps/plugin-notification')
+      const granted = await plugin.isPermissionGranted()
+      return granted ? 'granted' : 'default'
+    } catch {
+      return 'unknown'
+    }
+  }
+  const permission = getDesktopNotificationPermission()
+  return permission === 'unsupported' ? 'unsupported' : permission
+}
+
+/** Bildirim iznini yalnızca kullanıcı tıklamasıyla ister (web + Tauri). */
+export async function requestNotificationPermissionAsync(): Promise<
+  NotificationPermission | 'unsupported' | 'unknown'
+> {
+  if (isTauri()) {
+    try {
+      const plugin = await import('@tauri-apps/plugin-notification')
+      const perm = await plugin.requestPermission()
+      return perm === 'granted' ? 'granted' : perm === 'denied' ? 'denied' : 'default'
+    } catch {
+      return 'unknown'
+    }
+  }
+  return requestDesktopNotificationPermission()
+}
+
+export function isTauriPlatform(): boolean {
+  return isTauri()
+}
+
 export function showDesktopNotification(
   title: string,
   body: string,
@@ -216,8 +253,8 @@ export function showDesktopNotification(
     void (async () => {
       try {
         const plugin = await import('@tauri-apps/plugin-notification')
-        const perm = await plugin.requestPermission()
-        if (perm === 'granted') {
+        // İzin teslim anında istenmez; yalnızca daha önce verilmişse gönderilir.
+        if (await plugin.isPermissionGranted()) {
           plugin.sendNotification({ title, body })
         }
       } catch {

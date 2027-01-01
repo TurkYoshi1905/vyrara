@@ -6,6 +6,25 @@
     <meta name="theme-color" content="#0B0E12" />
     <meta name="color-scheme" content="dark light" />
     <meta name="format-detection" content="telephone=no" />
+    <script>
+      try {
+        var s = localStorage;
+        var themes = ['dark','light','crimson','amber','emerald','azure','rose','violet'];
+        var colors = {dark:'#0b0e12',light:'#f5f7fa',crimson:'#0a0608',amber:'#0c0906',emerald:'#060b09',azure:'#070a10',rose:'#0b0609',violet:'#08070d'};
+        var theme = s.getItem('vyrara.theme');
+        if (themes.indexOf(theme) === -1) theme = 'dark';
+        var r = document.documentElement;
+        r.dataset.theme = theme;
+        r.dataset.density = s.getItem('vyrara.density') === 'compact' ? 'compact' : 'comfortable';
+        r.dataset.reduceMotion = String(s.getItem('vyrara.reduceMotion') === 'true');
+        var fs = s.getItem('vyrara.fontScale');
+        r.dataset.fontScale = fs === 'sm' || fs === 'lg' ? fs : 'md';
+        var lang = s.getItem('vyrara.language');
+        if (lang === 'en' || lang === 'az' || lang === 'de' || lang === 'ru') r.lang = lang;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', colors[theme]);
+      } catch (e) {}
+    </script>
 
     <title>Vyrara — Gerçek Zamanlı Topluluk ve Sohbet Platformu</title>
     <meta
@@ -54,15 +73,15 @@
     <meta name="twitter:image:alt" content="Vyrara — Gerçek Zamanlı Topluluk ve Sohbet Platformu" />
 
     <!-- Favicon & Mobil İkonlar -->
-    <link rel="icon" href="/favicon.ico?v=0.2.6" sizes="16x16 32x32 48x48" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=0.2.6" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=0.2.6" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=0.2.6" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=0.2.6" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=0.2.6" />
-    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=0.2.6" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=0.2.6" />
-    <link rel="manifest" href="/site.webmanifest?v=0.2.6" />
+    <link rel="icon" href="/favicon.ico?v=0.2.7" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=0.2.7" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=0.2.7" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=0.2.7" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=0.2.7" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=0.2.7" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=0.2.7" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=0.2.7" />
+    <link rel="manifest" href="/site.webmanifest?v=0.2.7" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -87,7 +106,7 @@
             "applicationCategory": "CommunicationApplication",
             "operatingSystem": "Web",
             "inLanguage": "tr",
-            "softwareVersion": "0.2.6",
+            "softwareVersion": "0.2.7",
             "description": "Arkadaş grupları, oyun toplulukları ve ekipler için gerçek zamanlı sunucu, kanal ve direkt mesaj sohbet platformu.",
             "featureList": [
               "Gerçek zamanlı sunucu ve kanal sohbeti",

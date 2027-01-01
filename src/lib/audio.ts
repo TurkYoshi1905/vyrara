@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { beginTestMute, endTestMute } from '@/lib/voice-state'
+import { supportsSinkSelection } from '@/lib/audio-engine'
 
 const INSTALL_KEY = 'vyrara.install-id.v1'
 
@@ -88,7 +89,12 @@ export async function listAudioDevices(): Promise<{
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
     return { inputs: [], outputs: [] }
   }
-  const devices = await navigator.mediaDevices.enumerateDevices()
+  let devices: MediaDeviceInfo[]
+  try {
+    devices = await navigator.mediaDevices.enumerateDevices()
+  } catch {
+    return { inputs: [], outputs: [] }
+  }
   const inputs: AudioDeviceOption[] = []
   const outputs: AudioDeviceOption[] = []
   for (const device of devices) {
@@ -109,10 +115,7 @@ export async function requestDeviceLabels(): Promise<void> {
 }
 
 export function supportsOutputSelection(): boolean {
-  return (
-    typeof HTMLAudioElement !== 'undefined' &&
-    'setSinkId' in HTMLAudioElement.prototype
-  )
+  return supportsSinkSelection()
 }
 
 
@@ -126,6 +129,7 @@ export interface MicLoopbackHandle {
  */
 export async function startMicLoopbackTest(
   outputDeviceId: string | null,
+  micVolume = 80,
 ): Promise<MicLoopbackHandle> {
   beginTestMute()
   let stream: MediaStream
@@ -143,7 +147,7 @@ export async function startMicLoopbackTest(
     const delay = context.createDelay(0.2)
     delay.delayTime.value = 0.05
     const gain = context.createGain()
-    gain.gain.value = 0.5
+    gain.gain.value = Math.min(0.6, (micVolume / 100) * 0.75)
     if (outputDeviceId) {
       const withSink = context as unknown as { setSinkId?: (id: string) => Promise<void> }
       if (typeof withSink.setSinkId === 'function') {

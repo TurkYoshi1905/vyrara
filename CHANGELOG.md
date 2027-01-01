@@ -1,5 +1,30 @@
 # Değişiklik Günlüğü
 
+## v0.2.7 - 1 Ocak 2027
+
+### Yenilikler
+
+- **Discord şablon içe aktarma:** Bir Discord sunucu şablonu bağlantıyla içeri aktarılabilir; kategori ve kanallar tek seferde oluşturulur.
+- **Zengin mesaj kartları:** Ses, video ve kod mesajları artık özel kartlarla görüntülenir. Dosya indirmelerinde işlem öncesi onay penceresi gösterilir.
+- **`/download` sayfası:** Windows x64 ve x86 kurulum dosyaları ile Android APK tek sayfadan indirilebilir.
+- **Canlı üye sayacı:** Karşılama sayfasında güncel toplam üye sayısı canlı gösterilir.
+
+### İyileştirmeler
+
+- **Android indirme bildirimleri:** İndirmeler sistem DownloadManager üzerinden ilerleme bildirimiyle izlenebilir.
+- **Mobil gezinme:** Kaydırma (swipe) ile sayfalar arası geçiş hızlandırıldı; safe-area düzeltmeleriyle başlık ve paneller durum çubuğu ve ekran kenarlarının altına girmiyor.
+- **Gerçek ses seviyesi:** Mikrofon ve çıkış ses düzeyi artık gerçek cihaz seviyesini yansıtır; seviye göstergeleri doğru ölçümle çalışır.
+
+### Düzeltmeler
+
+- **Bildirim izni:** Bildirim izin akışı düzeltildi; gereksiz dosya izni kaldırıldı. İzinler artık yalnız gerektiğinde isteniyor.
+- **Performans:** Donma ve titreme (flicker) sorunları giderildi; arayüz geçişleri daha akıcı.
+
+### Güvenlik ve Gizlilik
+
+- **Süresi dolmuş hesap temizliği:** Süresi dolmuş ve kullanılmayan eski hesap kayıtları otomatik temizlenir.
+- **Çok dilli Gizlilik Politikası:** Gizlilik Politikası artık Türkçe, İngilizce, Almanca, Azerbaycan Türkçesi ve Rusça olmak üzere beş dilde kullanılabilir.
+
 ## v0.2.6 - 31 Aralık 2026
 
 ### Yenilikler

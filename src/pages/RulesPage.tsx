@@ -93,7 +93,7 @@ export function RulesPage() {
           </span>
           <div className="rules-footer__links">
             <Link to="/changelog">{t('common.changelog')}</Link>
-            <Link to="/gizlilik">{t('common.privacy')}</Link>
+            <Link to="/privacy-policy">{t('common.privacy')}</Link>
             <Link to="/login">{t('common.login')}</Link>
             <Link to="/register">{t('common.register')}</Link>
             <Link to="/app">{t('common.goToApp')}</Link>

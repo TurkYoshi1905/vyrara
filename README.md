@@ -8,7 +8,7 @@
 
 # Vyrara — _Where the energy gathers._
 
-**v0.2.6 · 31.12.2026 · Vyrara Labs — Altı gradyan tema, yılbaşı karı, arka plan bildirimleri (Web Push), izin yönetimi ve Android uygulaması**
+**v0.2.7 · 01.01.2027 · Vyrara Labs — Discord şablon içe aktarma, zengin mesaj kartları, Android ve Windows uygulamaları, canlı üye sayacı**
 
 ## Nedir?
 

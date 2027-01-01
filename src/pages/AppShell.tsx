@@ -22,13 +22,14 @@ import { UserProfileModal } from '@/components/app/UserProfileModal'
 import { Overlay } from '@/components/ui/Overlay'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
+import { useSwipeNavigation } from '@/hooks/useSwipeNavigation'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { errorMessage } from '@/lib/error-message'
 import { collectUserPermissions, hasServerPermission, reorderChannels } from '@/lib/server-settings'
 import { ServerInviteModal } from '@/components/app/ServerInviteModal'
 import { loadEffectivePresence } from '@/lib/presence'
 import { primaryRoleByUser } from '@/lib/roles'
-import { createServer, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
+import { createServer, importServerTemplate, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
 import { supabase } from '@/lib/supabase'
 import {
   clampChannelsWidth,
@@ -72,6 +73,10 @@ export function AppShell() {
   const [activeServerId, setActiveServerId] = useState<string | null>(null)
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null)
   const [drawer, setDrawer] = useState<Drawer>(null)
+  const swipeHandlers = useSwipeNavigation({
+    onSwipeRight: () => setDrawer('channels'),
+    onSwipeLeft: () => setDrawer('members'),
+  })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [createChannelOpen, setCreateChannelOpen] = useState(false)
@@ -98,8 +103,19 @@ export function AppShell() {
       )
     }
     apply()
-    window.addEventListener('resize', apply)
-    return () => window.removeEventListener('resize', apply)
+    let rafId: number | null = null
+    const handleResize = () => {
+      if (rafId !== null) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        apply()
+      })
+    }
+    window.addEventListener('resize', handleResize, { passive: true })
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+    }
   }, [channelsWidth])
 
   function handleChannelsWidthCommit(width: number | null) {
@@ -486,6 +502,18 @@ export function AppShell() {
     setActiveChannelId(first?.id ?? null)
   }
 
+  async function handleImportedServer(result: Awaited<ReturnType<typeof importServerTemplate>>) {
+    setWorkspace(result.workspace)
+    setActiveServerId(result.serverId)
+    if (user) localStorage.setItem(serverKey(user.id), result.serverId)
+    const first =
+      result.workspace.channels.find((channel) => channel.id === result.firstChannelId) ??
+      result.workspace.channels.find(
+        (channel) => channel.server_id === result.serverId && channel.kind === 'text',
+      )
+    setActiveChannelId(first?.id ?? null)
+  }
+
   function handleInvite() {
     if (!user || !activeServer) return
     setInviteOpen(true)
@@ -599,7 +627,7 @@ export function AppShell() {
   )
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" {...swipeHandlers}>
       <ServerRail
         servers={workspace.servers}
         activeServerId={activeServer?.id ?? null}
@@ -742,6 +770,7 @@ export function AppShell() {
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreateServer}
         onJoined={handleJoinedServer}
+        onImported={handleImportedServer}
       />
       <ServerSettingsModal
         open={serverSettingsOpen}

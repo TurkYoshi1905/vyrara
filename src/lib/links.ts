@@ -60,6 +60,7 @@ export function extractInviteCodes(content: string, limit = 2): string[] {
 }
 
 const previewCache = new Map<string, Promise<LinkPreviewData>>()
+const PREVIEW_CACHE_MAX = 100
 
 function normalizeUrl(raw: string): { url: string; trailing: string } | null {
   const match = raw.match(TRAILING_PUNCTUATION)
@@ -154,7 +155,12 @@ interface MicrolinkResponse {
 
 export function fetchLinkPreview(url: string): Promise<LinkPreviewData> {
   const existing = previewCache.get(url)
-  if (existing) return existing
+  if (existing) {
+    // LRU: sık kullanılan girdiyi sona taşı.
+    previewCache.delete(url)
+    previewCache.set(url, existing)
+    return existing
+  }
 
   const fallback = fallbackPreview(url)
   // Davet linkleri asla harici önizleme servisine gönderilmez.
@@ -190,6 +196,16 @@ export function fetchLinkPreview(url: string): Promise<LinkPreviewData> {
     }
   })()
 
-  previewCache.set(url, pending)
-  return pending
+  const tracked = pending.then((data) => {
+    // Başarısız önizleme sonsuza dek cache'lenmez; sonraki gösterimde yeniden denenir.
+    if (data === fallback && previewCache.get(url) === tracked) previewCache.delete(url)
+    return data
+  })
+  while (previewCache.size >= PREVIEW_CACHE_MAX) {
+    const oldest = previewCache.keys().next().value
+    if (oldest === undefined) break
+    previewCache.delete(oldest)
+  }
+  previewCache.set(url, tracked)
+  return tracked
 }

@@ -9,6 +9,7 @@ import {
 } from '@/lib/audio'
 import type { AudioDeviceOption, AudioPreferences } from '@/lib/audio'
 import { beginTestMute, endTestMute } from '@/lib/voice-state'
+import { setOutputDevice, setOutputVolume } from '@/lib/audio-engine'
 import { requestPermissionsExplanation, shouldShowPermissionsOnboarding } from '@/lib/permissions'
 
 interface AudioDeviceControlsProps {
@@ -45,6 +46,7 @@ export function AudioDeviceControls({
   const rafRef = useRef<number | null>(null)
   const delayRef = useRef<DelayNode | null>(null)
   const loopGainRef = useRef<GainNode | null>(null)
+  const micGainRef = useRef<GainNode | null>(null)
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null)
   const cleanupDoneRef = useRef(false)
   const micTestOnRef = useRef(false)
@@ -78,6 +80,15 @@ export function AudioDeviceControls({
   }
 
   function updatePrefs(patch: Partial<AudioPreferences>) {
+    // Canlı uygula: test sürerken slider hareketi anında duyulur/ölçülür.
+    if (patch.mic_volume !== undefined) {
+      const v = patch.mic_volume / 100
+      if (micGainRef.current) micGainRef.current.gain.setTargetAtTime(v, micGainRef.current.context.currentTime, 0.02)
+      if (loopGainRef.current && loopGainRef.current.context)
+        loopGainRef.current.gain.setTargetAtTime(Math.min(0.6, v * 0.75), loopGainRef.current.context.currentTime, 0.02)
+    }
+    if (patch.output_volume !== undefined) setOutputVolume(patch.output_volume / 100)
+    if (patch.output_device_id !== undefined) void setOutputDevice(patch.output_device_id)
     setPrefs((current) => {
       if (!current) return current
       const next = { ...current, ...patch }
@@ -97,6 +108,8 @@ export function AudioDeviceControls({
         ])
         if (!active) return
         setPrefs(loadedPrefs)
+        setOutputVolume(loadedPrefs.output_volume / 100)
+        if (loadedPrefs.output_device_id) void setOutputDevice(loadedPrefs.output_device_id)
         setDevices(listed)
       } catch {
         if (active) setError(t('audio.loadFailed'))
@@ -145,11 +158,13 @@ export function AudioDeviceControls({
     try {
       delayRef.current?.disconnect()
       loopGainRef.current?.disconnect()
+      micGainRef.current?.disconnect()
     } catch {
       // yoksay
     }
     delayRef.current = null
     loopGainRef.current = null
+    micGainRef.current = null
     for (const track of streamRef.current?.getTracks() ?? []) track.stop()
     streamRef.current = null
     void contextRef.current?.close().catch(() => undefined)
@@ -228,6 +243,7 @@ export function AudioDeviceControls({
       sourceRef.current = source
       const gain = context.createGain()
       gain.gain.value = (current?.mic_volume ?? 80) / 100
+      micGainRef.current = gain
       const analyser = context.createAnalyser()
       analyser.fftSize = 256
       source.connect(gain).connect(analyser)
@@ -253,7 +269,8 @@ export function AudioDeviceControls({
           sum += centered * centered
         }
         const rms = Math.sqrt(sum / data.length)
-        setMicLevel(Math.min(100, Math.round(rms * 320)))
+        const level = Math.min(100, Math.round(rms * 320))
+        setMicLevel((prev) => (Math.abs(prev - level) >= 2 ? level : prev))
         rafRef.current = requestAnimationFrame(tick)
       }
       setMicTestOn(true)

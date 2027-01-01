@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AudioMessageCard } from '@/components/app/AudioMessageCard'
+import { CodeFileCard, CODE_FILE_EXTENSIONS } from '@/components/app/CodeFileCard'
+import { DownloadConfirmModal } from '@/components/app/DownloadConfirmModal'
 import { ImageLightbox } from '@/components/app/ImageLightbox'
 import type { LightboxMediaMeta } from '@/components/app/ImageLightbox'
 import { TwemojiText } from '@/components/ui/Twemoji'
 import { useAuth } from '@/context/auth-context'
 import { useI18n } from '@/hooks/useI18n'
-import { downloadMedia } from '@/lib/download-media'
 import { useFavoriteGifs } from '@/lib/favorite-gifs'
 import { extractInviteCodes, extractUniqueUrls, fetchLinkPreview, splitMessageLinks } from '@/lib/links'
 import { ServerInviteCard } from '@/components/app/ServerInviteCard'
@@ -44,7 +46,7 @@ function fileIconFor(name: string): string {
   if (lower.endsWith('.pdf')) return 'fa-file-pdf'
   if (/\.(zip|rar|7z|tar|gz)$/.test(lower)) return 'fa-file-zipper'
   if (/\.(mp4|mov|webm|mkv)$/.test(lower)) return 'fa-file-video'
-  if (/\.(mp3|wav|ogg|flac)$/.test(lower)) return 'fa-file-audio'
+  if (/\.(mp3|wav|ogg|flac|m4a|aac|opus|mpeg)$/.test(lower)) return 'fa-file-audio'
   if (/\.(txt|md|json|ts|tsx|js|css|html|sql)$/.test(lower)) return 'fa-file-code'
   return 'fa-file-lines'
 }
@@ -175,6 +177,7 @@ export function MessageContent({
   const { t } = useI18n()
   const { isFavorite, toggle } = useFavoriteGifs(user?.id)
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
+  const [downloadConfirm, setDownloadConfirm] = useState(false)
 
   const trimmed = content.trim()
   const fileMatch = trimmed.match(FILE_TOKEN_REGEX)
@@ -184,23 +187,39 @@ export function MessageContent({
 
   if (fileMatch) {
     const [, fileName, fileSize, fileUrl] = fileMatch
+    const ext = fileName.match(/\.([a-z0-9]{1,10})$/i)?.[1]?.toLowerCase() ?? ''
+    if (['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'mpeg'].includes(ext)) {
+      return <AudioMessageCard url={fileUrl} fileName={fileName} sizeLabel={fileSize} />
+    }
+    if (CODE_FILE_EXTENSIONS.has(ext)) {
+      return <CodeFileCard url={fileUrl} fileName={fileName} sizeLabel={fileSize} />
+    }
     return (
-      <div className="message-file-card">
-        <span className="message-file-card__icon">
-          <i className={`fa-solid ${fileIconFor(fileName)}`} aria-hidden="true" />
-        </span>
-        <div className="message-file-card__meta">
-          <strong title={fileName}>{fileName}</strong>
-          <small>{fileSize}</small>
+      <>
+        <div className="message-file-card">
+          <span className="message-file-card__icon">
+            <i className={`fa-solid ${fileIconFor(fileName)}`} aria-hidden="true" />
+          </span>
+          <div className="message-file-card__meta">
+            <strong title={fileName}>{fileName}</strong>
+            <small>{fileSize}</small>
+          </div>
+          <button
+            type="button"
+            className="btn btn--ghost message-file-card__dl"
+            onClick={() => setDownloadConfirm(true)}
+          >
+            <i className="fa-solid fa-download" aria-hidden="true" /> {t('common.download')}
+          </button>
         </div>
-        <button
-          type="button"
-          className="btn btn--ghost message-file-card__dl"
-          onClick={() => void downloadMedia(fileUrl, fileName)}
-        >
-          <i className="fa-solid fa-download" aria-hidden="true" /> {t('common.download')}
-        </button>
-      </div>
+        <DownloadConfirmModal
+          open={downloadConfirm}
+          url={fileUrl}
+          fileName={fileName}
+          sizeLabel={fileSize}
+          onClose={() => setDownloadConfirm(false)}
+        />
+      </>
     )
   }
 

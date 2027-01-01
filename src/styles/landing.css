@@ -570,3 +570,13 @@
     padding: 0 16px 16px;
   }
 }
+
+/* --- v0.2.7: kayan sayfada sÃ¼rekli blur yerine coarse pointer'da dÃ¼z zemin --- */
+
+@media (pointer: coarse) {
+  .landing-nav {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+

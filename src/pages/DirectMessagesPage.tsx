@@ -36,6 +36,7 @@ import { ServerRail } from '@/components/app/ServerRail'
 import { useAuth } from '@/context/auth-context'
 import { setManualStatusPreference, useAutoPresence } from '@/hooks/useAutoPresence'
 import { useI18n } from '@/hooks/useI18n'
+import { useSwipeNavigation } from '@/hooks/useSwipeNavigation'
 import { useTypingIndicator } from '@/hooks/useTypingIndicator'
 import type { EmojiEntry } from '@/lib/emojis'
 import {
@@ -90,7 +91,7 @@ import {
 import type { GroupDm } from '@/lib/group-dm'
 import { loadEffectivePresence } from '@/lib/presence'
 import { supabase } from '@/lib/supabase'
-import { createServer, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
+import { createServer, importServerTemplate, invalidateWorkspace, loadWorkspace, reorderServers } from '@/lib/workspace'
 import type { TranslationKey } from '@/i18n'
 import type { DmMessage, FriendView, RequestView } from '@/lib/social'
 import type { MemberStatus, Server } from '@/types/workspace'
@@ -139,6 +140,14 @@ export function DirectMessagesPage() {
   const [uploading, setUploading] = useState(false)
   const [fileLimitInfo, setFileLimitInfo] = useState<FileLimitInfo | null>(null)
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list')
+  const swipeHandlers = useSwipeNavigation({
+    onSwipeRight: () => {
+      if (mobileView === 'chat') setMobileView('list')
+    },
+    onSwipeLeft: () => {
+      if (mobileView === 'list' && dmId) setMobileView('chat')
+    },
+  })
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
   const [editBusy, setEditBusy] = useState(false)
@@ -711,6 +720,14 @@ export function DirectMessagesPage() {
     await loadServers()
   }
 
+  async function handleImportedServer(
+    result: Awaited<ReturnType<typeof importServerTemplate>>,
+  ) {
+    void result
+    invalidateWorkspace(user?.id ?? null)
+    await loadServers()
+  }
+
   const friendIds = new Set(friends.map((f) => f.id))
   const allContacts: FriendView[] = (() => {
     const map = new Map<string, FriendView>()
@@ -961,7 +978,7 @@ export function DirectMessagesPage() {
   }
 
   return (
-    <div className="dm-page" data-view={mobileView}>
+    <div className="dm-page" data-view={mobileView} {...swipeHandlers}>
       <ServerRail {...railProps} />
 
       <aside className="dm-list-panel">
@@ -1814,6 +1831,7 @@ export function DirectMessagesPage() {
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreateServer}
         onJoined={handleJoinedServer}
+        onImported={handleImportedServer}
       />
 
       {reactionPicker && (

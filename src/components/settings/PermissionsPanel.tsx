@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
 import { useI18n } from '@/hooks/useI18n'
 import { startMicLoopbackTest } from '@/lib/audio'
 import type { MicLoopbackHandle } from '@/lib/audio'
@@ -19,11 +18,10 @@ interface PermissionsPanelProps {
   compact?: boolean
 }
 
-const ROWS: Array<{ kind: PermissionKind; icon: string; titleKey: 'permissions.headphones' | 'permissions.microphone' | 'permissions.notifications' | 'permissions.files'; descKey: 'permissions.headphonesDesc' | 'permissions.microphoneDesc' | 'permissions.notificationsDesc' | 'permissions.filesDesc' }> = [
+const ROWS: Array<{ kind: PermissionKind; icon: string; titleKey: 'permissions.headphones' | 'permissions.microphone' | 'permissions.notifications'; descKey: 'permissions.headphonesDesc' | 'permissions.microphoneDesc' | 'permissions.notificationsDesc' }> = [
   { kind: 'headphones', icon: 'fa-headphones', titleKey: 'permissions.headphones', descKey: 'permissions.headphonesDesc' },
   { kind: 'microphone', icon: 'fa-microphone', titleKey: 'permissions.microphone', descKey: 'permissions.microphoneDesc' },
   { kind: 'notifications', icon: 'fa-bell', titleKey: 'permissions.notifications', descKey: 'permissions.notificationsDesc' },
-  { kind: 'files', icon: 'fa-folder-open', titleKey: 'permissions.files', descKey: 'permissions.filesDesc' },
 ]
 
 export function PermissionsPanel({ userId, compact = false }: PermissionsPanelProps) {
@@ -32,21 +30,18 @@ export function PermissionsPanel({ userId, compact = false }: PermissionsPanelPr
     headphones: 'unknown',
     microphone: 'unknown',
     notifications: 'unknown',
-    files: 'unknown',
   })
   const [busy, setBusy] = useState<PermissionKind | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const loopbackHandleRef = useRef<MicLoopbackHandle | null>(null)
   const [headphonesOn, setHeadphonesOn] = useState(false)
 
   const refresh = useCallback(async () => {
-    const [headphones, microphone, notifications, files] = await Promise.all([
+    const [headphones, microphone, notifications] = await Promise.all([
       getPermissionStatus('headphones'),
       getPermissionStatus('microphone'),
       getPermissionStatus('notifications'),
-      getPermissionStatus('files'),
     ])
-    setStatuses({ headphones, microphone, notifications, files })
+    setStatuses({ headphones, microphone, notifications })
   }, [])
 
   useEffect(() => {
@@ -116,24 +111,8 @@ export function PermissionsPanel({ userId, compact = false }: PermissionsPanelPr
     }
   }
 
-  function handleFiles(event: ChangeEvent<HTMLInputElement>) {
-    if (event.target.files && event.target.files.length > 0) {
-      setStatuses((c) => ({ ...c, files: 'granted' }))
-    }
-    event.target.value = ''
-  }
-
   return (
     <div className="permissions-panel">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*,video/*"
-        hidden
-        aria-hidden="true"
-        tabIndex={-1}
-        onChange={handleFiles}
-      />
       {ROWS.map((row) => {
         const status = statuses[row.kind]
         const isBusy = busy === row.kind
@@ -160,15 +139,6 @@ export function PermissionsPanel({ userId, compact = false }: PermissionsPanelPr
                   onClick={() => void handleHeadphones()}
                 >
                   {headphonesOn ? t('audio.stopTest') : t('permissions.test')}
-                </button>
-              )}
-              {row.kind === 'files' && status !== 'granted' && (
-                <button
-                  type="button"
-                  className="btn btn--ghost permissions-row__btn"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {t('permissions.allow')}
                 </button>
               )}
               {row.kind === 'microphone' && status !== 'granted' && (

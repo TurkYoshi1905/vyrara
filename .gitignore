@@ -15,7 +15,9 @@ src-tauri/target/
 src-tauri/gen/android/.gradle/
 src-tauri/gen/android/app/build/
 src-tauri/gen/android/build/
+src-tauri/gen/android/.kotlin/
 *.jks
 *.keystore
 keystore.properties
 key.properties
+graphify-out/

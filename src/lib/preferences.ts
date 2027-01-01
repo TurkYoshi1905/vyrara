@@ -1,5 +1,6 @@
 import { dictionaries } from '@/i18n'
 import type { Language, TranslationKey } from '@/i18n'
+import { playChime } from '@/lib/audio-engine'
 
 const THEME_KEY = 'vyrara.theme'
 const DENSITY_KEY = 'vyrara.density'
@@ -60,6 +61,9 @@ export function readTheme(): ThemeId {
 }
 
 export function applyTheme(theme: ThemeId): void {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === theme) {
+    return
+  }
   try {
     window.localStorage.setItem(THEME_KEY, theme)
   } catch {
@@ -206,28 +210,7 @@ export function writeChannelsWidth(width: number | null): void {
 /** Harici ses dosyası gerektirmeden yumuşak Web Audio test/bildirim sesi çalar. */
 export function playSoftNotificationChime(): void {
   if (!readSoundEnabled() || typeof window === 'undefined') return
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AudioCtx) return
-    const ctx = new AudioCtx()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(660, ctx.currentTime)
-    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09)
-    gain.gain.setValueAtTime(0.001, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18)
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.19)
-    window.setTimeout(() => void ctx.close(), 300)
-  } catch {
-    // Ses bağlamı engellendiyse yoksayılır.
-  }
+  playChime()
 }
 
 /**

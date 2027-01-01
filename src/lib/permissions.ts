@@ -1,4 +1,7 @@
-import { requestDesktopNotificationPermission } from '@/lib/notifications'
+import {
+  getNotificationPermissionAsync,
+  requestNotificationPermissionAsync,
+} from '@/lib/notifications'
 
 export const PERMISSIONS_DISMISSED_KEY = 'vyrara.permissions.dismissed'
 export const PERMISSIONS_SESSION_KEY = 'vyrara.permissions.sessionShown'
@@ -7,7 +10,7 @@ export const PERMISSIONS_EXPLAIN_EVENT = 'vyrara:permissions-explain'
 const LEGACY_DISMISSED_KEY = 'vyrara.notifPrompt.dismissed'
 const LEGACY_SESSION_KEY = 'vyrara.notifPrompt.sessionShown'
 
-export type PermissionKind = 'headphones' | 'microphone' | 'notifications' | 'files'
+export type PermissionKind = 'headphones' | 'microphone' | 'notifications'
 export type PermStatus = 'granted' | 'denied' | 'prompt' | 'unsupported' | 'unknown'
 
 function localGet(key: string): string | null {
@@ -102,8 +105,10 @@ function mapPermissionState(permissionState: string): PermStatus {
 
 export async function getPermissionStatus(kind: PermissionKind): Promise<PermStatus> {
   if (kind === 'notifications') {
-    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
-    return mapPermissionState(window.Notification.permission)
+    const permission = await getNotificationPermissionAsync()
+    if (permission === 'unsupported') return 'unsupported'
+    if (permission === 'unknown') return 'unknown'
+    return mapPermissionState(permission)
   }
   if (kind === 'microphone') {
     if (typeof navigator === 'undefined' || !navigator.permissions?.query) return 'unknown'
@@ -130,7 +135,7 @@ export async function requestMicrophoneAccess(): Promise<boolean> {
 }
 
 export async function requestNotificationAccess(): Promise<boolean> {
-  return (await requestDesktopNotificationPermission()) === 'granted'
+  return (await requestNotificationPermissionAsync()) === 'granted'
 }
 
 export function requestPermissionsExplanation(): void {

@@ -22,6 +22,7 @@ import { BannedAccountPage } from '@/pages/BannedAccountPage'
 import { RulesPage } from '@/pages/RulesPage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ChangelogPage } from '@/pages/ChangelogPage'
+import { DownloadPage } from '@/pages/DownloadPage'
 
 const ModPanelPage = lazy(() =>
   import('@/pages/ModPanelPage').then((module) => ({ default: module.ModPanelPage })),
@@ -88,6 +89,7 @@ export function App() {
       <Route path="/privacy-policy" element={<PrivacyPage />} />
       <Route path="/gizlilik" element={<PrivacyPage />} />
       <Route path="/changelog" element={<ChangelogPage />} />
+      <Route path="/download" element={<DownloadPage />} />
 
       {import.meta.env.DEV && <Route path="/__preview" element={<DevPreviewPage />} />}
 

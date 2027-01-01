@@ -1,9 +1,28 @@
+import { isAndroidTauri } from '@/lib/platform'
+
+interface DownloadBridge {
+  download: (url: string, fileName: string, sizeLabel: string) => void
+}
+
 /**
  * Medyayı cihazın yerel depolamasına indirir.
- * Aynı-origin / CORS izinli kaynaklarda blob indirmesi; izin yoksa yeni sekmede açar.
+ * Tauri Android'de DownloadManager köprüsü; diğer platformlarda blob indirmesi,
+ * izin yoksa yeni sekmede açar.
  */
-export async function downloadMedia(url: string, suggestedName?: string): Promise<void> {
+export async function downloadMedia(
+  url: string,
+  suggestedName?: string,
+  sizeLabel?: string,
+): Promise<void> {
   const fileName = safeFileName(url, suggestedName)
+
+  if (isAndroidTauri()) {
+    const bridge = (window as unknown as { VyraraDownloads?: DownloadBridge }).VyraraDownloads
+    if (bridge) {
+      bridge.download(url, fileName, sizeLabel ?? '')
+      return
+    }
+  }
 
   try {
     const response = await fetch(url, { mode: 'cors' })

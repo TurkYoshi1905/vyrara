@@ -76,11 +76,13 @@ function drawFlake(
   alpha: number,
 ): void {
   const { radius, kind } = particle
+  ctx.globalAlpha = alpha
   if (kind === 0) {
     ctx.beginPath()
     ctx.arc(0, 0, radius, 0, Math.PI * 2)
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
+    ctx.fillStyle = '#fff'
     ctx.fill()
+    ctx.globalAlpha = 1
     return
   }
   ctx.rotate(particle.rotation)
@@ -92,9 +94,10 @@ function drawFlake(
       ctx.moveTo(Math.cos(angle) * -arm, Math.sin(angle) * -arm)
       ctx.lineTo(Math.cos(angle) * arm, Math.sin(angle) * arm)
     }
-    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`
+    ctx.strokeStyle = '#fff'
     ctx.lineWidth = Math.max(1, radius * 0.45)
     ctx.stroke()
+    ctx.globalAlpha = 1
     return
   }
   ctx.beginPath()
@@ -103,8 +106,9 @@ function drawFlake(
   ctx.lineTo(0, radius * 1.5)
   ctx.lineTo(-radius * 0.9, 0)
   ctx.closePath()
-  ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
+  ctx.fillStyle = '#fff'
   ctx.fill()
+  ctx.globalAlpha = 1
 }
 
 /** Kar yağışı katmanı: tercih kapalıyken ya da hareket azaltılmışsa hiç çizmez. */
@@ -115,7 +119,13 @@ export function Snowfall(): React.JSX.Element | null {
   useEffect(() => {
     const handleSnowChanged = () => setEnabled(isSnowAllowed())
     window.addEventListener(SNOW_CHANGED_EVENT, handleSnowChanged)
-    return () => window.removeEventListener(SNOW_CHANGED_EVENT, handleSnowChanged)
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const handleMotion = () => setEnabled(isSnowAllowed())
+    motionQuery.addEventListener('change', handleMotion)
+    return () => {
+      window.removeEventListener(SNOW_CHANGED_EVENT, handleSnowChanged)
+      motionQuery.removeEventListener('change', handleMotion)
+    }
   }, [])
 
   useEffect(() => {
@@ -131,19 +141,35 @@ export function Snowfall(): React.JSX.Element | null {
     let lastTime = 0
     let resizeTimer: number | null = null
 
+    let prevWidth = 0
     const initParticles = () => {
       const width = window.innerWidth
       const height = window.innerHeight
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const coarse = window.matchMedia('(pointer: coarse)').matches
+      const dpr = coarse ? 1 : Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       canvas.style.width = `${width}px`
       canvas.style.height = `${height}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       const count = Math.min(MAX_PARTICLES, Math.floor(width / 14))
-      particles = Array.from({ length: count }, () => createParticle(width, height, true))
+      if (particles.length > 0 && prevWidth > 0) {
+        // Resize'da konumları orantılı koru; yeniden doğurma titremesini önler.
+        const scaleX = width / prevWidth
+        for (const p of particles) {
+          p.x = Math.min(width, Math.max(0, p.x * scaleX))
+          p.y = Math.min(height, Math.max(0, p.y))
+        }
+        while (particles.length < count) particles.push(createParticle(width, height, true))
+        particles.length = Math.min(particles.length, count)
+        prevWidth = width
+      } else {
+        prevWidth = width
+        particles = Array.from({ length: count }, () => createParticle(width, height, true))
+      }
     }
 
+    let lastDraw = 0
     const tick = (now: number) => {
       if (!running) return
       const dtMs = lastTime === 0 ? 16 : Math.min(MAX_FRAME_MS, now - lastTime)
@@ -152,21 +178,34 @@ export function Snowfall(): React.JSX.Element | null {
       const width = window.innerWidth
       const height = window.innerHeight
 
-      ctx.clearRect(0, 0, width, height)
-      ctx.lineCap = 'round'
       for (const particle of particles) {
         particle.y += particle.speedY * dtSec
         particle.rotation += particle.rotationSpeed * dtSec
         if (particle.y - particle.radius * 2 > height) {
           Object.assign(particle, createParticle(width, height, false))
         }
-        const drawX =
-          particle.x + Math.sin(now * 0.001 * particle.swayFreq + particle.phase) * particle.swayAmp
-        const twinkle = 0.78 + 0.22 * Math.sin(now * 0.002 + particle.phase)
-        ctx.save()
-        ctx.translate(drawX, particle.y)
-        drawFlake(ctx, particle, particle.alpha * twinkle)
-        ctx.restore()
+      }
+      // ~30fps çizim: fizik her kare, repaint yarı hızda.
+      if (now - lastDraw >= 33) {
+        lastDraw = now
+        ctx.clearRect(0, 0, width, height)
+        ctx.lineCap = 'round'
+        for (const particle of particles) {
+          const drawX =
+            particle.x + Math.sin(now * 0.001 * particle.swayFreq + particle.phase) * particle.swayAmp
+          const twinkle = 0.78 + 0.22 * Math.sin(now * 0.002 + particle.phase)
+          if (particle.kind === 0) {
+            ctx.save()
+            ctx.translate(drawX, particle.y)
+            drawFlake(ctx, particle, particle.alpha * twinkle)
+            ctx.restore()
+          } else {
+            ctx.save()
+            ctx.translate(drawX, particle.y)
+            drawFlake(ctx, particle, particle.alpha * twinkle)
+            ctx.restore()
+          }
+        }
       }
       rafId = window.requestAnimationFrame(tick)
     }

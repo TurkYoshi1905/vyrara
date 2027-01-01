@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Vyrara",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "identifier": "com.vyraraofficial.vyrara",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -36,6 +36,11 @@
     ],
     "android": {
       "minSdkVersion": 24
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      }
     }
   }
 }

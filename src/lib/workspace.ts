@@ -55,15 +55,17 @@ export async function loadWorkspace(userId: string | null, force = false): Promi
       .order('name', { ascending: true }),
     supabase
       .from('channels')
-      .select('id, server_id, category_id, name, topic, kind, position')
-      .order('position', { ascending: true }),
+      .select('id, server_id, category_id, name, topic, kind, position, created_at')
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true }),
     // Tek doğruluk kaynağı: kullanıcının üyelikleri. RLS mesaj okumayı da
     // kanal üyeliğine bağladığı için üye olunmayan sunucu rayda görünmemeli.
     supabase.from('server_members').select('server_id, role').eq('user_id', userId),
     supabase
       .from('channel_categories')
-      .select('id, server_id, name, position')
-      .order('position', { ascending: true }),
+      .select('id, server_id, name, position, created_at')
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true }),
     // Üye listesini aynı sunucularla sınırlamak için üyelik eşlemesi (sunucu -> kullanıcı id).
     supabase.from('server_members').select('server_id, user_id, joined_at, position'),
     supabase
@@ -231,6 +233,49 @@ export async function createServer(
 
   invalidateWorkspace(ownerId)
   return { workspace: await loadWorkspace(ownerId, true), serverId: created.id }
+}
+
+export interface ImportServerTemplateResult {
+  workspace: Workspace
+  serverId: string
+  firstChannelId: string | null
+}
+
+/** Discord şablonunu tek transaction RPC ile aktarır (atomik). */
+export async function importServerTemplate(
+  ownerId: string | null,
+  payload: {
+    name: string
+    description: string | null
+    categories: Array<{ key: string; name: string; position: number }>
+    channels: Array<{
+      name: string
+      kind: 'text' | 'voice'
+      topic: string | null
+      category_key: string | null
+      position: number
+    }>
+  },
+): Promise<ImportServerTemplateResult> {
+  if (!isSupabaseConfigured || !ownerId) {
+    throw new Error('Sunucu oluşturmak için Supabase bağlantısı gerekli.')
+  }
+  const { data, error } = await supabase.rpc('import_server_template', {
+    p_name: payload.name,
+    p_description: payload.description ?? '',
+    p_categories: payload.categories,
+    p_channels: payload.channels,
+  })
+  if (error) throw error
+  const result = (data ?? {}) as { server_id?: string; first_text_channel_id?: string | null }
+  const serverId = result.server_id ?? ''
+  if (!serverId) throw new Error('Sunucu oluşturulamadı.')
+  invalidateWorkspace(ownerId)
+  return {
+    workspace: await loadWorkspace(ownerId, true),
+    serverId,
+    firstChannelId: result.first_text_channel_id ?? null,
+  }
 }
 
 /** Kullanıcının üye olduğu sunucu sayısı üst sınırı (DB tetikleyicisi de bunu uygular). */

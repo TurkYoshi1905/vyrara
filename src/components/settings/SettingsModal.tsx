@@ -6,7 +6,6 @@ import { Overlay } from '@/components/ui/Overlay'
 import { AvatarUpload } from '@/components/ui/AvatarUpload'
 import { Twemoji } from '@/components/ui/Twemoji'
 import { DeleteAccountModal } from '@/components/app/DeleteAccountModal'
-import { AndroidDownload } from '@/components/AndroidDownload'
 import { AudioDeviceControls } from '@/components/settings/AudioDeviceControls'
 import { ConnectedDevices } from '@/components/settings/ConnectedDevices'
 import { ProfileModal } from '@/components/app/ProfileModal'
@@ -31,17 +30,16 @@ import type { FontScale, ThemeId, TimeFormat } from '@/lib/preferences'
 import { PermissionsPanel } from '@/components/settings/PermissionsPanel'
 import type { TranslationKey } from '@/i18n'
 import {
+  ACCOUNT_EXPIRED_CODE,
   addAndSwitchAccount,
   loadSavedAccounts,
   removeSavedAccount,
   switchToSavedAccount,
+  validateSavedAccounts,
 } from '@/lib/account-switcher'
 import type { SavedAccount } from '@/lib/account-switcher'
 import { errorMessage } from '@/lib/error-message'
-import {
-  getDesktopNotificationPermission,
-  requestDesktopNotificationPermission,
-} from '@/lib/notifications'
+import { AppDownloadLinks } from '@/components/AppDownloadLinks'
 import { STATUS_OPTIONS, statusLabel } from '@/lib/status'
 import { isModeratorRole } from '@/lib/moderation'
 import { MyReportsPanel } from '@/components/settings/MyReportsPanel'
@@ -59,7 +57,7 @@ type TabKey =
   | 'security'
   | 'permissions'
   | 'about'
-  | 'android'
+  | 'appDownload'
   | 'myReports'
   | 'moderation'
 
@@ -72,7 +70,7 @@ const TABS: Array<{ key: TabKey; labelKey: TranslationKey; icon: string }> = [
   { key: 'security', labelKey: 'settings.security', icon: 'fa-lock' },
   { key: 'permissions', labelKey: 'permissions.tab', icon: 'fa-shield-halved' },
   { key: 'about', labelKey: 'settings.about', icon: 'fa-circle-info' },
-  { key: 'android', labelKey: 'android.nav', icon: 'fa-mobile-screen' },
+  { key: 'appDownload', labelKey: 'settingsModal.appDownloadTab', icon: 'fa-download' },
 ]
 
 interface SettingsModalProps {
@@ -133,7 +131,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [addPassword, setAddPassword] = useState('')
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false)
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false)
-  const [notifPermission, setNotifPermission] = useState(() => getDesktopNotificationPermission())
 
   // Form state'i yalnızca modal açıldığında doldurulur; profil her güncellendiğinde
   // sıfırlanmaz (Realtime güncellemeleri formu bozmasın).
@@ -159,6 +156,25 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     setBannerUrl(profile?.banner_url ?? '')
     setSavedAccounts(loadSavedAccounts())
     // Yalnızca kimlik değişiminde doldur; Realtime alan güncellemeleri formu bozmasın.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, profileId])
+
+  // Süresi dolmuş kayıtlı hesapları izole client ile doğrula ve temizle.
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    const before = loadSavedAccounts().length
+    void validateSavedAccounts(profileId ?? null).then((remaining) => {
+      if (!active) return
+      setSavedAccounts(remaining)
+      if (remaining.length < before) {
+        setNotice({ kind: 'error', text: t('settingsModal.accountSwitchExpired') })
+      }
+    })
+    return () => {
+      active = false
+    }
+    // t yalnızca dil değişiminde sabit; açılış başına bir doğrulama yeterli.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, profileId])
 
@@ -255,13 +271,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     }
   }
 
+  const resetActive = resetCooldown > 0
   useEffect(() => {
-    if (resetCooldown <= 0) return
+    if (!resetActive) return
     const timer = window.setInterval(() => {
       setResetCooldown((sec) => (sec <= 1 ? 0 : sec - 1))
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [resetCooldown])
+  }, [resetActive])
 
   async function handleGlobalSignOut() {
     setBusy(true)
@@ -285,7 +302,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         text: t('settingsModal.switchedTo').replace('{username}', account.username),
       })
     } catch (cause) {
-      setNotice({ kind: 'error', text: errorMessage(cause, t('settingsModal.accountSwitchFailed')) })
+      const expired = cause instanceof Error && cause.message === ACCOUNT_EXPIRED_CODE
+      setNotice({
+        kind: 'error',
+        text: expired
+          ? t('settingsModal.accountSwitchExpired')
+          : errorMessage(cause, t('settingsModal.accountSwitchFailed')),
+      })
+      setSavedAccounts(loadSavedAccounts())
     } finally {
       setBusy(false)
     }
@@ -1016,34 +1040,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </button>
 
               <div className="settings-danger-zone">
-                <h4>{t('settingsModal.desktopNotifications')}</h4>
-                <p className="settings-footnote">
-                  {t('settingsModal.notifStateLead')}{' '}
-                  <strong>
-                    {notifPermission === 'granted'
-                      ? t('settingsModal.notifOpen')
-                      : notifPermission === 'denied'
-                        ? t('settingsModal.notifBlocked')
-                        : notifPermission === 'unsupported'
-                          ? t('settingsModal.notifUnsupported')
-                          : t('settingsModal.notifPending')}
-                  </strong>
-                </p>
-                {notifPermission === 'default' && (
-                  <button
-                    className="btn btn--ghost"
-                    type="button"
-                    onClick={() =>
-                      void requestDesktopNotificationPermission().then(setNotifPermission)
-                    }
-                  >
-                    <i className="fa-solid fa-bell" aria-hidden="true" />{' '}
-                    {t('settingsModal.allowDesktop')}
-                  </button>
-                )}
-              </div>
-
-              <div className="settings-danger-zone">
                 <h4>{t('settingsModal.dangerZone')}</h4>
                 <p className="settings-footnote">{t('settingsModal.deleteAccountLead')}</p>
                 <button
@@ -1151,9 +1147,9 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </section>
           )}
 
-          {tab === 'android' && (
+          {tab === 'appDownload' && (
             <section className="settings-section">
-              <AndroidDownload />
+              <AppDownloadLinks />
             </section>
           )}
         </div>
