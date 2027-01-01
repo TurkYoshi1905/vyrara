@@ -15,6 +15,7 @@ Vyrara: React 19 + TypeScript (strict) + Vite 8 + React Router 7 web uygulaması
 | `npm run lint` | ESLint |
 | `npm run tauri dev` | Tauri masaüstü geliştirme |
 | `npm run android:build` | `tauri android build --apk` (imzalı APK) |
+| GitHub Actions `release-vyrara.yml` | **Varsayılan release yolu:** web kapısı → Android APK + Windows x64/x86 NSIS (paralel) → `SHA256SUMS.txt` ile `v*` Release'i. Yerel native build isteğe bağlıdır |
 
 Windows'da `npm.cmd` kullan (PowerShell script politikası). Android env: `ANDROID_HOME`, `JAVA_HOME` = JDK 21 (Java 26 ile AGP sorunu olabilir).
 

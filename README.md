@@ -80,7 +80,9 @@ Vyrara, sohbet odaklı topluluk deneyimini sıfırdan kuran gerçek zamanlı bir
 
 ## Mobil (Tauri v2 Android)
 
-Gereksinim: Rust (android target'ları), JDK 21, Android SDK (`ANDROID_HOME`) + NDK 27.
+Varsayılan derleme yolu GitHub Actions'tır (aşağıdaki CI/CD bölümü). Yerel derleme isteğe bağlıdır.
+
+Gereksinim (yerel): Rust (android target'ları), JDK 21, Android SDK (`ANDROID_HOME`) + NDK 27.
 
 ```powershell
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
@@ -93,6 +95,27 @@ npm.cmd run android:build
 - İkon: `python scripts/generate-android-icons.py` (Rust `#F74C00`) → `npx tauri icon src-tauri/icons/icon.png`.
 - İmzalama: keystore repo dışında tutulur; `src-tauri/gen/android/keystore.properties` (gitignore'lu) doldurulur. Doğrulama: `apksigner verify --print-certs` ve `aapt dump badging` (paket + sürüm).
 - APK çıktısı: `src-tauri/gen/android/app/build/outputs/apk/universal/release/`. Cihaza kurulum için bilinmeyen kaynaklara izin gerekir.
+
+## CI/CD (GitHub Actions)
+
+Android APK ve Windows kurulumları yerel makinede derlenmez; **`.github/workflows/release-vyrara.yml`** hepsini GitHub runner'larında kurar, doğrular ve tek GitHub Release'e `SHA256SUMS.txt` ile birlikte yükler.
+
+- **Tetikleyiciler:** `v*` tag push'u veya **Actions → Release Vyrara → Run workflow** (`tag`, `draft`, `prerelease` girdileri). Önerilen ilk koşu: draft release.
+  ```bash
+  gh workflow run release-vyrara.yml --field tag=v0.2.7 --field draft=true
+  ```
+- **Job'lar:** `verify-web` (sürüm zinciri + `tsc` + `lint` + web build — kapı) → paralel `android` (universal APK, `apksigner` + `aapt` doğrulamalı), `windows-x64`, `windows-x86` (NSIS) → `publish` (checksum + CHANGELOG'dan sürüm notu; yalnızca hedef release'i oluşturur/günceller, diğer release'lere dokunmaz).
+- **Artefaktlar:** `Vyrara-vX.Y.Z.apk`, `Vyrara-vX.Y.Z-windows-x64-setup.exe`, `Vyrara-vX.Y.Z-windows-x86-setup.exe`, `SHA256SUMS.txt`.
+- **İzinler:** Varsayılan `contents: read`; yalnızca `publish` job'ında `contents: write`.
+
+**Gerekli GitHub Secrets** (repo → Settings → Secrets and variables → Actions). Yoksa Android APK imzasız üretilir ve job uyarı basar (kurulamaz; secret ekleyip yeniden koşulmalı):
+
+| Secret | Açıklama |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | İmzalama `.jks` dosyasının base64 hali (`base64 -w0 keystore.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore parolası |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key parolası |
 
 ## Kurulum
 
