@@ -153,7 +153,7 @@ export function LandingPage() {
 
               <div className="landing-hero__meta">
                 {memberCount !== null && (
-                  <span>
+                  <span className="landing-hero__membercount">
                     <i className="fa-solid fa-user-group" aria-hidden="true" />{' '}
                     {t('landing.memberCount').replace('{count}', memberCount.toLocaleString(language))}
                   </span>
