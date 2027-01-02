@@ -145,7 +145,17 @@ export async function fetchDiscordTemplate(code: string): Promise<ParsedTemplate
   const { data, error } = await supabase.functions.invoke('import-discord-template', {
     body: { code },
   })
-  if (error) throw new Error('vyrara.templateFailed')
+  if (error) {
+    // Fonksiyon gövdesindeki { error: 'not_found' | ... } kodunu yakala.
+    const context = (error as { context?: { clone?: () => Response } }).context
+    try {
+      const body = context?.clone ? ((await context.clone().json()) as { error?: string }) : null
+      if (body?.error === 'not_found') throw new Error('vyrara.templateNotFound')
+    } catch (cause) {
+      if (cause instanceof Error && cause.message === 'vyrara.templateNotFound') throw cause
+    }
+    throw new Error('vyrara.templateFailed')
+  }
   const rec = asRecord(data)
   if (rec?.error === 'not_found') throw new Error('vyrara.templateNotFound')
   if (rec?.error === 'rate_limited') throw new Error('vyrara.templateFailed')

@@ -5,10 +5,16 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@^2'
 
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
 function json(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
   })
 }
 
@@ -54,17 +60,31 @@ function normalizeGuild(guild: Record<string, unknown>): Record<string, unknown>
 }
 
 Deno.serve(async (req: Request) => {
+  // Tarayıcı supabase-js invoke öncesi CORS preflight gönderir; karşılanmazsa
+  // gerçek POST hiç yapılamaz ve istemci genel hataya düşer.
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  // Yeni runtime'larda SUPABASE_ANON_KEY yerine publishable keys enjekte edilir.
+  let anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+  if (!anonKey) {
+    try {
+      const parsed = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}') as Record<string, string>
+      anonKey = Object.values(parsed)[0] ?? ''
+    } catch {
+      anonKey = ''
+    }
+  }
   if (!supabaseUrl || !anonKey) return json({ error: 'env_not_configured' }, 500)
 
   const authHeader = req.headers.get('Authorization') ?? ''
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim()
+  if (!token) return json({ error: 'unauthorized' }, 401)
   const client = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
   })
-  const { data: userData, error: userError } = await client.auth.getUser()
+  const { data: userData, error: userError } = await client.auth.getUser(token)
   if (userError || !userData.user) return json({ error: 'unauthorized' }, 401)
 
   let code = ''

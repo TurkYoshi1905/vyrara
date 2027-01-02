@@ -156,6 +156,80 @@
   line-height: 1.6;
 }
 
+.android-download__platforms {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.android-download__platform {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.android-download__platform-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--accent-electric);
+  font-size: 17px;
+}
+
+.android-download__platform-meta {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 1px;
+  min-width: 0;
+}
+
+.android-download__platform-meta strong {
+  color: var(--text-primary);
+  font-size: 13.5px;
+}
+
+.android-download__platform-meta small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.android-download__platform-btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+.android-download__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+.android-download__release {
+  color: var(--accent-electric);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.android-download__release:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 720px) {
   .android-download__features,
   .android-download__reqs {

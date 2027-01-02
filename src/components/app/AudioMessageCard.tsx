@@ -49,7 +49,7 @@ export function AudioMessageCard({ url, fileName, sizeLabel }: AudioMessageCardP
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [volume, setVolume] = useState(80)
+  const [volume, setVolume] = useState(100)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const howlRef = useRef<HowlInstance | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -70,7 +70,11 @@ export function AudioMessageCard({ url, fileName, sizeLabel }: AudioMessageCardP
           volume: volume / 100,
           preload: true,
           onload: () => setDuration(howl?.duration() ?? 0),
-          onplay: () => setPlaying(true),
+          onplay: () => {
+            setPlaying(true)
+            const d = howl?.duration() ?? 0
+            if (d > 0) setDuration(d)
+          },
           onpause: () => setPlaying(false),
           onend: () => {
             setPlaying(false)
@@ -89,7 +93,11 @@ export function AudioMessageCard({ url, fileName, sizeLabel }: AudioMessageCardP
     })()
     const ticker = window.setInterval(() => {
       const h = howlRef.current
-      if (h && h.playing()) {
+      if (!h) return
+      // Süre onload'da kaçırılmış olabilir (html5 stream); periyodik tazele.
+      const d = h.duration()
+      if (Number.isFinite(d) && d > 0) setDuration((prev) => (Math.abs(prev - d) > 0.05 ? d : prev))
+      if (h.playing()) {
         const pos = h.seek()
         if (typeof pos === 'number') setCurrent(pos)
       }
@@ -151,6 +159,9 @@ export function AudioMessageCard({ url, fileName, sizeLabel }: AudioMessageCardP
         <div className="audio-card__meta">
           <strong title={fileName}>{fileName}</strong>
           <small>{sizeLabel ?? ''}</small>
+          <span className="audio-card__time">
+            {formatTime(current)} / {formatTime(duration)}
+          </span>
         </div>
         <input
           type="range"
@@ -162,9 +173,6 @@ export function AudioMessageCard({ url, fileName, sizeLabel }: AudioMessageCardP
           aria-label={t('media.seek')}
           onChange={(event) => handleSeek(Number(event.target.value))}
         />
-        <span className="audio-card__time">
-          {formatTime(current)} / {formatTime(duration)}
-        </span>
       </div>
       <label className="audio-card__volume">
         <i className="fa-solid fa-volume-high" aria-hidden="true" />

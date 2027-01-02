@@ -80,6 +80,9 @@ export function CodeFileCard({ url, fileName, sizeLabel }: CodeFileCardProps) {
           </small>
         </div>
         {preview !== null && <pre className="code-file-card__preview">{preview}</pre>}
+        {preview === null && !previewFailed && (
+          <p className="code-file-card__unavailable">{t('media.loading')}</p>
+        )}
         {previewFailed && <p className="code-file-card__unavailable">{t('media.previewUnavailable')}</p>}
         <div className="code-file-card__actions">
           <button type="button" className="btn btn--ghost" onClick={() => setModalOpen(true)}>
@@ -135,7 +138,22 @@ export function CodeFileCard({ url, fileName, sizeLabel }: CodeFileCardProps) {
             <p className="code-file-modal__loading">{t('media.loading')}</p>
           ) : (
             <pre className="code-file-modal__code">
-              <code>{fullText ?? ''}</code>
+              {(() => {
+                const lines = (fullText ?? '').split('\n')
+                if (lines.length > 3000) return <code>{fullText ?? ''}</code>
+                return (
+                  <code>
+                    {lines.map((line, index) => (
+                      <span className="code-line" key={index}>
+                        <span className="code-line__no" aria-hidden="true">
+                          {index + 1}
+                        </span>
+                        {line || ' '}
+                      </span>
+                    ))}
+                  </code>
+                )
+              })()}
             </pre>
           )}
           {truncated && <p className="code-file-modal__note">{t('media.truncated')}</p>}

@@ -18,8 +18,8 @@ export const DEFAULT_AUDIO_PREFS: AudioPreferences = {
   mic_label: null,
   output_device_id: null,
   output_label: null,
-  mic_volume: 80,
-  output_volume: 80,
+  mic_volume: 100,
+  output_volume: 100,
 }
 
 export interface AudioDeviceOption {
@@ -61,8 +61,8 @@ export async function loadAudioPreferences(userId: string): Promise<AudioPrefere
     mic_label: data.mic_label ?? null,
     output_device_id: data.output_device_id ?? null,
     output_label: data.output_label ?? null,
-    mic_volume: data.mic_volume ?? 80,
-    output_volume: data.output_volume ?? 80,
+    mic_volume: data.mic_volume ?? 100,
+    output_volume: data.output_volume ?? 100,
   }
 }
 
@@ -129,7 +129,7 @@ export interface MicLoopbackHandle {
  */
 export async function startMicLoopbackTest(
   outputDeviceId: string | null,
-  micVolume = 80,
+  micVolume = 100,
 ): Promise<MicLoopbackHandle> {
   beginTestMute()
   let stream: MediaStream

@@ -242,7 +242,7 @@ export function AudioDeviceControls({
       const source = context.createMediaStreamSource(stream)
       sourceRef.current = source
       const gain = context.createGain()
-      gain.gain.value = (current?.mic_volume ?? 80) / 100
+      gain.gain.value = (current?.mic_volume ?? 100) / 100
       micGainRef.current = gain
       const analyser = context.createAnalyser()
       analyser.fftSize = 256
@@ -252,7 +252,7 @@ export function AudioDeviceControls({
       delay.delayTime.value = 0.05
       delayRef.current = delay
       const loopGain = context.createGain()
-      loopGain.gain.value = Math.min(0.6, ((current?.mic_volume ?? 80) / 100) * 0.75)
+      loopGain.gain.value = Math.min(0.6, ((current?.mic_volume ?? 100) / 100) * 0.75)
       loopGainRef.current = loopGain
       const outputDeviceId = prefsRef.current?.output_device_id
       const withSink = context as unknown as { setSinkId?: (id: string) => Promise<void> }

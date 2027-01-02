@@ -6341,11 +6341,13 @@
 
 /* Ses kartı */
 .audio-card {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   max-width: 460px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
@@ -6392,6 +6394,11 @@
   white-space: nowrap;
 }
 
+.audio-card__time {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
 .audio-card__seek {
   width: 100%;
   accent-color: var(--accent);
@@ -6416,19 +6423,21 @@
 
 /* Kod dosyası kartı + modalı */
 .code-file-card {
+  position: relative;
+  z-index: 2;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   max-width: 560px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
 }
 
 .code-file-card__preview {
-  max-height: 150px;
+  max-height: 120px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 8px 10px;
   overflow: auto;
   border-radius: var(--radius-sm);
   background: var(--bg-primary, var(--bg-elevated));
@@ -6459,17 +6468,28 @@
   display: grid;
   gap: 12px;
   max-height: 86dvh;
+  padding: 18px 20px;
 }
 
 .code-file-modal__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  min-width: 0;
+}
+
+.code-file-modal__head > div:first-child {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
 }
 
 .code-file-modal__head h3 {
-  max-width: 52vw;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   margin: 0;
   text-overflow: ellipsis;
@@ -6477,14 +6497,37 @@
 }
 
 .code-file-modal__head small {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .code-file-modal__tools {
   display: flex;
+  flex: 0 0 auto;
+  align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.code-line {
+  display: block;
+  white-space: pre;
+}
+
+.code-line__no {
+  display: inline-block;
+  min-width: 3.2em;
+  margin-right: 14px;
+  text-align: right;
+  color: var(--text-muted);
+  user-select: none;
 }
 
 .code-file-modal__code {
@@ -6668,6 +6711,17 @@
 
   .code-file-modal__head h3 {
     max-width: 38vw;
+  }
+
+  /* Mobil drawer: Discord hissi tam ekran panel (compound selector cascade'i kazanır). */
+  .overlay.overlay--side .overlay__panel.app-drawer {
+    width: 100vw;
+  }
+
+  /* Yatay swipe JS'ye gelsin, dikey kaydırma tarayıcıda kalsın. */
+  .app-shell,
+  .message-list {
+    touch-action: pan-y;
   }
 }
 
